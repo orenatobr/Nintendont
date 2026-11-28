@@ -6,6 +6,15 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.42] - 2026-11-28
+
+Latest. Same `loader.dol` as `fork.40` (sha256 `ba431fe2...`), not yet confirmed on a console.
+
+### Fixed
+- The vertical fill for Resident Evil 4 is back (removed in `fork.41`). The crash that led to its removal was most likely the 288 byte test `boot.dol` of the green band diagnostics, still on the SD
+  card: the `ndebug.log` was older than `fork.40`, so `fork.40` had never run. Resident Evil 4 is stretched sideways and its letterbox tables are filled to 480 lines, with no setting.
+  If it hangs, `fork.41` (sideways stretch only) is the build to go back to.
+
 ## [6.510-fork.41] - 2026-11-28
 
 Latest (loader.dol sha256 `a8021d8f...`). Not yet confirmed on a console.

@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Documentation
+- The green band before a Virtual Console game (upstream issue 1301) is not made by this loader or kernel: it still shows with a 288 byte `boot.dol` that only loops forever. See the README. `fork.24` to `fork.37`
+  were experiments, none removes it, and `main` carries the `fork.32` loader. The Latest stays `fork.23`.
+
 ## [6.510-fork.33] - 2026-11-28
 
 Withdrawn. The diagnostic build froze the console: the kernel reads the VI registers at `0x0D002000` from the ARM and that access hangs, so the first sample never ran.

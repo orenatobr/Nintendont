@@ -33,7 +33,11 @@ CFLAGS	:= -O3 -g -std=gnu89 -Wno-format-truncation \
 CXXFLAGS := $(CFLAGS)
 
 # NOTE: Do NOT change to := - needed for proper expansion of $(CURDIR) later.
-LDFLAGS	= -g $(MACHDEP) -Wl,-Map,$(notdir $@).map,-wrap,wiiuse_register
+#Teconmoon (fork.37): the loader is linked at 0x80250000 and not at the default 0x80004000. The launcher of a Wii U Virtual Console title leaves its frame buffer at
+#0x0016BB80 (see the Loader step 0 line of ndebug.log), which spans up to 0x201B80 or more, and that is INSIDE the data and BSS of a loader linked at 0x80004000 (data up to
+#0x80199A40, BSS up to 0x8021E8E0). While the 1.6 MB boot.dol is read and its BSS cleared, the VI scans memory that is being overwritten: noise, and zeroed YUV is green
+#(upstream issue 1301). Above the frame buffer nothing of the loader is under the scan-out.
+LDFLAGS	= -g $(MACHDEP) -Wl,-Map,$(notdir $@).map,-wrap,wiiuse_register,--section-start,.init=0x80250000
 
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project

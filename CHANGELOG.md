@@ -6,6 +6,13 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.37] - 2026-11-28
+
+Pre-release (Latest is fork.23): an experiment, pass or fail on the green band. Found in the ndebug.log of fork.36: at the start of the loader `main` the VI already scans a frame buffer at 0x0016BB80,
+left by the launcher, and a frame buffer of 640x480 there spans 0x16BB80 to 0x201B80. The loader linked at the default 0x80004000 has its data at 0x800E3480 to 0x80199A40 and its BSS at 0x80199A40 to 0x8021E8E0,
+so the 1.6 MB boot.dol is loaded and its BSS cleared right over the memory the VI is scanning: noise, and zeroed YUV is green. That happens before any line of the loader runs, which is why nothing changed in the
+loader or the kernel moved the band. The loader is now linked at 0x80250000 (`--section-start,.init`), above the frame buffer. Not yet confirmed on a console.
+
 ## [6.510-fork.36] - 2026-11-28
 
 Pre-release (Latest is fork.23): a diagnostic build, no fix claimed. fork.34 (the VI pointed at a black buffer outside the game DOL, confirmed by the log: TFBL=100b257f is 0x0164AFE0) did not remove the band, so

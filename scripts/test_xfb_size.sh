@@ -34,4 +34,6 @@ tr -d '\r' < kernel/Patch.c | grep -q 'HoldAt(2);' || fail "no hold at phase 2"
 tr -d '\r' < kernel/main.c | grep -q 'HoldAt(1);' || fail "no hold at phase 1"
 tr -d '\r' < loader/source/main.c | grep -q 'SnapVI(7);' || fail "no loader step clock"
 tr -d '\r' < kernel/Patch.c | grep -q 'Loader step %d: at %d ms' || fail "kernel does not print the loader clock"
+# fork.37: the loader is linked above the frame buffer the launcher leaves.
+grep -q 'section-start,.init=0x80250000' loader/Makefile || fail "loader is not linked at 0x80250000"
 echo "ok"

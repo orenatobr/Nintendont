@@ -8,6 +8,8 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [6.510-fork.40] - 2026-11-28
 
+Latest (loader.dol sha256 `ba431fe2...`).
+
 ### Changed
 - Resident Evil 4 (game ID `G4B*`, any region) now fills the whole 16:9 screen with no setting. Its video width cannot change (the game hangs, see `fork.22`), so the kernel
   treats the Wii U Widescreen option as on for this game (the Wii U stretches the 4:3 picture sideways, no 4:3 write to the DMCU) and the vertical fill of letterboxed video

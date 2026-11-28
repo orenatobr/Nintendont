@@ -6,6 +6,11 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.39] - 2026-11-28
+
+Latest, built from `main`: the loader of `fork.32` (`loader.dol` sha256 `c10de00b...`). It runs games on the console like `fork.23` and has no fix for the green band before a Virtual Console game,
+which is not made by this loader (see Documentation below and the README). The experiment pre-releases `fork.24` to `fork.37` stay as pre-releases, none of them is a fix.
+
 ### Documentation
 - The green band before a Virtual Console game (upstream issue 1301) is not made by this loader or kernel: it still shows with a 288 byte `boot.dol` that only loops forever. See the README. `fork.24` to `fork.37`
   were experiments, none removes it, and `main` carries the `fork.32` loader. The Latest stays `fork.23`.

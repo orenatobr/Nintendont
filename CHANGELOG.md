@@ -6,6 +6,17 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.40] - 2026-11-28
+
+Latest (loader.dol sha256 `ba431fe2...`).
+
+### Changed
+- Resident Evil 4 (game ID `G4B*`, any region) now fills the whole 16:9 screen with no setting. Its video width cannot change (the game hangs, see `fork.22`), so the kernel
+  treats the Wii U Widescreen option as on for this game (the Wii U stretches the 4:3 picture sideways, no 4:3 write to the DMCU) and the vertical fill of letterboxed video
+  mode tables runs for it without Force Widescreen. Check `scripts/test_video_fill.sh`. Not yet confirmed on a console.
+- The "-" button no longer swaps the A, B, X and Y buttons: the Wii U GamePad "-" and the Select button of Bluetooth pads do nothing now. The Wiimote "-" still toggles rumble and
+  the Nunchuk C button still swaps (not asked to change).
+
 ## [6.510-fork.39] - 2026-11-28
 
 Latest, built from `main`: the loader of `fork.32` (`loader.dol` sha256 `c10de00b...`). It runs games on the console like `fork.23` and has no fix for the green band before a Virtual Console game,

@@ -13,9 +13,17 @@ this fork in this repository, not to the upstream authors.
   scales up; it gave a green screen in `fork.16` and `fork.17`). A letterboxed video mode table (for example 448 lines from line 16) is
   also stretched to all 480 lines. The video hardware cannot stretch vertically by itself, so black bars drawn
   inside a game's own picture (for example with a widescreen Gecko code) are not removed by this.
-* **Releases, and what is confirmed on a console.** The Latest is `v6.510-fork.23`; `v6.510-fork.25` is a pre-release under test for the green band before a game (the loader no longer frees the frame buffers while the
-  VI scans them). `fork.24` hangs the loader: do not use it. Not yet checked on a console, `v6.510-fork.18` is the last build confirmed there; `fork.19`, `fork.21` and `fork.23` did not
-  remove the flash. Confirmed by the owner on a
+* **Releases, and what is confirmed on a console.** The Latest is `v6.510-fork.23`. `v6.510-fork.18` is the last build with a full console check of the widescreen work; `fork.22` fixes
+  the Resident Evil 4 hang (confirmed). `fork.24` hangs the loader and `fork.33` freezes the console: do not use them. `fork.24` to `fork.37` are experiments for the green band below, none of
+  them removes it, and `main` carries the loader of `fork.32` (it runs games like `fork.23`, it has no extra fix).
+* **Known issue, not fixable in this repository: green band before a Virtual Console game (upstream issue 1301).** On a Wii U, a green band with noise shows for about one second at the bottom
+  of the screen, about 10.8 s after the launcher goes black and before the game. Measured on the owner's console (a film, frame by frame, and the `ndebug.log` of many builds): it is the same with
+  Force Widescreen on or off, with any game, with and without the Wii U Widescreen option. It was not changed by the size, the place or the freeing of the loader frame buffer, by turning the VI off,
+  by a black frame buffer outside the game, by the audio or GX init, by the DMCU or the CPU speed, by moving the loader away from the launcher frame buffer at 0x16BB80, or by holding the kernel boot
+  for 12 s after the kernel starts or before the jump to the game. **It still shows with a `boot.dol` of 288 bytes that only loops forever** (no Nintendont code running at all), so it is made by the
+  Wii U Virtual Console launcher or the vWii boot, before and outside of anything this loader or kernel does. The owner reports that plain Wii games do not show it; that was not isolated further. No workaround is
+  known; a change would have to come from the launcher side (UWUVCI or the Wii U).
+  Confirmed by the owner on a
   Wii U: Super Mario Sunshine fills the whole screen with Force Widescreen on (since `fork.8`, checked again on
   `fork.18`), Sunshine shows a centered 4:3 picture with Wii U Widescreen off (`AspectRatio = 2`), and Tales of
   Symphonia fills the whole screen (since `fork.15`, checked again on `fork.18`, no setting needed). Not tried on

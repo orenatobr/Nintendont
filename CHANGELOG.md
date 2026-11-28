@@ -6,6 +6,16 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.41] - 2026-11-28
+
+Latest (loader.dol sha256 `a8021d8f...`). Not yet confirmed on a console.
+
+### Fixed
+- `fork.40` crashed on a Wii U (the log could not be read, the cause is not confirmed). The vertical fill of letterboxed video tables for Resident Evil 4 is removed again, the most likely
+  cause (video mode table changes already hung this game in `fork.20`). Resident Evil 4 keeps the sideways stretch (the Wii U Widescreen option counts as on), so it fills the width of a 16:9
+  screen but the bars above and below stay until the game's own log (`VI mode` lines) shows where they come from. The "-" button no longer swaps A, B, X and Y (also in `fork.40`).
+  If `fork.41` still crashes, the next suspects are the Select swap removal in `kernel/BT.c` and the Wii U Widescreen flag for `G4B*`.
+
 ## [6.510-fork.40] - 2026-11-28
 
 Latest (loader.dol sha256 `ba431fe2...`).

@@ -76,6 +76,21 @@ int main(void)
 		cfg.GameID = 0x474D5345; /* GMSE, Sunshine keeps its width */
 		assert(NinEffectiveVideoScale(&cfg) == 88);
 	}
+	/* Resident Evil 4 stretches without any setting; other games need the options */
+	{
+		NIN_CFG cfg;
+		memset(&cfg, 0, sizeof(cfg));
+		cfg.GameID = 0x47344245; /* G4BE */
+		assert(NinWiiUWide(&cfg) && NinWantsVerticalFill(&cfg));
+		cfg.GameID = 0x4734424A; /* G4BJ */
+		assert(NinWiiUWide(&cfg) && NinWantsVerticalFill(&cfg));
+		cfg.GameID = 0x474D5345; /* GMSE */
+		assert(!NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
+		cfg.Config = NIN_CFG_WIIU_WIDE;
+		assert(NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
+		cfg.Config = NIN_CFG_FORCE_WIDE;
+		assert(!NinWiiUWide(&cfg) && NinWantsVerticalFill(&cfg));
+	}
 	puts("test_video_fill: OK");
 	return 0;
 }

@@ -198,10 +198,31 @@ enum BI2region_codes
  * comes from the Wii U Widescreen option turned off (ini AspectRatio = 2), which makes the Wii U center a 4:3 picture.
  */
 #define NIN_FILL_VIDEO_SCALE (88)
+/* Resident Evil 4 (game ID G4B*, any region). */
+static inline int NinIsResidentEvil4(const NIN_CFG *cfg)
+{
+	return (cfg->GameID >> 8) == 0x473442;
+}
+
+/*
+ * Resident Evil 4 always fills the whole 16:9 screen, with no setting needed. Its video width cannot change (it hangs, see
+ * below), so the Wii U stretches the 4:3 picture sideways (as if the Wii U Widescreen option were on) and the vertical fill
+ * below removes the bars above and below.
+ */
+static inline int NinWiiUWide(const NIN_CFG *cfg)
+{
+	return (cfg->Config & NIN_CFG_WIIU_WIDE) != 0 || NinIsResidentEvil4(cfg);
+}
+
+static inline int NinWantsVerticalFill(const NIN_CFG *cfg)
+{
+	return (cfg->Config & NIN_CFG_FORCE_WIDE) != 0 || NinIsResidentEvil4(cfg);
+}
+
 static inline signed char NinEffectiveVideoScale(const NIN_CFG *cfg)
 {
 	//Teconmoon: Resident Evil 4 (G4B, any region) hangs at start with any video width but its own (upstream issues 589 and 1176)
-	if((cfg->GameID >> 8) == 0x473442)
+	if(NinIsResidentEvil4(cfg))
 		return 0;
 	if(cfg->VideoScale >= 40 && cfg->VideoScale <= 120)
 		return cfg->VideoScale;

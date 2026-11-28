@@ -90,6 +90,16 @@ static inline s8 ConfigGetVideoScale(void)
 	return NinEffectiveVideoScale(ncfg);
 }
 
+static inline bool ConfigGetWiiUWide(void)
+{
+	return NinWiiUWide(ncfg);
+}
+
+static inline bool ConfigGetVerticalFill(void)
+{
+	return NinWantsVerticalFill(ncfg);
+}
+
 static inline s8 ConfigGetVideoOffset(void)
 {
 	return ncfg->VideoOffset;

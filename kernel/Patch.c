@@ -1852,9 +1852,6 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 	}*/
 #endif
 	u32 videoPatches = 0;
-	//Teconmoon: Resident Evil 4 needs its video mode tables scanned for the vertical fill even with no video option set
-	if(ConfigGetVerticalFill())
-		PatchCount &= ~FPATCH_VideoModes;
 	if( ConfigGetConfig(NIN_CFG_FORCE_PROG) || (ConfigGetVideoMode() & NIN_VID_FORCE) ||
 		(ConfigGetVideoOffset() != 0 && ConfigGetVideoOffset() >= -20 && ConfigGetVideoOffset() <= 20) ||
 		(ConfigGetVideoScale() != 0 && ConfigGetVideoScale() >= 40 && ConfigGetVideoScale() <= 120) )
@@ -2598,7 +2595,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 							W16((u32)Buffer+i+0xA, xorig + ConfigGetVideoOffset());
 					}
 					if(ConfigGetVerticalFill())
-					{	//Force Widescreen, and Resident Evil 4 always, also fill the height of a letterboxed table
+					{	//Force Widescreen also fills the height of a letterboxed table
 						u16 xfbH = R16((u32)Buffer+i+8), yOrig = R16((u32)Buffer+i+0xC), viH = R16((u32)Buffer+i+0x10);
 						if(NinFillVertical(&xfbH, &yOrig, &viH))
 						{

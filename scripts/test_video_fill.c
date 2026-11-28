@@ -81,9 +81,9 @@ int main(void)
 		NIN_CFG cfg;
 		memset(&cfg, 0, sizeof(cfg));
 		cfg.GameID = 0x47344245; /* G4BE */
-		assert(NinWiiUWide(&cfg) && NinWantsVerticalFill(&cfg));
+		assert(NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
 		cfg.GameID = 0x4734424A; /* G4BJ */
-		assert(NinWiiUWide(&cfg) && NinWantsVerticalFill(&cfg));
+		assert(NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
 		cfg.GameID = 0x474D5345; /* GMSE */
 		assert(!NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
 		cfg.Config = NIN_CFG_WIIU_WIDE;

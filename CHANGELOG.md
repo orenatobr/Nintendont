@@ -6,6 +6,16 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.43] - 2026-11-28
+
+Latest. Same `loader.dol` as `fork.41` (sha256 `a8021d8f...`).
+
+### Fixed
+- Resident Evil 4 hangs with the vertical fill (`fork.40` and `fork.42`). The console log of `fork.42` (width option 0, so the width was untouched) shows the table that the fill changed:
+  `VI table 0x0020716C before: fb=512 efb=448 xfb=448 yorig=16 h=448`, then `filled vertically to 480 lines`, then the log ends after `Jumping to 0x80003100`. The game keeps its frame buffers
+  sized for 448 lines, so 480 lines overruns them. The fill is removed for good for this game: `fork.43` has the sideways stretch only (the Wii U Widescreen option counts as on) and
+  the "-" button no longer swaps A, B, X and Y. The bars above and below stay: removing them needs the game's own frame buffer size or its GX copy scale, not the table.
+
 ## [6.510-fork.42] - 2026-11-28
 
 Latest. Same `loader.dol` as `fork.40` (sha256 `ba431fe2...`), not yet confirmed on a console.

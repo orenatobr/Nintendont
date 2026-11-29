@@ -216,7 +216,7 @@ static inline int NinWiiUWide(const NIN_CFG *cfg)
 
 static inline int NinWantsVerticalFill(const NIN_CFG *cfg)
 {
-	return (cfg->Config & NIN_CFG_FORCE_WIDE) != 0 || NinIsResidentEvil4(cfg);
+	return (cfg->Config & NIN_CFG_FORCE_WIDE) != 0;
 }
 
 static inline signed char NinEffectiveVideoScale(const NIN_CFG *cfg)

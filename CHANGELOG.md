@@ -6,6 +6,12 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.54] - 2026-11-29
+
+### Fixed
+- Resident Evil 4 hung when Start was pressed on the title screen (fork.51 to fork.53). The second frame buffer sits width*height*2 bytes after the first, with the 688 wide table, so two buffers took 0x142800 bytes and
+  ended at 0x80562800, 0xA800 past the memory region of the game. The frame buffers now start at 0x80410000 (the GX FIFO is 0x60000 bytes) and end at 0x80552800. Not yet confirmed on a console.
+
 ## [6.510-fork.53] - 2026-11-29
 
 ### Added

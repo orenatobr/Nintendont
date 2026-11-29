@@ -31,8 +31,8 @@ int main(void)
 	assert(w[IDX(0x80124074u)] == 0x380001E0u);	/* li r0,480 */
 	assert(w[IDX(0x801181A8u)] == 0x38C00280u);	/* li r6,640 */
 	assert(w[IDX(0x801181ACu)] == 0x38E001E0u);	/* li r7,480 */
-	assert(w[IDX(0x80122ED4u)] == 0x3FC08042u && w[IDX(0x80123A04u)] == 0x3C008042u);	/* frame buffers from 0x80420000 */
-	assert(w[IDX(0x80123A2Cu)] == 0x3D298042u && w[IDX(0x80123A40u)] == 0x3C800007u);	/* FIFO size 0x70000 */
+	assert(w[IDX(0x80122ED4u)] == 0x3FC08041u && w[IDX(0x80123A04u)] == 0x3C008041u);	/* frame buffers from 0x80410000 */
+	assert(w[IDX(0x80123A2Cu)] == 0x3D298041u && w[IDX(0x80123A40u)] == 0x3C800006u);	/* FIFO size 0x60000 */
 	assert(w[IDX(0x80095DE8u)] == 0x38000034u && w[IDX(0x80095E00u)] == 0x38600176u);	/* copy top 52, height 375 */
 	assert(w[IDX(0x800960B8u)] == 0x38E000C8u);	/* copy scale 200 */
 	assert(NinPatchRe4Mode(w, count) == 0);	/* already patched: left alone */

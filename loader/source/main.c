@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "exi.h"
 #include "dip.h"
 #include "global.h"
+#include "Loading.h"
 #include "font.h"
 #include "FPad.h"
 #include "menu.h"
@@ -670,6 +671,9 @@ int main(int argc, char **argv)
 	//STM_RegisterEventHandler(HandleSTMEvent);
 
 	Initialise(argsboot);
+	//Teconmoon: a Virtual Console launch draws nothing for seconds, which looks like a crash. Show "Loading" with moving dots until the video switch of the launch.
+	if(argsboot)
+		LoadingStart();
 
 	//for BT.c
 	CONF_GetPadDevices((conf_pads*)0x932C0000);
@@ -723,6 +727,7 @@ int main(int argc, char **argv)
 			// NOTE: Attempting to initialize controllers here causes a crash.
 			// Hence, we can't wait for the user to press the HOME button, so
 			// we'll just wait for a timeout instead.
+			LoadingStop();
 			PrintFormat(DEFAULT_SIZE, MAROON, MENU_POS_X, MENU_POS_Y + 20*20, "Returning to loader in 10 seconds.");
 			UpdateScreen();
 			VIDEO_WaitVSync();
@@ -845,6 +850,7 @@ int main(int argc, char **argv)
 	// aborting here.
 	if (!devices[DEV_SD] && !devices[DEV_USB])
 	{
+		LoadingStop();
 		ClearScreen();
 		gprintf("No FAT device found!\n");
 		PrintFormat(DEFAULT_SIZE, MAROON, MENU_POS_X, 232, "No FAT device found!");
@@ -1624,6 +1630,7 @@ int main(int argc, char **argv)
 		while(!__SYS_SyncSram());
 	}
 	
+	LoadingStop();
 	//Teconmoon: stay black while the video mode changes and blank the framebuffer the loader still shows, so no stale lines (the green stripe at the bottom of the screen, upstream issue 1301) are scanned out
 	VIDEO_SetBlack(TRUE);
 	VIDEO_Flush();

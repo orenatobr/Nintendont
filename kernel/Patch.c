@@ -30,6 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../common/include/AdjustOverscan.h"
 #include "../common/include/Sunshine480.h"
 #include "../common/include/LetterboxTables.h"
+#include "../common/include/Re4Mode.h"
 #include "PatchTimers.h"
 #include "TRI.h"
 #include "Config.h"
@@ -1923,6 +1924,11 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 		//The width is what Force Widescreen decides: on fills 688 pixels, off keeps the game's own 4:3 window.
 		u32 changed = NinPatch448Lines((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[Sunshine 480 lines] %d site(s) changed in 0x%08X\r\n", changed, (u32)Buffer);
+	}
+	if(TITLE_ID == 0x473442)
+	{	//Teconmoon: Resident Evil 4 picks its 512 by 448 mode with a call; make it pick 640 by 480 (see Re4Mode.h)
+		u32 calls = NinPatchRe4Mode((volatile unsigned*)Buffer, Length / 4);
+		dbgprintf("Patch:[RE4 640x480 mode] %d call(s) changed in 0x%08X\r\n", calls, (u32)Buffer);
 	}
 	{	//Teconmoon: 448 line letterbox tables that the table scanner does not recognize (see LetterboxTables.h)
 		u32 tables = NinPatchLetterboxTables((volatile unsigned*)Buffer, Length / 4);

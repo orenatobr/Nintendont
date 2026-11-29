@@ -163,7 +163,7 @@ static void XfbLogViMode(void)
 		return;
 	lastPtr = ptr;
 	lastSum = sum;
-	if(read16(p + 4) == 640 && XfbScanLen != 0)
+	if((read16(p + 4) == 640 || read16(p + 4) == 512) && XfbScanLen != 0) //512: Resident Evil 4 gameplay mode (efb 448), see CHANGELOG fork.44
 		XfbLogModeRefs(ptr);
 	dbgprintf("VI mode: 0x%08X tv=%08x fb=%d efb=%d xfb=%d xorig=%d yorig=%d w=%d h=%d xfbmode=%d\r\n", ptr, read32(p),
 		read16(p + 4), read16(p + 6), read16(p + 8), read16(p + 0xA), read16(p + 0xC), read16(p + 0xE), read16(p + 0x10), read32(p + 0x14));

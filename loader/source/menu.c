@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "font.h"
 #include "exi.h"
 #include "global.h"
+#include "Loading.h"
 #include "FPad.h"
 #include "Config.h"
 #include "update.h"
@@ -1989,6 +1990,7 @@ void ShowMessageScreenAndExit(const char *msg, int ret)
 	const int x = (640 - (len*10)) / 2;
 	const u32 color = (ret == 0 ? BLACK : MAROON);
 
+	LoadingStop();
 	ClearScreen();
 	PrintInfo();
 	PrintFormat(DEFAULT_SIZE, color, x, 232, "%s", msg);

@@ -6,6 +6,19 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.51] - 2026-11-29
+
+Latest. Same game patches as `fork.50`; the width is confirmed on a console, the height is not done yet.
+
+### Added
+- Resident Evil 4 gets a whole 640 by 480 video mode and a video width of 688 (as Super Mario Sunshine). Seven words of the game code are patched: the mode function takes 640 and 480 whatever the callers pass,
+  the frame buffer region of its fixed memory map moves to `0x80420000` and the GX FIFO shrinks to `0x70000`, so two 480 line buffers fit (the `fork.47` hang was the buffers overrunning the old map).
+  Log: `Patch:[RE4 640x480 mode] 7 place(s) changed`. The picture now fills the full width (confirmed on a console).
+
+### Known
+- The black bars above and below are drawn by the game inside its own frame buffer (XFB scan of `fork.50`: 59 black lines at the top and 59 at the bottom of 480, 12.3 percent of the height as with 55 of 448 in `fork.43`).
+  The video mode and the memory map cannot remove them.
+
 ## [6.510-fork.43] - 2026-11-28
 
 Latest. Same `loader.dol` as `fork.41` (sha256 `a8021d8f...`).

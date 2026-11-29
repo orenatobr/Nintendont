@@ -2595,6 +2595,11 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 						W16((u32)Buffer+i+0xE, ConfigGetVideoScale() + 600);
 						W16((u32)Buffer+i+0xA, (720 - R16((u32)Buffer+i+0xE)) / 2);
 					}
+					else if(TITLE_ID == 0x473442 && Re4ModePatched)
+					{	//Teconmoon: Resident Evil 4 fills the width too, only in the static table (688 pixels, as Super Mario Sunshine does and fills the screen)
+						W16((u32)Buffer+i+0xE, NIN_FILL_VIDEO_SCALE + 600);
+						W16((u32)Buffer+i+0xA, (720 - R16((u32)Buffer+i+0xE)) / 2);
+					}
 					if(ConfigGetVideoOffset() >= -20 && ConfigGetVideoOffset() <= 20)
 					{
 						u16 xorig = R16((u32)Buffer+i+0xA);

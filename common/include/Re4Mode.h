@@ -10,6 +10,11 @@
  * the viewport call at 0x801181A8 (r6 512, r7 448) gets 640 by 480 too, and then the table is filled by the table loop
  * of Patch.c. Every word is checked first, so another region or version is left alone. The words are PPC (big endian)
  * values, which the ARM kernel reads. `w` starts at the game address 0x80003100. Returns how many places were changed.
+ *
+ * The game also has a fixed memory map (table at 0x80122EA0): GX FIFO at 0x803B0000 (size 0x90000, code at 0x80123A40) and
+ * the two frame buffers from 0x80440000 to 0x80558000, exactly the size of two 640 by 448 frame buffers. Two 640 by 480
+ * ones are 0x14000 bytes longer and overrun the next memory region (the hang of fork.42 and fork.47). The frame buffers
+ * now start at 0x80420000 (the FIFO gives up the room, size 0x70000), in the three places that hold the address.
  */
 #define RE4_BASE		0x80003100u
 #define RE4_MR_R8_R3		0x7C681B78u	/* 0x8012406C */
@@ -20,19 +25,34 @@
 #define RE4_LI_R7_448		0x38E001C0u	/* 0x801181AC */
 #define RE4_LI_R6_640		0x38C00280u
 #define RE4_LI_R7_480		0x38E001E0u
+#define RE4_LIS_R30_8044	0x3FC08044u	/* 0x80122ED4 memory map */
+#define RE4_LIS_R30_8042	0x3FC08042u
+#define RE4_LIS_R0_8044		0x3C008044u	/* 0x80123A04 first frame buffer */
+#define RE4_LIS_R0_8042		0x3C008042u
+#define RE4_ADDIS_R9_8044	0x3D298044u	/* 0x80123A2C second frame buffer */
+#define RE4_ADDIS_R9_8042	0x3D298042u
+#define RE4_LIS_R4_9		0x3C800009u	/* 0x80123A40 FIFO size 0x90000 */
+#define RE4_LIS_R4_7		0x3C800007u
 
 static inline unsigned NinPatchRe4Mode(volatile unsigned *w, unsigned count)
 {
 	const unsigned f1 = (0x8012406Cu - RE4_BASE) / 4, f2 = (0x80124074u - RE4_BASE) / 4, v1 = (0x801181A8u - RE4_BASE) / 4;
-	if(count <= f2 || count <= v1 + 1)
+	const unsigned m1 = (0x80122ED4u - RE4_BASE) / 4, m2 = (0x80123A04u - RE4_BASE) / 4, m3 = (0x80123A2Cu - RE4_BASE) / 4,
+		m4 = (0x80123A40u - RE4_BASE) / 4;
+	if(count <= m3 || count <= v1 + 1)
 		return 0;
-	if(w[f1] != RE4_MR_R8_R3 || w[f2] != RE4_MR_R0_R4 || w[v1] != RE4_LI_R6_512 || w[v1 + 1] != RE4_LI_R7_448)
+	if(w[f1] != RE4_MR_R8_R3 || w[f2] != RE4_MR_R0_R4 || w[v1] != RE4_LI_R6_512 || w[v1 + 1] != RE4_LI_R7_448
+		|| w[m1] != RE4_LIS_R30_8044 || w[m2] != RE4_LIS_R0_8044 || w[m3] != RE4_ADDIS_R9_8044 || w[m4] != RE4_LIS_R4_9)
 		return 0;
 	w[f1] = RE4_LI_R8_640;
 	w[f2] = RE4_LI_R0_480;
 	w[v1] = RE4_LI_R6_640;
 	w[v1 + 1] = RE4_LI_R7_480;
-	return 3;
+	w[m1] = RE4_LIS_R30_8042;
+	w[m2] = RE4_LIS_R0_8042;
+	w[m3] = RE4_ADDIS_R9_8042;
+	w[m4] = RE4_LIS_R4_7;
+	return 7;
 }
 
 #endif

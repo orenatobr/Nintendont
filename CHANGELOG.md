@@ -6,6 +6,13 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.52] - 2026-11-29
+
+### Added
+- Resident Evil 4 fills the full height. The game draws its picture 16:9 inside the 4:3 frame, with 1/8 of the height black at the top and at the bottom. Three more words of the game code are patched
+  (10 places in all): the GX copy from the EFB to the XFB takes the 360 middle lines (top 60) and its copy scale is fixed to 192, so the hardware stretches them to the 480 lines.
+  Log: `Patch:[RE4 640x480 mode] 10 place(s) changed`. Not yet confirmed on a console. Go back to `fork.51` if the picture is cut or wrong.
+
 ## [6.510-fork.51] - 2026-11-29
 
 Latest. Same game patches as `fork.50`; the width is confirmed on a console, the height is not done yet.

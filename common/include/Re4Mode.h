@@ -15,6 +15,11 @@
  * the two frame buffers from 0x80440000 to 0x80558000, exactly the size of two 640 by 448 frame buffers. Two 640 by 480
  * ones are 0x14000 bytes longer and overrun the next memory region (the hang of fork.42 and fork.47). The frame buffers
  * now start at 0x80420000 (the FIFO gives up the room, size 0x70000), in the three places that hold the address.
+ *
+ * The game draws its picture 16:9 inside the 4:3 frame: 1/8 of the height is black at the top and at the bottom (XFB scan of
+ * fork.50: 59 of 480 lines, fork.43: 55 of 448). The GX copy from the EFB to the XFB is told to take the 360 middle lines
+ * (GXSetDispCopySrc at 0x80095DC8: top 60 and height 360 instead of the arguments) and the copy scale (GXSetDispCopyYScale
+ * at 0x800960A0) is fixed to 192 (256 over 4/3), so the hardware stretches them back to the 480 lines.
  */
 #define RE4_BASE		0x80003100u
 #define RE4_MR_R8_R3		0x7C681B78u	/* 0x8012406C */
@@ -33,16 +38,24 @@
 #define RE4_ADDIS_R9_8042	0x3D298042u
 #define RE4_LIS_R4_9		0x3C800009u	/* 0x80123A40 FIFO size 0x90000 */
 #define RE4_LIS_R4_7		0x3C800007u
+#define RE4_CLRLWI_R0_R4	0x5480043Eu	/* 0x80095DE8 top of the copy */
+#define RE4_LI_R0_60		0x3800003Cu
+#define RE4_ADDI_R3_R5_M1	0x3865FFFFu	/* 0x80095E00 height of the copy minus 1 */
+#define RE4_LI_R3_359		0x38600167u
+#define RE4_CLRLWI_R7_R3_23	0x546705FEu	/* 0x800960B8 scale of the copy */
+#define RE4_LI_R7_192		0x38E000C0u
 
 static inline unsigned NinPatchRe4Mode(volatile unsigned *w, unsigned count)
 {
 	const unsigned f1 = (0x8012406Cu - RE4_BASE) / 4, f2 = (0x80124074u - RE4_BASE) / 4, v1 = (0x801181A8u - RE4_BASE) / 4;
 	const unsigned m1 = (0x80122ED4u - RE4_BASE) / 4, m2 = (0x80123A04u - RE4_BASE) / 4, m3 = (0x80123A2Cu - RE4_BASE) / 4,
-		m4 = (0x80123A40u - RE4_BASE) / 4;
+		m4 = (0x80123A40u - RE4_BASE) / 4,
+		c1 = (0x80095DE8u - RE4_BASE) / 4, c2 = (0x80095E00u - RE4_BASE) / 4, c3 = (0x800960B8u - RE4_BASE) / 4;
 	if(count <= m3 || count <= v1 + 1)
 		return 0;
 	if(w[f1] != RE4_MR_R8_R3 || w[f2] != RE4_MR_R0_R4 || w[v1] != RE4_LI_R6_512 || w[v1 + 1] != RE4_LI_R7_448
-		|| w[m1] != RE4_LIS_R30_8044 || w[m2] != RE4_LIS_R0_8044 || w[m3] != RE4_ADDIS_R9_8044 || w[m4] != RE4_LIS_R4_9)
+		|| w[m1] != RE4_LIS_R30_8044 || w[m2] != RE4_LIS_R0_8044 || w[m3] != RE4_ADDIS_R9_8044 || w[m4] != RE4_LIS_R4_9
+		|| w[c1] != RE4_CLRLWI_R0_R4 || w[c2] != RE4_ADDI_R3_R5_M1 || w[c3] != RE4_CLRLWI_R7_R3_23)
 		return 0;
 	w[f1] = RE4_LI_R8_640;
 	w[f2] = RE4_LI_R0_480;
@@ -52,7 +65,10 @@ static inline unsigned NinPatchRe4Mode(volatile unsigned *w, unsigned count)
 	w[m2] = RE4_LIS_R0_8042;
 	w[m3] = RE4_ADDIS_R9_8042;
 	w[m4] = RE4_LIS_R4_7;
-	return 7;
+	w[c1] = RE4_LI_R0_60;
+	w[c2] = RE4_LI_R3_359;
+	w[c3] = RE4_LI_R7_192;
+	return 10;
 }
 
 #endif

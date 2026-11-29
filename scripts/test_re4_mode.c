@@ -33,8 +33,8 @@ int main(void)
 	assert(w[IDX(0x801181ACu)] == 0x38E001E0u);	/* li r7,480 */
 	assert(w[IDX(0x80122ED4u)] == 0x3FC08042u && w[IDX(0x80123A04u)] == 0x3C008042u);	/* frame buffers from 0x80420000 */
 	assert(w[IDX(0x80123A2Cu)] == 0x3D298042u && w[IDX(0x80123A40u)] == 0x3C800007u);	/* FIFO size 0x70000 */
-	assert(w[IDX(0x80095DE8u)] == 0x3800003Cu && w[IDX(0x80095E00u)] == 0x38600167u);	/* copy top 60, height 360 */
-	assert(w[IDX(0x800960B8u)] == 0x38E000C0u);	/* copy scale 192 */
+	assert(w[IDX(0x80095DE8u)] == 0x38000034u && w[IDX(0x80095E00u)] == 0x38600176u);	/* copy top 52, height 375 */
+	assert(w[IDX(0x800960B8u)] == 0x38E000C8u);	/* copy scale 200 */
 	assert(NinPatchRe4Mode(w, count) == 0);	/* already patched: left alone */
 	/* another version: one word differs, nothing is changed */
 	w[IDX(0x8012406Cu)] = 0x7C681B78u;

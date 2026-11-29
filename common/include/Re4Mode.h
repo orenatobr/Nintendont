@@ -17,9 +17,10 @@
  * now start at 0x80420000 (the FIFO gives up the room, size 0x70000), in the three places that hold the address.
  *
  * The game draws its picture 16:9 inside the 4:3 frame: 1/8 of the height is black at the top and at the bottom (XFB scan of
- * fork.50: 59 of 480 lines, fork.43: 55 of 448). The GX copy from the EFB to the XFB is told to take the 360 middle lines
- * (GXSetDispCopySrc at 0x80095DC8: top 60 and height 360 instead of the arguments) and the copy scale (GXSetDispCopyYScale
- * at 0x800960A0) is fixed to 192 (256 over 4/3), so the hardware stretches them back to the 480 lines.
+ * fork.50: 59 of 480 lines, fork.43: 55 of 448; the scan counts dark edge lines of the picture too). The GX copy from the
+ * EFB to the XFB is told to take 375 lines from line 52 (GXSetDispCopySrc at 0x80095DC8: top and height instead of the
+ * arguments; fork.52 took 360 from line 60 and cut a little of the picture) and the copy scale (GXSetDispCopyYScale at
+ * 0x800960A0) is fixed to 200 (256 times 375 over 480), so the hardware stretches them to exactly the 480 lines.
  */
 #define RE4_BASE		0x80003100u
 #define RE4_MR_R8_R3		0x7C681B78u	/* 0x8012406C */
@@ -39,11 +40,11 @@
 #define RE4_LIS_R4_9		0x3C800009u	/* 0x80123A40 FIFO size 0x90000 */
 #define RE4_LIS_R4_7		0x3C800007u
 #define RE4_CLRLWI_R0_R4	0x5480043Eu	/* 0x80095DE8 top of the copy */
-#define RE4_LI_R0_60		0x3800003Cu
+#define RE4_LI_R0_52		0x38000034u
 #define RE4_ADDI_R3_R5_M1	0x3865FFFFu	/* 0x80095E00 height of the copy minus 1 */
-#define RE4_LI_R3_359		0x38600167u
+#define RE4_LI_R3_374		0x38600176u
 #define RE4_CLRLWI_R7_R3_23	0x546705FEu	/* 0x800960B8 scale of the copy */
-#define RE4_LI_R7_192		0x38E000C0u
+#define RE4_LI_R7_200		0x38E000C8u
 
 static inline unsigned NinPatchRe4Mode(volatile unsigned *w, unsigned count)
 {
@@ -65,9 +66,9 @@ static inline unsigned NinPatchRe4Mode(volatile unsigned *w, unsigned count)
 	w[m2] = RE4_LIS_R0_8042;
 	w[m3] = RE4_ADDIS_R9_8042;
 	w[m4] = RE4_LIS_R4_7;
-	w[c1] = RE4_LI_R0_60;
-	w[c2] = RE4_LI_R3_359;
-	w[c3] = RE4_LI_R7_192;
+	w[c1] = RE4_LI_R0_52;
+	w[c2] = RE4_LI_R3_374;
+	w[c3] = RE4_LI_R7_200;
 	return 10;
 }
 

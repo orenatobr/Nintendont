@@ -30,6 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../common/include/AdjustOverscan.h"
 #include "../common/include/Sunshine480.h"
 #include "../common/include/LetterboxTables.h"
+#include "../common/include/Re4Mode.h"
 #include "PatchTimers.h"
 #include "TRI.h"
 #include "Config.h"
@@ -1319,6 +1320,7 @@ static bool fileExist(const char *path)
 	return false;
 }
 
+static u32 Re4ModePatched = 0;	//Teconmoon: places changed by NinPatchRe4Mode in the game code buffer
 u32 XfbScanBase = 0, XfbScanLen = 0;	//Teconmoon: the game code that XFB Scan may search (the biggest DOL buffer seen)
 void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 {
@@ -1852,6 +1854,9 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 	}*/
 #endif
 	u32 videoPatches = 0;
+	//Teconmoon: Resident Evil 4 needs its video mode tables scanned for the vertical fill even with no video option set
+	if(ConfigGetVerticalFill())
+		PatchCount &= ~FPATCH_VideoModes;
 	if( ConfigGetConfig(NIN_CFG_FORCE_PROG) || (ConfigGetVideoMode() & NIN_VID_FORCE) ||
 		(ConfigGetVideoOffset() != 0 && ConfigGetVideoOffset() >= -20 && ConfigGetVideoOffset() <= 20) ||
 		(ConfigGetVideoScale() != 0 && ConfigGetVideoScale() >= 40 && ConfigGetVideoScale() <= 120) )
@@ -1923,6 +1928,12 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 		//The width is what Force Widescreen decides: on fills 688 pixels, off keeps the game's own 4:3 window.
 		u32 changed = NinPatch448Lines((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[Sunshine 480 lines] %d site(s) changed in 0x%08X\r\n", changed, (u32)Buffer);
+	}
+	Re4ModePatched = 0;
+	if(TITLE_ID == 0x473442)
+	{	//Teconmoon: Resident Evil 4 USA gets a whole 640 by 480 mode (see Re4Mode.h); the table fill below only runs with it
+		Re4ModePatched = NinPatchRe4Mode((volatile unsigned*)Buffer, Length / 4);
+		dbgprintf("Patch:[RE4 640x480 mode] %d place(s) changed in 0x%08X\r\n", Re4ModePatched, (u32)Buffer);
 	}
 	{	//Teconmoon: 448 line letterbox tables that the table scanner does not recognize (see LetterboxTables.h)
 		u32 tables = NinPatchLetterboxTables((volatile unsigned*)Buffer, Length / 4);
@@ -2594,7 +2605,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 						else
 							W16((u32)Buffer+i+0xA, xorig + ConfigGetVideoOffset());
 					}
-					if(ConfigGetVerticalFill())
+					if(ConfigGetVerticalFill() && (TITLE_ID != 0x473442 || Re4ModePatched))
 					{	//Force Widescreen also fills the height of a letterboxed table
 						u16 xfbH = R16((u32)Buffer+i+8), yOrig = R16((u32)Buffer+i+0xC), viH = R16((u32)Buffer+i+0x10);
 						if(NinFillVertical(&xfbH, &yOrig, &viH))

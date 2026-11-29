@@ -60,9 +60,7 @@ static inline unsigned NinPatchRe4Mode(volatile unsigned *w, unsigned count)
 		|| w[m1] != RE4_LIS_R30_8044 || w[m2] != RE4_LIS_R0_8044 || w[m3] != RE4_ADDIS_R9_8044 || w[m4] != RE4_LIS_R4_9
 		|| w[c1] != RE4_CLRLWI_R0_R4 || w[c2] != RE4_ADDI_R3_R5_M1 || w[c3] != RE4_CLRLWI_R7_R3_23)
 		return 0;
-	w[f1] = RE4_LI_R8_640;
-	w[f2] = RE4_LI_R0_480;
-	w[v1] = RE4_LI_R6_640;
+	w[f2] = RE4_LI_R0_480;	/* the width stays the one the game asks for (512 or 640): the VI stretches it to 688 anyway */
 	w[v1 + 1] = RE4_LI_R7_480;
 	w[m1] = RE4_LIS_R30_8041;
 	w[m2] = RE4_LIS_R0_8041;
@@ -71,7 +69,7 @@ static inline unsigned NinPatchRe4Mode(volatile unsigned *w, unsigned count)
 	w[c1] = RE4_LI_R0_52;
 	w[c2] = RE4_LI_R3_374;
 	w[c3] = RE4_LI_R7_200;
-	return 10;
+	return 8;
 }
 
 #endif

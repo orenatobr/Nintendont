@@ -702,8 +702,9 @@ int main(int argc, char **argv)
 	Initialise(argsboot);
 	SnapVI(1);
 	//Teconmoon: a Virtual Console launch draws nothing for seconds, which looks like a crash. Show "Loading" with moving dots until the video switch of the launch.
-	if(argsboot)
-		LoadingStart();
+	//Disabled: on the console a Virtual Console launch gave a black screen with this call, the kernel never started (ndebug.log untouched). The Loading screen needs another approach.
+	//if(argsboot)
+	//	LoadingStart();
 
 	//for BT.c
 	CONF_GetPadDevices((conf_pads*)0x932C0000);

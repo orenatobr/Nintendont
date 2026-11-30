@@ -6,6 +6,28 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.55] - 2026-11-30
+
+### Fixed
+- The "Loading" screen is not drawn for now: on the console it gave a black screen on a WUP autoboot of RE4 and the kernel never started (ndebug.log untouched). The code stays in `Loading.c`, the call in `main.c` is commented out until the cause is found.
+- Resident Evil 4 shows its menu text and starts the game again, and fills the full height. The EFB height of the video mode (table +6) stays the 448 lines the game asks for: forcing it to 480 hid the Start, Load and
+  Options text and gave a black screen when Start was pressed (confirmed on a console by turning only that word off). The GX copy now takes 350 lines from line 50 (the game leaves 55 dark lines on each side of the
+  448 line EFB) with a copy scale of 187, so the hardware stretches them to the 480 line XFB. Eight places are patched; log: `Patch:[RE4 640x480 mode] 8 place(s) changed`.
+- The Loading screen drawn at start (fork.54 and `main`) gave a black screen on autoboot: its video retrace callback was still running while the kernel was loaded. It is now drawn once by the CPU, with no callback.
+
+## [6.510-fork.54] - 2026-11-29
+
+### Fixed
+- Resident Evil 4 hung when Start was pressed on the title screen (fork.51 to fork.53). The second frame buffer sits width*height*2 bytes after the first, with the 688 wide table, so two buffers took 0x142800 bytes and
+  ended at 0x80562800, 0xA800 past the memory region of the game. The frame buffers now start at 0x80410000 (the GX FIFO is 0x60000 bytes) and end at 0x80552800. Not yet confirmed on a console.
+
+## [6.510-fork.53] - 2026-11-29
+
+### Added
+- Resident Evil 4 fills the full height. The game draws its picture 16:9 inside the 4:3 frame, with 1/8 of the height black at the top and at the bottom. Three more words of the game code are patched
+  (10 places in all): the GX copy from the EFB to the XFB takes 375 lines from line 52 and its copy scale is fixed to 200, so the hardware stretches them to exactly the 480 lines (the first try took 360 from line 60 and cut a little of the picture).
+  Log: `Patch:[RE4 640x480 mode] 10 place(s) changed`. Not yet confirmed on a console. Go back to `fork.51` if the picture is cut or wrong.
+
 ## [6.510-fork.51] - 2026-11-29
 
 Latest. Same game patches as `fork.50`; the width is confirmed on a console, the height is not done yet.

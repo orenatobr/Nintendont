@@ -23,13 +23,18 @@ int main(void)
 	w[IDX(0x80123A04u)] = 0x3C008044u;
 	w[IDX(0x80123A2Cu)] = 0x3D298044u;
 	w[IDX(0x80123A40u)] = 0x3C800009u;
-	assert(NinPatchRe4Mode(w, count) == 7);
-	assert(w[IDX(0x8012406Cu)] == 0x39000280u);	/* li r8,640 */
-	assert(w[IDX(0x80124074u)] == 0x380001E0u);	/* li r0,480 */
-	assert(w[IDX(0x801181A8u)] == 0x38C00280u);	/* li r6,640 */
+	w[IDX(0x80095DE8u)] = 0x5480043Eu;
+	w[IDX(0x80095E00u)] = 0x3865FFFFu;
+	w[IDX(0x800960B8u)] = 0x546705FEu;
+	assert(NinPatchRe4Mode(w, count) == 8);
+	assert(w[IDX(0x8012406Cu)] == 0x7C681B78u);	/* the width is the game one */
+	assert(w[IDX(0x80124074u)] == 0x7C802378u);	/* EFB height left to the game (448) */
+	assert(w[IDX(0x801181A8u)] == 0x38C00200u);	/* viewport width unchanged */
 	assert(w[IDX(0x801181ACu)] == 0x38E001E0u);	/* li r7,480 */
-	assert(w[IDX(0x80122ED4u)] == 0x3FC08042u && w[IDX(0x80123A04u)] == 0x3C008042u);	/* frame buffers from 0x80420000 */
-	assert(w[IDX(0x80123A2Cu)] == 0x3D298042u && w[IDX(0x80123A40u)] == 0x3C800007u);	/* FIFO size 0x70000 */
+	assert(w[IDX(0x80122ED4u)] == 0x3FC08041u && w[IDX(0x80123A04u)] == 0x3C008041u);	/* frame buffers from 0x80410000 */
+	assert(w[IDX(0x80123A2Cu)] == 0x3D298041u && w[IDX(0x80123A40u)] == 0x3C800006u);	/* FIFO size 0x60000 */
+	assert(w[IDX(0x80095DE8u)] == 0x38000032u && w[IDX(0x80095E00u)] == 0x3860015Du);	/* copy top 50, height 350 */
+	assert(w[IDX(0x800960B8u)] == 0x38E000BBu);	/* copy scale 187 */
 	assert(NinPatchRe4Mode(w, count) == 0);	/* already patched: left alone */
 	/* another version: one word differs, nothing is changed */
 	w[IDX(0x8012406Cu)] = 0x7C681B78u;
@@ -40,6 +45,9 @@ int main(void)
 	w[IDX(0x80123A04u)] = 0x3C008044u;
 	w[IDX(0x80123A2Cu)] = 0x3D298044u;
 	w[IDX(0x80123A40u)] = 0x3C800009u;
+	w[IDX(0x80095DE8u)] = 0x5480043Eu;
+	w[IDX(0x80095E00u)] = 0x3865FFFFu;
+	w[IDX(0x800960B8u)] = 0x546705FEu;
 	assert(NinPatchRe4Mode(w, count) == 0 && w[IDX(0x8012406Cu)] == 0x7C681B78u);
 	/* a buffer too short to hold the sites */
 	assert(NinPatchRe4Mode(w, 100) == 0);

@@ -1634,6 +1634,18 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 
 	dbgprintf("Patch:Offset:0x%08X EOffset:0x%08X Length:%08X\r\n", Buffer, DOLMaxOff, Length );
 	dbgprintf("Patch:Game ID = %x\r\n", GAME_ID);
+	if(TITLE_ID == 0x474247 && Length > 0x100000 && !fileExist("/bge_dol.bin"))
+	{	//Teconmoon: diagnostic. Beyond Good and Evil (GBG) only: save the game code as it is before any patch, to read its video setup offline.
+		FIL dump;
+		u32 written = 0;
+		if(f_open_char(&dump, "/bge_dol.bin", FA_CREATE_ALWAYS|FA_WRITE) == FR_OK)
+		{
+			sync_before_read(Buffer, Length);
+			f_write(&dump, Buffer, Length, &written);
+			f_close(&dump);
+		}
+		dbgprintf("Patch:[BGE dump] wrote %u of %u bytes of 0x%08X to /bge_dol.bin\r\n", written, Length, (u32)Buffer);
+	}
 	{	//Teconmoon: what the loader left of the video when it switched the VI off (loader/source/main.c)
 		sync_before_read((void*)0x13003FC0, 0x20);
 		dbgprintf("Loader VI at launch: marker=%08x fb=%08x TFBL=%08x BFBL=%08x DCR before=%04x after=%04x\r\n", read32(0x13003FC0),

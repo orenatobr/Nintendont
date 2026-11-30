@@ -38,7 +38,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "Config.h"
 #include "exi.h"
 #include "global.h"
-#include "Loading.h"
 #include "font_zip.h"
 #include "dip.h"
 #include "unzip/unzip.h"
@@ -272,7 +271,6 @@ void ExitToLoader(int ret)
 {
 	extern vu32 KernelLoaded;
 
-	LoadingStop();
 	UpdateScreen();
 	UpdateScreen(); // Triple render to ensure it gets seen
 	GRRLIB_Render();

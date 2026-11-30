@@ -49,25 +49,13 @@ extern GXRModeObj *rmode;
 
 static volatile int active;
 static void *drawn_on;
-static int drawn_dots, ticks;
 
+//Drawn once, with all the dots. A video retrace callback that animated it gave a black screen on the console for a Virtual Console launch (the callback kept running while the loader reloaded IOS and started the kernel), so nothing hooks the video interrupt now.
 static void draw(void *fb, int dots)
 {
 	LoadingDraw(fb, rmode->fbWidth, rmode->xfbHeight, dots);
 	DCFlushRange((uint8_t*)fb + LOADING_Y0(rmode->xfbHeight) * rmode->fbWidth * 2, LOADING_H * rmode->fbWidth * 2);
 	drawn_on = fb;
-	drawn_dots = dots;
-}
-
-//Every 20 retraces (a third of a second) the number of dots goes up by one, from none to LOADING_DOTS and round again.
-static void retrace(u32 count)
-{
-	void *fb = VIDEO_GetCurrentFramebuffer();
-	if (!active || fb == NULL)
-		return;
-	const int dots = (++ticks / 20) % (LOADING_DOTS + 1);
-	if (fb != drawn_on || dots != drawn_dots)
-		draw(fb, dots);
 }
 
 void LoadingStart(void)
@@ -75,10 +63,8 @@ void LoadingStart(void)
 	void *fb = VIDEO_GetCurrentFramebuffer();
 	if (active || fb == NULL)
 		return;
-	ticks = 0;
-	draw(fb, 0);
+	draw(fb, LOADING_DOTS);
 	active = 1;
-	VIDEO_SetPostRetraceCallback(retrace);
 }
 
 void LoadingStop(void)
@@ -86,7 +72,6 @@ void LoadingStop(void)
 	if (!active)
 		return;
 	active = 0;
-	VIDEO_SetPostRetraceCallback(NULL);
 	if (drawn_on != NULL)
 		draw(drawn_on, -1);
 }

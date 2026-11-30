@@ -9,7 +9,7 @@ All notable changes of this fork are listed here. The fork follows
 ## [6.510-fork.56] - 2026-11-30
 
 ### Fixed
-- Beyond Good & Evil (USA) fills the whole 16:9 screen: the game draws its picture inside the 4:3 frame with about 58 black lines at the top and at the bottom (XFB scan of the console). The GX copy now takes 390 lines from line 45 (more than the picture, console tests showed that 360 and 375 lines still stretched too much and cut the image) with a copy scale of 208 (256 times 390 over 480), so the hardware stretches the picture to the 480 lines. The game always counts the Wii U Widescreen option as on (its ini had `AspectRatio = 2`, which centered a 4:3 picture with bars on the sides). Three places are patched, only if every word matches; log: `Patch:[BGE 16:9 copy] 3 place(s) changed`.
+- Beyond Good & Evil (USA) fills the whole 16:9 screen: the game draws its picture inside the 4:3 frame with about 58 black lines at the top and at the bottom (XFB scan of the console). The GX copy now takes 396 lines from line 44 (more than the picture, console tests showed that 360, 375 and 390 lines still stretched too much and cut the image, the last one the tails of p and q in the subtitles) with a copy scale of 211 (256 times 396 over 480), so the hardware stretches the picture to the 480 lines. The game always counts the Wii U Widescreen option as on (its ini had `AspectRatio = 2`, which centered a 4:3 picture with bars on the sides). Three places are patched, only if every word matches; log: `Patch:[BGE 16:9 copy] 3 place(s) changed`.
 
 ## [6.510-fork.55] - 2026-11-30
 

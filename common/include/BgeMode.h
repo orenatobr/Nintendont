@@ -4,25 +4,25 @@
 /*
  * Beyond Good & Evil USA (GGEE41, DOL size 4232096, entry 0x80003140) draws its picture 16:9 inside the 4:3 frame of the
  * 640 by 480 mode: the XFB scan of the console log (gameplay) shows 58 black lines at the top and 57 at the bottom of the
- * 480 (the scan counts dark edge lines of the picture too), so the real picture is the 360 lines of a 16:9 frame 640 wide,
- * from line 60. The width is already filled by the table fill of Patch.c (left and right edges 0 in the same scan).
+ * 480 (the scan counts dark edge lines of the picture too), so the picture is about 365 lines. The copy takes a margin of 5 lines on each side, as Resident Evil 4 does (console
+ * tests: exactly the picture cut the edges), 375 lines from line 53. The width is already filled by the table fill of Patch.c (left and right edges 0 in the same scan).
  * Disassembly of the dump /bge_dol.bin of the diagnostic build 74139d7f944d (see the CHANGELOG).
  *
  * The game links the Dolphin SDK GX code. GXSetDispCopySrc at 0x8021D418(left, top, width, height) is only called with
  * left 0 and top 0 (0x8017AF94 and 0x8021ACF4), and GXSetDispCopyYScale at 0x8021D758 turns the scale 256 / (xfbHeight /
- * efbHeight) into a 9 bit field. The copy from the EFB to the XFB is told to take 360 lines from line 60 (top and height
- * minus 1 are fixed in the first function) and the scale is fixed to 192 (256 times 360 over 480), so the hardware
+ * efbHeight) into a 9 bit field. The copy from the EFB to the XFB is told to take 375 lines from line 53 (top and height
+ * minus 1 are fixed in the first function) and the scale is fixed to 200 (256 times 375 over 480), so the hardware
  * stretches them to exactly the 480 lines. Every word is checked first, so another region or version is left alone. The
  * words are PPC (big endian) values, which the ARM kernel reads. `w` starts at the game address 0x80003100. Returns how
  * many places were changed.
  */
 #define BGE_BASE		0x80003100u
 #define BGE_RLWINM_R4_R4_10	0x548451AAu	/* 0x8021D438 top of the copy shifted into its field */
-#define BGE_ORI_R4_R4_F000	0x6084F000u	/* top 60: 60 << 10 (the callers pass top 0) */
+#define BGE_ORI_R4_R4_D400	0x6084D400u	/* top 53: 53 << 10 (the callers pass top 0) */
 #define BGE_ADDI_R0_R5_M1	0x3805FFFFu	/* 0x8021D42C height of the copy minus 1 */
-#define BGE_LI_R0_359		0x38000167u
+#define BGE_LI_R0_374		0x38000176u
 #define BGE_CLRLWI_R6_R3_23	0x546605FEu	/* 0x8021D770 scale of the copy */
-#define BGE_LI_R6_192		0x38C000C0u
+#define BGE_LI_R6_200		0x38C000C8u
 
 static inline unsigned NinPatchBgeMode(volatile unsigned *w, unsigned count)
 {
@@ -31,9 +31,9 @@ static inline unsigned NinPatchBgeMode(volatile unsigned *w, unsigned count)
 		return 0;
 	if(w[c1] != BGE_RLWINM_R4_R4_10 || w[c2] != BGE_ADDI_R0_R5_M1 || w[c3] != BGE_CLRLWI_R6_R3_23)
 		return 0;
-	w[c1] = BGE_ORI_R4_R4_F000;
-	w[c2] = BGE_LI_R0_359;
-	w[c3] = BGE_LI_R6_192;
+	w[c1] = BGE_ORI_R4_R4_D400;
+	w[c2] = BGE_LI_R0_374;
+	w[c3] = BGE_LI_R6_200;
 	return 3;
 }
 

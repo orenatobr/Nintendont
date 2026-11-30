@@ -86,6 +86,9 @@ int main(void)
 		assert(NinWiiUWide(&cfg) && NinWantsVerticalFill(&cfg));
 		cfg.GameID = 0x474D5345; /* GMSE */
 		assert(!NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
+		cfg.GameID = 0x47474545; /* GGEE, Beyond Good & Evil: Wii U Widescreen always on, no vertical table fill */
+		assert(NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
+		cfg.GameID = 0x474D5345; /* GMSE */
 		cfg.Config = NIN_CFG_WIIU_WIDE;
 		assert(NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
 		cfg.Config = NIN_CFG_FORCE_WIDE;

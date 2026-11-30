@@ -19,9 +19,9 @@ int main(void)
 	w[IDX(0x8021D42Cu)] = 0x3805FFFFu;
 	w[IDX(0x8021D770u)] = 0x546605FEu;
 	assert(NinPatchBgeMode(w, count) == 3);
-	assert(w[IDX(0x8021D438u)] == 0x6084F000u);	/* ori r4,r4,0xF000: top 60 */
-	assert(w[IDX(0x8021D42Cu)] == 0x38000167u);	/* li r0,359: height 360 minus 1 */
-	assert(w[IDX(0x8021D770u)] == 0x38C000C0u);	/* li r6,192: scale 256 * 360 / 480 */
+	assert(w[IDX(0x8021D438u)] == 0x6084D400u);	/* ori r4,r4,0xD400: top 53 */
+	assert(w[IDX(0x8021D42Cu)] == 0x38000176u);	/* li r0,374: height 375 minus 1 */
+	assert(w[IDX(0x8021D770u)] == 0x38C000C8u);	/* li r6,200: scale 256 * 375 / 480 */
 	assert(NinPatchBgeMode(w, count) == 0);	/* already patched: left alone */
 	/* another version: one word differs, nothing is changed */
 	w[IDX(0x8021D438u)] = 0x548451AAu;

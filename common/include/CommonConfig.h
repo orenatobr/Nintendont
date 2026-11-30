@@ -204,14 +204,20 @@ static inline int NinIsResidentEvil4(const NIN_CFG *cfg)
 	return (cfg->GameID >> 8) == 0x473442;
 }
 
+/* Beyond Good & Evil (game ID GGE*, any region). */
+static inline int NinIsBeyondGoodAndEvil(const NIN_CFG *cfg)
+{
+	return (cfg->GameID >> 8) == 0x474745;
+}
+
 /*
- * Resident Evil 4 always fills the whole 16:9 screen, with no setting needed. Its video width cannot change (it hangs, see
+ * Resident Evil 4 and Beyond Good & Evil always count the Wii U Widescreen option as on, with no setting needed (the ini AspectRatio = 2 of a game is overridden). Resident Evil 4 fills the whole 16:9 screen. Its video width cannot change (it hangs, see
  * below), so the Wii U stretches the 4:3 picture sideways (as if the Wii U Widescreen option were on) and the vertical fill
  * below removes the bars above and below.
  */
 static inline int NinWiiUWide(const NIN_CFG *cfg)
 {
-	return (cfg->Config & NIN_CFG_WIIU_WIDE) != 0 || NinIsResidentEvil4(cfg);
+	return (cfg->Config & NIN_CFG_WIIU_WIDE) != 0 || NinIsResidentEvil4(cfg) || NinIsBeyondGoodAndEvil(cfg);
 }
 
 static inline int NinWantsVerticalFill(const NIN_CFG *cfg)

@@ -6,6 +6,11 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.56] - 2026-11-30
+
+### Fixed
+- Beyond Good & Evil (USA) fills the whole 16:9 screen: the game draws its picture inside the 4:3 frame with about 58 black lines at the top and at the bottom (XFB scan of the console). The GX copy now takes 360 lines from line 60 with a copy scale of 192 (256 times 360 over 480), so the hardware stretches the picture to the 480 lines. Three places are patched, only if every word matches; log: `Patch:[BGE 16:9 copy] 3 place(s) changed`.
+
 ## [6.510-fork.55] - 2026-11-30
 
 ### Fixed

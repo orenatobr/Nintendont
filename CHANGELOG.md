@@ -11,8 +11,8 @@ All notable changes of this fork are listed here. The fork follows
 ### Fixed
 - The "Loading" screen is not drawn for now: on the console it gave a black screen on a WUP autoboot of RE4 and the kernel never started (ndebug.log untouched). The code stays in `Loading.c`, the call in `main.c` is commented out until the cause is found.
 - Resident Evil 4 shows its menu text and starts the game again, and fills the full height. The EFB height of the video mode (table +6) stays the 448 lines the game asks for: forcing it to 480 hid the Start, Load and
-  Options text and gave a black screen when Start was pressed (confirmed on a console by turning only that word off). The GX copy now takes 336 lines from line 56 (the 16:9 picture sits between two 55 line black bands of the
-  448 line EFB) with a copy scale of 179, so the hardware stretches them to the 480 line XFB. Eight places are patched; log: `Patch:[RE4 640x480 mode] 8 place(s) changed`.
+  Options text and gave a black screen when Start was pressed (confirmed on a console by turning only that word off). The GX copy now takes 360 lines from line 44 (the 16:9 picture sits between two 55 line black bands of the
+  448 line EFB) with a copy scale of 192, so the hardware stretches them to the 480 line XFB. Eight places are patched; log: `Patch:[RE4 640x480 mode] 8 place(s) changed`.
 - The Loading screen drawn at start (fork.54 and `main`) gave a black screen on autoboot: its video retrace callback was still running while the kernel was loaded. It is now drawn once by the CPU, with no callback.
 
 ## [6.510-fork.54] - 2026-11-29

@@ -5,10 +5,9 @@
  * Resident Evil 4 USA (G4BE, DOL size 2168516) keeps its video mode in the table at 0x8020716C (fbWidth 512, efbHeight 448,
  * xfbHeight 448, viYOrigin 16, viHeight 448). The function at 0x8012405C(width, height) writes the two arguments into
  * fbWidth (+4) and efbHeight (+6) and calls VIConfigure; the rest of the table is static. Disassembly of the dump of
- * fork.46 (see the CHANGELOG). Filling only the table to 480 lines hangs the game (fork.42 log), so the game has to
- * be given a whole 640 by 480 mode: that function always gets 640 by 480 (`mr r8,r3` and `mr r0,r4` become `li`),
- * the viewport call at 0x801181A8 (r6 512, r7 448) gets 640 by 480 too, and then the table is filled by the table loop
- * of Patch.c. Every word is checked first, so another region or version is left alone. The words are PPC (big endian)
+ * fork.46 (see the CHANGELOG). Filling only the table to 480 lines hangs the game (fork.42 log), so the viewport
+ * call at 0x801181A8 (r6 512, r7 448) gets a height of 480 and the table is filled by the table loop of Patch.c. The
+ * width stays the game's own and the EFB height stays 448: forcing it to 480 hid the menu text and broke Start. Every word is checked first, so another region or version is left alone. The words are PPC (big endian)
  * values, which the ARM kernel reads. `w` starts at the game address 0x80003100. Returns how many places were changed.
  *
  * The game also has a fixed memory map (table at 0x80122EA0): GX FIFO at 0x803B0000 (size 0x90000, code at 0x80123A40) and
@@ -20,9 +19,9 @@
  *
  * The game draws its picture 16:9 inside the 4:3 frame: 1/8 of the height is black at the top and at the bottom (XFB scan of
  * fork.50: 59 of 480 lines, fork.43: 55 of 448; the scan counts dark edge lines of the picture too). The GX copy from the
- * EFB to the XFB is told to take 375 lines from line 52 (GXSetDispCopySrc at 0x80095DC8: top and height instead of the
- * arguments; fork.52 took 360 from line 60 and cut a little of the picture) and the copy scale (GXSetDispCopyYScale at
- * 0x800960A0) is fixed to 200 (256 times 375 over 480), so the hardware stretches them to exactly the 480 lines.
+ * EFB to the XFB is told to take 338 lines from line 55 (GXSetDispCopySrc at 0x80095DC8: top and height instead of the
+ * arguments; the EFB keeps the game's 448 lines, 55 black lines on each side) and the copy scale (GXSetDispCopyYScale at
+ * 0x800960A0) is fixed to 180 (256 times 338 over 480), so the hardware stretches them to exactly the 480 lines.
  */
 #define RE4_BASE		0x80003100u
 #define RE4_MR_R8_R3		0x7C681B78u	/* 0x8012406C */
@@ -42,11 +41,11 @@
 #define RE4_LIS_R4_9		0x3C800009u	/* 0x80123A40 FIFO size 0x90000 */
 #define RE4_LIS_R4_6		0x3C800006u
 #define RE4_CLRLWI_R0_R4	0x5480043Eu	/* 0x80095DE8 top of the copy */
-#define RE4_LI_R0_52		0x38000034u
+#define RE4_LI_R0_55		0x38000037u
 #define RE4_ADDI_R3_R5_M1	0x3865FFFFu	/* 0x80095E00 height of the copy minus 1 */
-#define RE4_LI_R3_374		0x38600176u
+#define RE4_LI_R3_337		0x38600151u
 #define RE4_CLRLWI_R7_R3_23	0x546705FEu	/* 0x800960B8 scale of the copy */
-#define RE4_LI_R7_200		0x38E000C8u
+#define RE4_LI_R7_180		0x38E000B4u
 
 static inline unsigned NinPatchRe4Mode(volatile unsigned *w, unsigned count)
 {
@@ -60,15 +59,15 @@ static inline unsigned NinPatchRe4Mode(volatile unsigned *w, unsigned count)
 		|| w[m1] != RE4_LIS_R30_8044 || w[m2] != RE4_LIS_R0_8044 || w[m3] != RE4_ADDIS_R9_8044 || w[m4] != RE4_LIS_R4_9
 		|| w[c1] != RE4_CLRLWI_R0_R4 || w[c2] != RE4_ADDI_R3_R5_M1 || w[c3] != RE4_CLRLWI_R7_R3_23)
 		return 0;
-	w[f2] = RE4_LI_R0_480;	/* the width stays the one the game asks for (512 or 640): the VI stretches it to 688 anyway */
+	/* the EFB height (table +6, w[f2]) stays the 448 the game asks for: 480 hid the menu text and broke Start (console tests of fork.55) */
 	w[v1 + 1] = RE4_LI_R7_480;
 	w[m1] = RE4_LIS_R30_8041;
 	w[m2] = RE4_LIS_R0_8041;
 	w[m3] = RE4_ADDIS_R9_8041;
 	w[m4] = RE4_LIS_R4_6;
-	w[c1] = RE4_LI_R0_52;
-	w[c2] = RE4_LI_R3_374;
-	w[c3] = RE4_LI_R7_200;
+	w[c1] = RE4_LI_R0_55;
+	w[c2] = RE4_LI_R3_337;
+	w[c3] = RE4_LI_R7_180;
 	return 8;
 }
 

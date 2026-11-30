@@ -28,13 +28,13 @@ int main(void)
 	w[IDX(0x800960B8u)] = 0x546705FEu;
 	assert(NinPatchRe4Mode(w, count) == 8);
 	assert(w[IDX(0x8012406Cu)] == 0x7C681B78u);	/* the width is the game one */
-	assert(w[IDX(0x80124074u)] == 0x380001E0u);	/* li r0,480 */
+	assert(w[IDX(0x80124074u)] == 0x7C802378u);	/* EFB height left to the game (448) */
 	assert(w[IDX(0x801181A8u)] == 0x38C00200u);	/* viewport width unchanged */
 	assert(w[IDX(0x801181ACu)] == 0x38E001E0u);	/* li r7,480 */
 	assert(w[IDX(0x80122ED4u)] == 0x3FC08041u && w[IDX(0x80123A04u)] == 0x3C008041u);	/* frame buffers from 0x80410000 */
 	assert(w[IDX(0x80123A2Cu)] == 0x3D298041u && w[IDX(0x80123A40u)] == 0x3C800006u);	/* FIFO size 0x60000 */
-	assert(w[IDX(0x80095DE8u)] == 0x38000034u && w[IDX(0x80095E00u)] == 0x38600176u);	/* copy top 52, height 375 */
-	assert(w[IDX(0x800960B8u)] == 0x38E000C8u);	/* copy scale 200 */
+	assert(w[IDX(0x80095DE8u)] == 0x38000037u && w[IDX(0x80095E00u)] == 0x38600151u);	/* copy top 55, height 338 */
+	assert(w[IDX(0x800960B8u)] == 0x38E000B4u);	/* copy scale 180 */
 	assert(NinPatchRe4Mode(w, count) == 0);	/* already patched: left alone */
 	/* another version: one word differs, nothing is changed */
 	w[IDX(0x8012406Cu)] = 0x7C681B78u;

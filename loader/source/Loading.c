@@ -49,45 +49,21 @@ int LoadingDotsAt(uint32_t ms)
 
 #ifndef LOADING_HOST_TEST
 #include <gccore.h>
-#include <ogc/lwp_watchdog.h>
 #include "grrlib.h"
-
-extern GXRModeObj *rmode;
+#include "menu.h"
 
 static volatile int active;
-static uint32_t *shown; //the frame buffer the text is in
-static u64 started;
-static int drawn_dots;
-
-//The frame buffer is an uncached (0xC0000000) address, so there is nothing to flush.
-static void draw(int dots)
-{
-	LoadingDraw(shown, rmode->fbWidth, rmode->xfbHeight, dots);
-	drawn_dots = dots;
-}
 
 void LoadingStart(void)
 {
-	void *fb = GRRLIB_GetFrontXFB();
-	if (active || fb == NULL || rmode == NULL)
+	if (active)
 		return;
-	shown = fb;
-	started = gettime();
-	draw(0);
 	active = 1;
-	//a Virtual Console launch leaves the video black (0 active lines): turn it on, the loader frame buffer is black but for the text
-	VIDEO_SetBlack(FALSE);
-	VIDEO_Flush();
+	ShowMessageScreen("Loading..."); /* the stock message screen: GX draws it, no CPU access to the frame buffer */
 }
 
 void LoadingTick(void)
 {
-	int dots;
-	if (!active)
-		return;
-	dots = LoadingDotsAt((uint32_t)ticks_to_millisecs(gettime() - started));
-	if (dots != drawn_dots)
-		draw(dots);
 }
 
 void LoadingStop(void)
@@ -95,7 +71,6 @@ void LoadingStop(void)
 	if (!active)
 		return;
 	active = 0;
-	draw(-1);
 	VIDEO_SetBlack(TRUE);
 	VIDEO_Flush();
 	VIDEO_WaitVSync();

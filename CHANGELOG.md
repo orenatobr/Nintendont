@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Fixed
+- The "Loading" screen of `fork.57` left the console on a black screen on a Wii U Virtual Console launch, with the kernel never started (no session in `ndebug.log`). A probe build that only drew the text into the loader frame buffer with the CPU (no video switch, no animation) hung the same way on the console, so the CPU access to the frame buffer is what breaks the boot (a probe that only switches the video on was built but not tried). The Loading screen now uses the GPU path of `fork.23`, which ran games on a console: `nin_keep_black` is off on a Virtual Console launch too, and the text is the stock `ShowMessageScreen`, drawn by GX. Candidate, not yet confirmed on a console.
+
 ## [6.510-fork.57] - 2026-12-01
 
 ### Added

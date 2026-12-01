@@ -698,7 +698,8 @@ int main(int argc, char **argv)
 	//Meh, doesnt do anything anymore anyways
 	//STM_RegisterEventHandler(HandleSTMEvent);
 
-	nin_keep_black = argsboot;
+	//Teconmoon: the GPU path of fork.23 on a Virtual Console launch too: drawing into the frame buffer with the CPU (the Loading screen of fork.57 and the probes of it) left the console on a black screen with the kernel never started
+	nin_keep_black = false;
 	Initialise(argsboot);
 	SnapVI(1);
 	//Teconmoon: a Virtual Console launch draws nothing for seconds, which looks like a crash. Show "Loading" with moving dots until the kernel starts to load the game.

@@ -28,5 +28,7 @@ void LoadingTick(void);
 //Removes it and turns the video black again. Safe to call more than once and without LoadingStart. Call it before anything else draws
 //and before the kernel loads the game: the game takes the memory this frame buffer is in.
 void LoadingStop(void);
+//Draws the full text once more and leaves the screen on: the video stays on through the launch, the game takes it over. Call it while GX still works.
+void LoadingHold(void);
 
 #endif

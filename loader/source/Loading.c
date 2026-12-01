@@ -51,43 +51,63 @@ int LoadingDotsAt(uint32_t ms)
 #include <gccore.h>
 #include <ogc/lwp_watchdog.h>
 #include "grrlib.h"
+#include "menu.h"
 
-extern GXRModeObj *rmode;
+extern bool nin_loading_shown;
 
 static volatile int active;
-static uint32_t *shown; //the frame buffer the text is in
 static u64 started;
-static int drawn_dots;
+static int drawn = -1;
 
-//The frame buffer is an uncached (0xC0000000) address, so there is nothing to flush.
-static void draw(int dots)
+//The same width every time, so the text stays where it is while the dots come and go.
+static const char *const TEXT[4] = {"Loading   ", "Loading.  ", "Loading.. ", "Loading..."};
+
+static void show(int dots)
 {
-	LoadingDraw(shown, rmode->fbWidth, rmode->xfbHeight, dots);
-	drawn_dots = dots;
+	ShowMessageScreen(TEXT[dots]); /* the stock message screen: GX draws it, no CPU access to the frame buffer */
+	drawn = dots;
 }
 
 void LoadingStart(void)
 {
-	void *fb = GRRLIB_GetFrontXFB();
-	if (active || fb == NULL || rmode == NULL)
+	if (active)
 		return;
-	shown = fb;
-	started = gettime();
-	draw(0);
 	active = 1;
-	//a Virtual Console launch leaves the video black (0 active lines): turn it on, the loader frame buffer is black but for the text
-	VIDEO_SetBlack(FALSE);
+	nin_loading_shown = true;
+	started = gettime();
+	show(0);
+	/* GRRLIB_Render turns the video on AFTER its VIDEO_Flush, and an autoboot renders only once, so without these the change is
+	   never flushed: the VI stayed black (0 active lines) in the console log of the first GX build */
 	VIDEO_Flush();
+	VIDEO_WaitVSync();
+	VIDEO_WaitVSync();
 }
 
+//One more dot every LOADING_STEP_MS, so it can be told from a frozen screen. The time base is set once to the real time of day while the
+//loader runs (settime), which makes it jump: a jump restarts the count.
 void LoadingTick(void)
 {
-	int dots;
+	u64 ms;
 	if (!active)
 		return;
-	dots = LoadingDotsAt((uint32_t)ticks_to_millisecs(gettime() - started));
-	if (dots != drawn_dots)
-		draw(dots);
+	ms = ticks_to_millisecs(gettime() - started);
+	if (ms > 600000)
+	{
+		started = gettime();
+		ms = 0;
+	}
+	if (LoadingDotsAt((uint32_t)ms) % 4 != drawn)
+		show(LoadingDotsAt((uint32_t)ms) % 4);
+}
+
+//The last picture: the whole text, because the dots stop here (GX is shut down right after and the loader leaves).
+void LoadingHold(void)
+{
+	if (!active)
+		return;
+	show(3);
+	VIDEO_Flush();
+	VIDEO_WaitVSync();
 }
 
 void LoadingStop(void)
@@ -95,7 +115,7 @@ void LoadingStop(void)
 	if (!active)
 		return;
 	active = 0;
-	draw(-1);
+	nin_loading_shown = false;
 	VIDEO_SetBlack(TRUE);
 	VIDEO_Flush();
 	VIDEO_WaitVSync();

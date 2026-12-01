@@ -707,7 +707,13 @@ int main(int argc, char **argv)
 	SnapVI(1);
 	//Teconmoon: a Virtual Console launch draws nothing for seconds, which looks like a crash. Show "Loading" with moving dots until the kernel starts to load the game.
 	if(argsboot)
+	{
+		//Teconmoon: draw the Loading screen at the width Nintendont gives the game (Video Width, or 688 pixels with Force Widescreen), not at the 640 of
+		//the loader mode. The video is still black here (nothing was flushed to turn it on), so the new timing is written together with the black state and
+		//the unblank of LoadingStart comes after it: the change of the VI width is never on the screen (it shows as a vertical stripe when it is).
+		ReconfigVideo(rmode);
 		LoadingStart();
+	}
 	SnapVI(4); //the video right after the Loading screen
 
 	//for BT.c

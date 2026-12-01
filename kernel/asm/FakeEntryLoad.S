@@ -14,6 +14,23 @@ wait_loop:
 	beq		wait_loop
 	mtlr	r4
 
+	/* Teconmoon: while the kernel patched the game the video interface kept scanning the Loading screen of the loader (the loader sets
+	   0x93003FD8 then). The game is about to start: put back the black state the launcher left, saved by the loader at 0x93003E00 (VTR
+	   in the first half word, VTO at +0xC, VTE at +0x10), as before the Loading screen existed. Without it the VIInit of the game
+	   shows a green flash. 44 bytes, 11 instructions. */
+	lis		r5,	0x9300
+	lwz		r6,	0x3FD8(r5)
+	cmpwi	r6,	0
+	beq		no_black
+	lis		r8,	0xCC00
+	lhz		r9,	0x3E00(r5)
+	sth		r9,	0x2000(r8)
+	lwz		r9,	0x3E0C(r5)
+	stw		r9,	0x200C(r8)
+	lwz		r9,	0x3E10(r5)
+	stw		r9,	0x2010(r8)
+no_black:
+
 	lwz		r4,	FLUSH_LEN@l(r3)
 	mtctr	r4
 

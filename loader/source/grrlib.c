@@ -218,6 +218,15 @@ int  GRRLIB_Init (void) {
 }
 
 /**
+ * The frame buffer the video interface scans now (uncached address), NULL before GRRLIB_Init.
+ * Teconmoon: for the Loading screen of a Virtual Console launch, which draws with the CPU and never calls GRRLIB_Render.
+ */
+void *GRRLIB_GetFrontXFB (void)
+	{
+	return xfb[fb];
+	}
+
+/**
  * Call this before exiting your application.
  * Ensure this function is only ever called once
  * and only if the setup function has been called.

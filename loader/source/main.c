@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "exi.h"
 #include "dip.h"
 #include "global.h"
+#include "Loading.h"
 #include "font.h"
 #include "FPad.h"
 #include "menu.h"
@@ -700,6 +701,9 @@ int main(int argc, char **argv)
 	nin_keep_black = argsboot;
 	Initialise(argsboot);
 	SnapVI(1);
+	//Teconmoon: a Virtual Console launch draws nothing for seconds, which looks like a crash. Show "Loading" with moving dots until the kernel starts to load the game.
+	if(argsboot)
+		LoadingStart();
 
 	//for BT.c
 	CONF_GetPadDevices((conf_pads*)0x932C0000);
@@ -753,6 +757,7 @@ int main(int argc, char **argv)
 			// NOTE: Attempting to initialize controllers here causes a crash.
 			// Hence, we can't wait for the user to press the HOME button, so
 			// we'll just wait for a timeout instead.
+			LoadingStop();
 			PrintFormat(DEFAULT_SIZE, MAROON, MENU_POS_X, MENU_POS_Y + 20*20, "Returning to loader in 10 seconds.");
 			UpdateScreen();
 			VIDEO_WaitVSync();
@@ -833,6 +838,7 @@ int main(int argc, char **argv)
 		ShowMessageScreen("Waiting for Nintendont...");
 	while(1)
 	{
+		LoadingTick();
 		DCInvalidateRange( STATUS, 0x20 );
 		if((STATUS_LOADING > 0 || abs(STATUS_LOADING) > 1) && STATUS_LOADING < 20)
 		{
@@ -876,6 +882,7 @@ int main(int argc, char **argv)
 	// aborting here.
 	if (!devices[DEV_SD] && !devices[DEV_USB])
 	{
+		LoadingStop();
 		ClearScreen();
 		gprintf("No FAT device found!\n");
 		PrintFormat(DEFAULT_SIZE, MAROON, MENU_POS_X, 232, "No FAT device found!");
@@ -905,6 +912,7 @@ int main(int argc, char **argv)
 
 	// Update meta.xml.
 	updateMetaXml();
+	LoadingTick();
 
 	if(argsboot == false)
 	{
@@ -1015,7 +1023,10 @@ int main(int argc, char **argv)
 			DI_Init();
 			DI_Mount();
 			while (DI_GetStatus() & DVD_INIT)
+			{
+				LoadingTick();
 				usleep(20000);
+			}
 			if(!(DI_GetStatus() & DVD_READY))
 			{
 				ShowMessageScreenAndExit("The Disc Drive could not be initialized!", 1);
@@ -1087,6 +1098,7 @@ int main(int argc, char **argv)
 	u32 ISOShift = 0;	// NOTE: This is a 34-bit shifted offset.
 	u32 BI2region = 0;	// bi2.bin region code [TODO: Validate?]
 	int ret = CheckForMultiGameAndRegion(CurDICMD, &ISOShift, &BI2region);
+	LoadingTick();
 	if (ret != 0) {
 		ClearScreen();
 		PrintInfo();
@@ -1147,6 +1159,7 @@ int main(int argc, char **argv)
 	//Teconmoon: per game settings. The game id is final, the card is still open and nincfg.bin is already
 	//written (so nothing here is saved), and everything that reads these options comes after this.
 	ApplyGameSettings();
+	LoadingTick();
 
 	// Save the ISO shift value for multi-game discs.
 	*(vu32*)0xD300300C = ISOShift;
@@ -1339,6 +1352,7 @@ int main(int argc, char **argv)
 
 	WUPC_Shutdown();
 	WPAD_Shutdown();
+	LoadingTick();
 
 	if(wiiVCInternal)
 	{
@@ -1393,6 +1407,7 @@ int main(int argc, char **argv)
 //hand over approx time passed since 1970
 	*(vu32*)0xD3003424 = (cur_time+946684800);
 
+	LoadingStop(); //the game takes the memory of this frame buffer and the picture would turn to noise
 //set status for kernel to start running
 	*(vu32*)0xD3003420 = 0x0DEA;
 	while(1)

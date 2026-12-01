@@ -237,6 +237,7 @@ void  GRRLIB_BMFX_Pixelate  (const GRRLIB_texImg *texsrc,
 int  GRRLIB_Init (void);
 void  GRRLIB_Exit (void);
 void  GRRLIB_ExitLight (void);
+void *GRRLIB_GetFrontXFB (void);
 
 //------------------------------------------------------------------------------
 // GRRLIB_fbAdvanced.c - Render to framebuffer: Advanced primitives

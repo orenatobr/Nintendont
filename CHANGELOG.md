@@ -6,6 +6,11 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.511-fork.59] - 2026-12-01
+
+### Changed
+- Version 6.511 (was 6.510): the menu, the kernel log and the version string of the launchers say it. The code is the one of `6.510-fork.58`, which ran on a console (the Loading screen and the HOME menu of a Wii U Virtual Console launch), with only the version number changed. The update check compares with the upstream version (6.510) and does not offer an update.
+
 ## [6.510-fork.58] - 2026-12-01
 
 ### Added

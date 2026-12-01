@@ -16,13 +16,14 @@ grep -q 'define NIN_XFB_MODE' loader/include/global.h || fail "NIN_XFB_MODE is n
 # The VI is NOT switched off before the jump (fork.23 did: DCR 1 to 0, and the game turns it on again, a candidate for the short vertical glitch), only logged.
 ! grep -q 'vi\[1\] &= ~1' loader/source/main.c || fail "main.c switches the VI off before the jump again"
 grep -q 'Loader VI at launch' kernel/Patch.c || fail "the kernel does not log the loader VI state"
-# An autoboot launch keeps the VI black: GRRLIB_Render must not unblank when nin_keep_black is set (the unblank of GRRLIB_Exit is the green band).
-grep -q 'if (!nin_keep_black)' loader/source/grrlib.c || fail "GRRLIB_Render unblanks the VI on autoboot"
-grep -q 'nin_keep_black = argsboot' loader/source/main.c || fail "main.c does not set nin_keep_black"
-# A Virtual Console launch (autoboot) must not change the VI width in the menu video setup; the VI registers are logged at 4 steps.
+# GRRLIB_Render does not unblank when nin_keep_black is set (the unblank of GRRLIB_Exit is the green band). An autoboot does NOT set it any more
+# (the Loading screen is drawn by GX and needs the unblank, see Loading.c), the CPU path that set it hung the console.
+grep -q 'if (!nin_keep_black)' loader/source/grrlib.c || fail "GRRLIB_Render unblanks the VI whatever nin_keep_black says"
+grep -q 'nin_keep_black = false' loader/source/main.c || fail "main.c does not set nin_keep_black off for the GX Loading screen"
+# A Virtual Console launch (autoboot) must not change the VI width in the menu video setup; the VI registers are logged at 6 steps.
 grep -q 'if(argsboot == false)' loader/source/main.c || fail "main.c has no autoboot guard"
 tr -d '\r' < loader/source/main.c | grep -A1 'if(argsboot == false)$' | grep -q 'ReconfigVideo(rmode)' || fail "ReconfigVideo(rmode) is not guarded by autoboot"
-[ "$(grep -c 'SnapVI(' loader/source/main.c)" = 5 ] || fail "SnapVI is not called at the 4 steps"
+[ "$(grep -c 'SnapVI(' loader/source/main.c)" = 7 ] || fail "SnapVI is not the definition plus the 6 steps"
 grep -q 'Loader VI step' kernel/Patch.c || fail "the kernel does not log the VI steps"
 # HW_PPCSPEED is written again (the fork.30 log showed it changes nothing on a VC launch) and the loader pause of fork.30 is gone.
 ! grep -q 'sleep(8)' loader/source/main.c || fail "the bisect pause is still there"

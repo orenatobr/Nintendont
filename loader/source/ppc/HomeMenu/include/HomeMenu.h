@@ -11,7 +11,7 @@
  */
 #define HOME_MENU_ADDR 0x93014000
 #define HOME_MENU_MAGIC 0x484F4D45 /* "HOME" */
-#define HOME_MENU_SIZE 0x2000
+#define HOME_MENU_SIZE 0x8000
 
 /* an address of the frame buffer: 32 bits on the console, a pointer on the host */
 typedef unsigned long hm_addr;
@@ -20,7 +20,7 @@ typedef unsigned long hm_addr;
 #define HOME_CONTINUE 0	/* back to the game */
 #define HOME_EXIT 1	/* leave Nintendont (the Wii U menu on a Virtual Console launch) */
 
-/* the buttons, left to right as drawn: the two big ones, then Close at the top right */
+/* the buttons: the two big ones left to right, then Close at the top right */
 #define HOME_ITEMS 3
 #define HOME_ITEM_EXIT 0	/* Wii U Menu */
 #define HOME_ITEM_RESET 1	/* Reset */
@@ -34,16 +34,16 @@ typedef unsigned long hm_addr;
 #define HOME_BTN_A 0x0100
 #define HOME_BTN_B 0x0200
 
-/* Sizes are in units of `scale` pixels: the bars are 15 and 12 units high, a big button 70 x 28, Close 36 x 11. */
-#define HOME_TOP_H 15
-#define HOME_BOTTOM_H 12
-#define HOME_BIG_W 70
-#define HOME_BIG_H 28
-#define HOME_BIG_GAP 12
-#define HOME_CLOSE_W 36
-#define HOME_CLOSE_H 11
+/* The layout is drawn for a 640 x 480 picture (the sizes below are its pixels) and scaled to the real one. */
+#define HOME_TOP_H 80		/* black bar on top */
+#define HOME_BOTTOM_H 96	/* black bar at the bottom */
+#define HOME_BIG_W 202
+#define HOME_BIG_H 108
+#define HOME_BIG_GAP 88
+#define HOME_CLOSE_W 158
+#define HOME_CLOSE_H 48
 
-/* Scale for a frame buffer `width` x `height`: 4 on a 640 x 480 picture, 2 on a smaller one, 0 when it cannot hold the menu. */
+/* Scale of the layout for a `width` x `height` picture, in 8.8 fixed point (256 is 640 pixels wide). 0 when it does not fit. */
 int HomeMenuScale(int width, int height);
 
 /* Moves the selection: LEFT and UP go to the previous button, RIGHT and DOWN to the next, both ways wrap round. */
@@ -52,11 +52,11 @@ int HomeMenuMove(int sel, unsigned edges);
 /* What the edges decide: -1 nothing yet, A takes the selected button, B closes the menu (HOME_ITEM_CLOSE). */
 int HomeMenuChoice(int sel, unsigned edges);
 
-/* Dims the game between the two bars (once: it darkens what it finds). Returns 0 when the picture is too small. */
+/* Dims the game between the two bars, with a scan line look (once: it darkens what it finds). Returns 0 when it does not fit. */
 int HomeMenuDim(hm_addr base, unsigned pitch, int width, int height);
 
-/* Draws the two bars, the title and the buttons with the button `sel` lit, over a picture of `width` x `height` pixels
- * (YCbYCr, `pitch` bytes per line). Returns 0 when the picture is too small and nothing was drawn. */
+/* Draws the two bars, the title, the hint and the buttons with the button `sel` lit, over a picture of `width` x `height`
+ * pixels (YCbYCr, `pitch` bytes per line). Returns 0 when it does not fit and nothing was drawn. */
 int HomeMenuDraw(hm_addr base, unsigned pitch, int width, int height, int sel);
 
 #endif

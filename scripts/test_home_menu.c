@@ -1,6 +1,6 @@
 /*
- * Host test for the HOME menu (loader/source/ppc/HomeMenu): the scale, the selection, the choice, the dimming and where
- * the bars and buttons are drawn.
+ * Host test for the HOME menu (loader/source/ppc/HomeMenu): the scale, the selection, the choice, the dimming and where the
+ * bars, the labels and the buttons are drawn, at several picture sizes. To look at it: scripts/preview_home_menu.sh.
  * Run: scripts/test_home_menu.sh
  */
 #include <assert.h>
@@ -9,28 +9,52 @@
 #include <stdlib.h>
 #include "HomeMenu.h"
 
-#define BLACK 0x10801080u
-#define WHITE 0xEB80EB80u
-#define BTN 0xA088A078u
 #define GUARD 64
+#define BLACKW 0x10801080u
+#define LINEW 0xAB80AB80u
 
-static int count_word(const uint32_t *fb, size_t words, uint32_t w)
+static int luma(const uint32_t *fb, int w, int x, int y)
 {
-	size_t i;
-	int n = 0;
-	for (i = 0; i < words; i++)
-		n += fb[i] == w;
+	const uint32_t v = fb[(size_t)y * (w / 2) + x / 2];
+	return (x & 1) ? (int)((v >> 8) & 255) : (int)(v >> 24);
+}
+
+static int count_lit(const uint32_t *fb, int w, int x0, int y0, int x1, int y1, int min_luma)
+{
+	int n = 0, x, y;
+	for (y = y0; y < y1; y++)
+		for (x = x0; x < x1; x++)
+			n += luma(fb, w, x, y) >= min_luma;
 	return n;
+}
+
+/* draws on a picture of w x h whose frame buffer has guards around it; returns the picture (inside the allocation) */
+static uint32_t *make(int w, int h, uint32_t **mem, uint32_t game_word)
+{
+	const size_t words = (size_t)w / 2 * h, g = GUARD;
+	size_t i;
+	*mem = malloc((words + 2 * g) * 4);
+	assert(*mem);
+	for (i = 0; i < words + 2 * g; i++)
+		(*mem)[i] = (i < g || i >= g + words) ? 0x5A5A5A5Au : game_word;
+	return *mem + g;
+}
+
+static void check_guards(const uint32_t *mem, int w, int h)
+{
+	const size_t words = (size_t)w / 2 * h;
+	size_t i;
+	for (i = 0; i < GUARD; i++)
+		assert(mem[i] == 0x5A5A5A5Au && mem[GUARD + words + i] == 0x5A5A5A5Au);
 }
 
 int main(void)
 {
-	/* the scale follows the size, and a picture that cannot hold the menu gets none */
-	assert(HomeMenuScale(640, 480) == 4);
-	assert(HomeMenuScale(616, 252) == 4);
-	assert(HomeMenuScale(615, 480) == 2);
-	assert(HomeMenuScale(512, 448) == 2);
-	assert(HomeMenuScale(640, 200) == 2);
+	/* the scale follows the width, and a picture that cannot hold the menu gets none */
+	assert(HomeMenuScale(640, 480) == 256);
+	assert(HomeMenuScale(688, 480) == 275);
+	assert(HomeMenuScale(512, 448) == 204);
+	assert(HomeMenuScale(320, 240) == 128);
 	assert(HomeMenuScale(300, 480) == 0);
 	assert(HomeMenuScale(640, 100) == 0);
 
@@ -50,76 +74,75 @@ int main(void)
 	assert(HomeMenuChoice(HOME_ITEM_EXIT, HOME_BTN_LEFT) == -1);
 	assert(HomeMenuChoice(HOME_ITEM_EXIT, 0) == -1);
 
-	{
-		const int w = 640, h = 480, s = 4;
-		const size_t words = (size_t)w / 2 * h, g = GUARD;
-		uint32_t *mem = malloc((words + 2 * g) * 4), *fb = mem + g;
-		size_t i;
-		int white_exit, white_close, lit;
-		assert(mem);
-		/* a bright game picture: luma 200 everywhere, with guards around the buffer */
-		for (i = 0; i < words + 2 * g; i++)
-			mem[i] = (i < g || i >= g + words) ? 0x5A5A5A5Au : 0xC880C880u;
-
-		/* dimming: only the lines between the bars, and only the luma */
+	{ /* a 640 x 480 picture: a bright game (luma 200, chroma 128) */
+		const int w = 640, h = 480;
+		uint32_t *mem, *fb = make(w, h, &mem, 0xC880C880u);
+		int y, x;
 		assert(HomeMenuDim((hm_addr)(uintptr_t)fb, w * 2, w, h) == 1);
-		for (i = 0; i < words; i++)
-		{
-			const int y = (int)(i / (w / 2));
-			const int in = y >= HOME_TOP_H * s && y < h - HOME_BOTTOM_H * s;
-			if (in)
+		for (y = 0; y < h; y++)
+			for (x = 0; x < w / 2; x++)
 			{
-				assert((fb[i] & 0x00FF00FFu) == 0x00800080u); /* chroma untouched */
-				assert((fb[i] >> 24) < 0xC8 && (fb[i] >> 24) > 0x10); /* darker, not black */
+				const uint32_t v = fb[(size_t)y * (w / 2) + x];
+				if (y >= HOME_TOP_H && y < h - HOME_BOTTOM_H)
+				{
+					assert((v & 0x00FF00FFu) == 0x00800080u); /* chroma untouched */
+					assert((v >> 24) < 0x80 && (v >> 24) >= 16); /* dimmed, never below black */
+					if (y & 1)
+						assert((int)(v >> 24) < luma(fb, w, 0, y - 1)); /* the odd lines are darker: scan lines */
+				}
+				else
+					assert(v == 0xC880C880u); /* the bars are drawn later, the dimming leaves them */
 			}
-			else
-				assert(fb[i] == 0xC880C880u);
-		}
-		for (i = 0; i < g; i++)
-			assert(mem[i] == 0x5A5A5A5Au && mem[g + words + i] == 0x5A5A5A5Au);
+		check_guards(mem, w, h);
 
-		/* drawing: the bars are black over the whole width, the buttons are in the middle, nothing leaves the buffer */
 		assert(HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, HOME_ITEM_EXIT) == 1);
-		for (i = 0; i < g; i++)
-			assert(mem[i] == 0x5A5A5A5Au && mem[g + words + i] == 0x5A5A5A5Au);
-		assert(fb[(size_t)(w / 2) * 1 + 0] == BLACK); /* top bar, left edge */
-		assert(fb[(size_t)(w / 2) * (h - 1) + w / 2 - 1] == BLACK); /* bottom bar, right edge */
-		assert(fb[(size_t)(w / 2) * (HOME_TOP_H * s - 1) + 5] == BLACK); /* last line of the top bar */
-		assert((fb[(size_t)(w / 2) * (HOME_TOP_H * s + 1) + 3] >> 24) < 0xC8); /* just under it: still the dimmed game */
-		white_exit = count_word(fb, words, WHITE);
-		assert(white_exit > 1000 && count_word(fb, words, BTN) > 1000);
-		{ /* the lit button moves: Wii U Menu lit paints white, Close lit paints white in another place */
-			const int exit_x = (w - (HOME_BIG_W * 2 + HOME_BIG_GAP) * s) / 2 + HOME_BIG_W * s / 2;
-			const int mid_y = HOME_TOP_H * s + (h - (HOME_TOP_H + HOME_BOTTOM_H) * s - HOME_BIG_H * s) / 2 + 2 * s;
-			assert(fb[(size_t)(w / 2) * mid_y + exit_x / 2] == WHITE); /* the lit button, just under its top edge */
-			HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, HOME_ITEM_RESET);
-			assert(fb[(size_t)(w / 2) * mid_y + exit_x / 2] == BTN); /* no longer lit */
+		check_guards(mem, w, h);
+		assert(luma(fb, w, 0, 0) == 16 && luma(fb, w, w - 1, 0) == 16); /* the bars are black */
+		assert(luma(fb, w, 3, h - 1) == 16 && luma(fb, w, w - 4, h - 1) == 16);
+		assert(fb[(size_t)(HOME_TOP_H - 1) * (w / 2) + 100] == LINEW); /* the line under the top bar */
+		assert(fb[(size_t)(h - HOME_BOTTOM_H) * (w / 2) + 100] == LINEW); /* and over the bottom one */
+		assert(count_lit(fb, w, 20, 20, 260, 80, 200) > 300); /* the title is white, top left */
+		assert(count_lit(fb, w, 480, 16, 640, 70, 200) > 1000); /* Close is a pale button, top right */
+		assert(count_lit(fb, w, 100, 380, 540, 480, 200) > 200); /* the hint, bottom */
+		/* the big buttons: light, with the lit one brighter and a ring round it */
+		{
+			const int bx = (w - (2 * HOME_BIG_W + HOME_BIG_GAP)) / 2, by = HOME_TOP_H + (h - HOME_TOP_H - HOME_BOTTOM_H - HOME_BIG_H) / 2;
+			const int left_lit = luma(fb, w, bx + 40, by + HOME_BIG_H - 20), right_unlit = luma(fb, w, bx + HOME_BIG_W + HOME_BIG_GAP + 40, by + HOME_BIG_H - 20);
+			assert(right_unlit > 150 && left_lit > right_unlit);
+			assert(luma(fb, w, bx - 4, by + HOME_BIG_H / 2) > 80); /* the ring of the lit button, outside its edge */
+			assert(luma(fb, w, bx + HOME_BIG_W + HOME_BIG_GAP - 4, by + HOME_BIG_H / 2) <= 66); /* none round the other: only the dimmed game, at most 16 + 184 * 70 / 256 */
+			assert(luma(fb, w, bx + 2, by + 1) < 100); /* the corner of the pill is not painted: the ends are round */
 		}
-		HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, HOME_ITEM_CLOSE);
-		white_close = count_word(fb, words, WHITE);
-		assert(white_close > 1000);
-		lit = HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, -1); /* nothing lit */
-		assert(lit == 1);
-		/* too small a picture: nothing is drawn or dimmed */
-		for (i = 0; i < words; i++)
-			fb[i] = 0xC880C880u;
-		assert(HomeMenuDraw((hm_addr)(uintptr_t)fb, 300 * 2, 300, 480, 0) == 0);
-		assert(HomeMenuDim((hm_addr)(uintptr_t)fb, 300 * 2, 300, 480) == 0);
-		assert(count_word(fb, words, 0xC880C880u) == (int)words);
+		/* lighting another button moves the ring */
+		HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, HOME_ITEM_RESET);
+		{
+			const int bx = (w - (2 * HOME_BIG_W + HOME_BIG_GAP)) / 2, by = HOME_TOP_H + (h - HOME_TOP_H - HOME_BOTTOM_H - HOME_BIG_H) / 2;
+			assert(luma(fb, w, bx + HOME_BIG_W + HOME_BIG_GAP - 4, by + HOME_BIG_H / 2) > 80);
+		}
 		free(mem);
 	}
-	{ /* the smaller scale on a 512 x 448 picture stays inside it */
-		const int w = 512, h = 448;
-		const size_t words = (size_t)w / 2 * h, g = GUARD;
-		uint32_t *mem = calloc(words + 2 * g, 4), *fb = mem + g;
+	{ /* other sizes stay inside their buffer: a smaller picture, a wider one, a short one, the smallest that fits */
+		const int sizes[5][2] = {{512, 448}, {688, 480}, {640, 448}, {320, 240}, {640, 330}};
+		int k, sel;
+		for (k = 0; k < 5; k++)
+			for (sel = 0; sel < HOME_ITEMS; sel++)
+			{
+				const int w = sizes[k][0], h = sizes[k][1];
+				uint32_t *mem, *fb = make(w, h, &mem, 0xC880C880u);
+				assert(HomeMenuDim((hm_addr)(uintptr_t)fb, w * 2, w, h) == 1);
+				assert(HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, sel) == 1);
+				check_guards(mem, w, h);
+				free(mem);
+			}
+	}
+	{ /* too small a picture: nothing is drawn or dimmed */
+		const int w = 300, h = 480;
+		uint32_t *mem, *fb = make(w, h, &mem, 0xC880C880u);
 		size_t i;
-		assert(mem);
-		for (i = 0; i < g; i++)
-			mem[i] = mem[g + words + i] = 0x5A5A5A5Au;
-		assert(HomeMenuDim((hm_addr)(uintptr_t)fb, w * 2, w, h) == 1);
-		assert(HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, HOME_ITEM_RESET) == 1);
-		for (i = 0; i < g; i++)
-			assert(mem[i] == 0x5A5A5A5Au && mem[g + words + i] == 0x5A5A5A5Au);
+		assert(HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, 0) == 0);
+		assert(HomeMenuDim((hm_addr)(uintptr_t)fb, w * 2, w, h) == 0);
+		for (i = 0; i < (size_t)w / 2 * h; i++)
+			assert(fb[i] == 0xC880C880u);
 		free(mem);
 	}
 	puts("test_home_menu: OK");

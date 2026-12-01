@@ -1,44 +1,51 @@
 #include "HomeMenu.h"
+#include "HomeMenuAssets.h"
 
-/* YCbYCr words: two pixels each (Y0 Cb Y1 Cr) */
-#define BLACK 0x10801080u
-#define WHITE 0xEB80EB80u
-#define BTN 0xA088A078u		/* light blue, the buttons */
-#define BTN_ON 0xEB80EB80u	/* the lit button */
-#define RING 0x60B86070u	/* blue ring round the lit button */
-#define INK 0x30A03080u		/* dark blue text on the buttons */
+typedef struct { int y, cb, cr; } Col;
 
-/* 5 x 7 glyphs, one byte per row (top first), the left column is bit 4. The index is the place of the character in `charset`. */
-static const char charset[] = "HOMECRWUNonutelisd ";
-static const unsigned char glyphs[19][7] = {
-	{0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}, /* H */
-	{0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}, /* O */
-	{0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11}, /* M */
-	{0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F}, /* E */
-	{0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E}, /* C */
-	{0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11}, /* R */
-	{0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11}, /* W */
-	{0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}, /* U */
-	{0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11}, /* N */
-	{0x00, 0x00, 0x0E, 0x11, 0x11, 0x11, 0x0E}, /* o */
-	{0x00, 0x00, 0x16, 0x19, 0x11, 0x11, 0x11}, /* n */
-	{0x00, 0x00, 0x11, 0x11, 0x11, 0x13, 0x0D}, /* u */
-	{0x04, 0x04, 0x1F, 0x04, 0x04, 0x04, 0x03}, /* t */
-	{0x00, 0x00, 0x0E, 0x11, 0x1F, 0x10, 0x0E}, /* e */
-	{0x0C, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E}, /* l */
-	{0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E}, /* i */
-	{0x00, 0x00, 0x0F, 0x10, 0x0E, 0x01, 0x1E}, /* s */
-	{0x01, 0x01, 0x0F, 0x11, 0x11, 0x13, 0x0D}, /* d */
-	{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}, /* space */
-};
+/* colors in YCbCr */
+static const Col C_WHITE = {235, 128, 128};
+static const Col C_BLACK = {16, 128, 128};
+static const Col C_NAVY = {53, 152, 118};	/* text on the buttons */
+static const Col C_GRAY = {77, 130, 128};	/* text on Close */
+static const Col C_BLUE = {109, 173, 104};	/* ring and house of the icon */
+static const Col C_LINE = {171, 128, 128};	/* thin line between a bar and the picture */
+static const Col C_RING = {114, 185, 94};	/* outer ring of the lit button */
+
+/* vertical gradient of a button: stops at 0, 128, 230 and 256 (of 256) down the button; the last one is the shadowed rim */
+static const int STOPS[4] = {0, 128, 230, 256};
+static const Col BIG[4] = {{224, 133, 124}, {205, 141, 119}, {174, 152, 113}, {135, 161, 110}};
+static const Col CLOSE[4] = {{236, 128, 126}, {226, 130, 125}, {206, 134, 122}, {168, 141, 118}};
+
+static int lerp(int a, int b, int t)
+{
+	return a + (((b - a) * t) >> 8);
+}
+
+static Col gradient(int t, int lit, const Col *stops)
+{
+	Col c;
+	int k = 0;
+	while (k < 2 && t > STOPS[k + 1])
+		k++;
+	c.y = lerp(stops[k].y, stops[k + 1].y, ((t - STOPS[k]) * 256) / (STOPS[k + 1] - STOPS[k]));
+	c.cb = lerp(stops[k].cb, stops[k + 1].cb, ((t - STOPS[k]) * 256) / (STOPS[k + 1] - STOPS[k]));
+	c.cr = lerp(stops[k].cr, stops[k + 1].cr, ((t - STOPS[k]) * 256) / (STOPS[k + 1] - STOPS[k]));
+	if (lit) /* the lit button is brighter and a little less blue */
+	{
+		c.y = lerp(c.y, 245, 90);
+		c.cb = lerp(c.cb, 128, 70);
+		c.cr = lerp(c.cr, 128, 70);
+	}
+	return c;
+}
 
 int HomeMenuScale(int width, int height)
 {
-	if (width >= (HOME_BIG_W * 2 + HOME_BIG_GAP) * 4 + 8 && height >= 63 * 4)
-		return 4;
-	if (width >= (HOME_BIG_W * 2 + HOME_BIG_GAP) * 2 + 8 && height >= 63 * 2)
-		return 2;
-	return 0;
+	const int sc = (width * 256) / 640;
+	if (sc < 128 || width < 320 || height < ((HOME_TOP_H + HOME_BOTTOM_H + HOME_BIG_H + 24) * sc + 255) / 256)
+		return 0;
+	return sc;
 }
 
 int HomeMenuMove(int sel, unsigned edges)
@@ -60,83 +67,159 @@ int HomeMenuChoice(int sel, unsigned edges)
 	return -1;
 }
 
-/* x and w stay even: the pixels go two at a time */
-static void fill(hm_addr base, unsigned pitch, int x, int y, int w, int h, unsigned word)
+#define S(v) ((((v) * sc) + 128) >> 8)
+#define EVEN(v) ((v) & ~1)
+
+static unsigned word(Col c)
 {
+	return ((unsigned)c.y << 24) | ((unsigned)c.cb << 16) | ((unsigned)c.y << 8) | (unsigned)c.cr;
+}
+
+/* x and w stay even: the pixels go two at a time */
+static void fill(hm_addr base, unsigned pitch, int x, int y, int w, int h, Col c)
+{
+	const unsigned wd = word(c);
 	int i, j;
 	for (j = y; j < y + h; j++)
 	{
 		volatile unsigned *p = (volatile unsigned *)(base + (hm_addr)j * pitch + (hm_addr)x * 2);
 		for (i = 0; i < w / 2; i++)
-			p[i] = word;
+			p[i] = wd;
 	}
 }
 
-static int text_w(const char *str, int s)
+/* Two pixels at x (even) take the color c with the coverage aA and aB (0 to 256) over what is there. */
+static void put2(hm_addr base, unsigned pitch, int x, int y, Col c, int aA, int aB)
 {
-	int n = 0;
-	while (str[n])
-		n++;
-	return n ? n * 6 * s - s : 0;
+	volatile unsigned *p = (volatile unsigned *)(base + (hm_addr)y * pitch + (hm_addr)x * 2);
+	const unsigned w = *p;
+	int y0 = (int)(w >> 24), cb = (int)((w >> 16) & 0xFF), y1 = (int)((w >> 8) & 0xFF), cr = (int)(w & 0xFF);
+	const int am = (aA + aB) >> 1;
+	y0 += ((c.y - y0) * aA) >> 8;
+	y1 += ((c.y - y1) * aB) >> 8;
+	cb += ((c.cb - cb) * am) >> 8;
+	cr += ((c.cr - cr) * am) >> 8;
+	*p = ((unsigned)y0 << 24) | ((unsigned)cb << 16) | ((unsigned)y1 << 8) | (unsigned)cr;
 }
 
-static void text(hm_addr base, unsigned pitch, int x, int y, int s, const char *str, unsigned color)
+static unsigned isqrt(unsigned v)
 {
-	for (; *str; str++, x += 6 * s)
+	unsigned r = 0, b = 1u << 30;
+	while (b > v)
+		b >>= 2;
+	while (b)
 	{
-		int g = 0, r, c;
-		while (charset[g] && charset[g] != *str)
-			g++;
-		if (!charset[g])
-			continue;
-		for (r = 0; r < 7; r++)
-			for (c = 0; c < 5; c++)
-				if (glyphs[g][r] & (0x10 >> c))
-					fill(base, pitch, x + c * s, y + r * s, s, s, color);
+		if (v >= r + b)
+		{
+			v -= r + b;
+			r = (r >> 1) + b;
+		}
+		else
+			r >>= 1;
+		b >>= 2;
+	}
+	return r;
+}
+
+/* coverage (0 to 256) of the pixel x of a stadium w wide whose rounded end begins xl (8.8) inside the row */
+static int cover(int x, int xl, int w)
+{
+	int l = (x + 1) * 256 - xl, r = (w - x) * 256 - xl;
+	l = l < 0 ? 0 : (l > 256 ? 256 : l);
+	r = r < 0 ? 0 : (r > 256 ? 256 : r);
+	return l < r ? l : r;
+}
+
+/*
+ * A stadium (a rectangle with ends that are half circles) w x h at x, y with antialiased edges. Painted with `flat` when it
+ * is not NULL, else with the gradient of `stops` (`lit` brightens it); `alpha` (0 to 256) is how much of it shows.
+ */
+static void stadium(hm_addr base, unsigned pitch, int x, int y, int w, int h, const Col *flat, const Col *stops, int lit, int alpha)
+{
+	const int r = h * 128; /* the radius, 8.8 */
+	int i, j;
+	for (j = 0; j < h; j++)
+	{
+		const int dy = (2 * j + 1 - h) * 128;
+		const int xl = r - (int)isqrt((unsigned)(r * r - dy * dy));
+		const Col c = flat ? *flat : gradient(h > 1 ? (j * 256) / (h - 1) : 0, lit, stops);
+		for (i = 0; i < w; i += 2)
+		{
+			const int a0 = (cover(i, xl, w) * alpha) >> 8, a1 = (cover(i + 1, xl, w) * alpha) >> 8;
+			if (a0 | a1)
+				put2(base, pitch, x + i, y + j, c, a0, a1);
+		}
 	}
 }
 
-/* A button with rounded ends: the rows of the first three units are drawn shorter. w and h are multiples of s. */
-static void pill(hm_addr base, unsigned pitch, int x, int y, int w, int h, int s, unsigned color)
+static int nibble(const unsigned char *row, int x)
 {
-	const int rows = h / s;
-	int b;
-	for (b = 0; b < rows; b++)
+	return (x & 1) ? (row[x >> 1] & 15) : (row[x >> 1] >> 4);
+}
+
+static int bmp_w(const HomeBitmap *b, int sc)
+{
+	return (b->w * sc + 128) >> 8;
+}
+
+/* A label: the alpha bitmap b in color c with its left edge at x and its vertical center at cy, scaled by sc. */
+static void blit(hm_addr base, unsigned pitch, int x, int cy, int sc, const HomeBitmap *b, Col c)
+{
+	const int dw = bmp_w(b, sc), dh = (b->h * sc + 128) >> 8, rowbytes = (b->w + 1) / 2;
+	const unsigned inv = 16777216u / (unsigned)sc; /* 65536 * 256 / sc: the step in the bitmap for a pixel of the picture */
+	const int x0 = EVEN(x), y0 = cy - dh / 2;
+	int i, j;
+	for (j = 0; j < dh; j++)
 	{
-		const int d = (b < rows - 1 - b) ? b : rows - 1 - b;
-		const int inset = (d == 0) ? 3 * s : (d == 1) ? 2 * s : (d == 2) ? s : 0;
-		fill(base, pitch, x + inset, y + b * s, w - 2 * inset, s, color);
+		int sy = (int)(((unsigned)j * inv) >> 16);
+		const unsigned char *row;
+		if (sy >= b->h)
+			sy = b->h - 1;
+		row = b->data + sy * rowbytes;
+		for (i = 0; i < dw; i += 2)
+		{
+			const int sx0 = (int)(((unsigned)i * inv) >> 16), sx1 = (int)(((unsigned)(i + 1) * inv) >> 16);
+			const int a0 = sx0 < b->w ? nibble(row, sx0) * 17 : 0, a1 = sx1 < b->w ? nibble(row, sx1) * 17 : 0;
+			if (a0 | a1)
+				put2(base, pitch, x0 + i, y0 + j, c, a0 + (a0 >> 7), a1 + (a1 >> 7));
+		}
 	}
 }
 
-static void button(hm_addr base, unsigned pitch, int x, int y, int w, int h, int s, const char *label, int on)
+/* A button with a gloss, its label and, when it is lit, a ring round it. */
+static void button(hm_addr base, unsigned pitch, int x, int y, int w, int h, int sc, const Col *stops, const HomeBitmap *label, Col ink, int lit)
 {
-	if (on)
+	if (lit)
 	{
-		pill(base, pitch, x, y, w, h, s, RING);
-		pill(base, pitch, x + s, y + s, w - 2 * s, h - 2 * s, s, BTN_ON);
+		const int o1 = EVEN(S(7)), o2 = EVEN(S(3));
+		stadium(base, pitch, x - o1, y - o1, w + 2 * o1, h + 2 * o1, &C_RING, 0, 0, 256);
+		stadium(base, pitch, x - o2, y - o2, w + 2 * o2, h + 2 * o2, &C_WHITE, 0, 0, 256);
 	}
-	else
-		pill(base, pitch, x, y, w, h, s, BTN);
-	text(base, pitch, x + (((w - text_w(label, s)) / 2) & ~1), y + (((h - 7 * s) / 2) & ~1), s, label, INK);
+	stadium(base, pitch, x, y, w, h, 0, stops, lit, 256);
+	{ /* the gloss: a lighter stadium in the upper half */
+		const int gx = EVEN(x + w / 14), gw = EVEN(w - w / 7), gy = y + h / 14, gh = (h * 46) / 100;
+		stadium(base, pitch, gx, gy, gw, gh, &C_WHITE, 0, 0, 78);
+	}
+	blit(base, pitch, x + (w - bmp_w(label, sc)) / 2, y + h / 2, sc, label, ink);
 }
 
 int HomeMenuDim(hm_addr base, unsigned pitch, int width, int height)
 {
-	const int s = HomeMenuScale(width, height);
+	const int sc = HomeMenuScale(width, height);
 	int x, y;
-	if (!s)
+	if (!sc)
 		return 0;
-	for (y = HOME_TOP_H * s; y < height - HOME_BOTTOM_H * s; y++)
+	for (y = S(HOME_TOP_H); y < height - S(HOME_BOTTOM_H); y++)
 	{
 		volatile unsigned *p = (volatile unsigned *)(base + (hm_addr)y * pitch);
+		const int k = (y & 1) ? 44 : 70; /* a quarter of the light on one line, a sixth on the next: scan lines */
 		for (x = 0; x < width / 2; x++)
 		{
 			const unsigned w = p[x];
-			unsigned y0 = w >> 24, y1 = (w >> 8) & 0xFF;
-			y0 = (y0 > 16) ? 16 + (((y0 - 16) * 3) >> 3) : 16; /* 3/8 of the light above black */
-			y1 = (y1 > 16) ? 16 + (((y1 - 16) * 3) >> 3) : 16;
-			p[x] = (w & 0x00FF00FFu) | (y0 << 24) | (y1 << 8);
+			int y0 = (int)(w >> 24), y1 = (int)((w >> 8) & 0xFF);
+			y0 = (y0 > 16) ? 16 + (((y0 - 16) * k) >> 8) : 16;
+			y1 = (y1 > 16) ? 16 + (((y1 - 16) * k) >> 8) : 16;
+			p[x] = (w & 0x00FF00FFu) | ((unsigned)y0 << 24) | ((unsigned)y1 << 8);
 		}
 	}
 	return 1;
@@ -144,21 +227,49 @@ int HomeMenuDim(hm_addr base, unsigned pitch, int width, int height)
 
 int HomeMenuDraw(hm_addr base, unsigned pitch, int width, int height, int sel)
 {
-	const int s = HomeMenuScale(width, height);
-	int x0, y0;
-	if (!s)
+	const int sc = HomeMenuScale(width, height);
+	int top, bot, line, pw, ph, gap, x0, y0, cw, ch, cx, cy;
+	if (!sc)
 		return 0;
-	/* the bars: black, full width */
-	fill(base, pitch, 0, 0, width, HOME_TOP_H * s, BLACK);
-	fill(base, pitch, 0, height - HOME_BOTTOM_H * s, width, HOME_BOTTOM_H * s, BLACK);
-	text(base, pitch, 8 * s, 4 * s, s, "HOME Menu", WHITE);
-	text(base, pitch, 8 * s, height - HOME_BOTTOM_H * s + ((HOME_BOTTOM_H - 7) / 2) * s, s, "Nintendont", WHITE);
-	button(base, pitch, width - 8 * s - HOME_CLOSE_W * s, 2 * s, HOME_CLOSE_W * s, HOME_CLOSE_H * s, s, "Close", sel == HOME_ITEM_CLOSE);
-	/* the two big buttons, side by side in the middle */
-	x0 = ((width - (HOME_BIG_W * 2 + HOME_BIG_GAP) * s) / 2) & ~1;
-	y0 = HOME_TOP_H * s + (height - (HOME_TOP_H + HOME_BOTTOM_H) * s - HOME_BIG_H * s) / 2;
-	button(base, pitch, x0, y0, HOME_BIG_W * s, HOME_BIG_H * s, s, "Wii U Menu", sel == HOME_ITEM_EXIT);
-	button(base, pitch, x0 + (HOME_BIG_W + HOME_BIG_GAP) * s, y0, HOME_BIG_W * s, HOME_BIG_H * s, s, "Reset", sel == HOME_ITEM_RESET);
+	top = S(HOME_TOP_H);
+	bot = S(HOME_BOTTOM_H);
+	line = S(2) < 2 ? 2 : S(2);
+	/* the bars, black, with a thin line where they meet the picture */
+	fill(base, pitch, 0, 0, width, top - line, C_BLACK);
+	fill(base, pitch, 0, top - line, width, line, C_LINE);
+	fill(base, pitch, 0, height - bot, width, line, C_LINE);
+	fill(base, pitch, 0, height - bot + line, width, bot - line, C_BLACK);
+	blit(base, pitch, S(28), S(50), sc, &HM_TITLE, C_WHITE);
+	blit(base, pitch, (width - bmp_w(&HM_HINT, sc)) / 2, height - bot / 2 + S(4), sc, &HM_HINT, C_WHITE);
+	/* Close: a pale button at the top right with a house in a circle */
+	cw = EVEN(S(HOME_CLOSE_W));
+	ch = S(HOME_CLOSE_H);
+	cx = EVEN(width - S(12) - cw);
+	cy = S(26);
+	if (sel == HOME_ITEM_CLOSE)
+	{
+		const int o1 = EVEN(S(6)), o2 = EVEN(S(3));
+		stadium(base, pitch, cx - o1, cy - o1, cw + 2 * o1, ch + 2 * o1, &C_RING, 0, 0, 256);
+		stadium(base, pitch, cx - o2, cy - o2, cw + 2 * o2, ch + 2 * o2, &C_WHITE, 0, 0, 256);
+	}
+	stadium(base, pitch, cx, cy, cw, ch, 0, CLOSE, sel == HOME_ITEM_CLOSE, 256);
+	{
+		const int ix = cx + S(8);
+		blit(base, pitch, ix, cy + ch / 2, sc, &HM_ICON_DISC, C_WHITE);
+		blit(base, pitch, ix, cy + ch / 2, sc, &HM_ICON_INK, C_BLUE);
+		{ /* the label in the space right of the icon, a little to the left of the middle like the Wii one */
+			const int ir = ix + bmp_w(&HM_ICON_DISC, sc);
+			blit(base, pitch, ir + (cx + cw - S(10) - ir - bmp_w(&HM_CLOSE, sc)) / 2, cy + ch / 2, sc, &HM_CLOSE, C_GRAY);
+		}
+	}
+	/* the two big buttons, side by side in the middle of the picture */
+	pw = EVEN(S(HOME_BIG_W));
+	ph = S(HOME_BIG_H);
+	gap = EVEN(S(HOME_BIG_GAP));
+	x0 = EVEN((width - (2 * pw + gap)) / 2);
+	y0 = top + (height - top - bot - ph) / 2;
+	button(base, pitch, x0, y0, pw, ph, sc, BIG, &HM_WIIU, C_NAVY, sel == HOME_ITEM_EXIT);
+	button(base, pitch, x0 + pw + gap, y0, pw, ph, sc, BIG, &HM_RESET, C_NAVY, sel == HOME_ITEM_RESET);
 	return 1;
 }
 

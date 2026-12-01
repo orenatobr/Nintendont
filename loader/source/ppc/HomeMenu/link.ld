@@ -11,6 +11,6 @@ SECTIONS {
 		*(.rodata .rodata.*)
 		*(.data)
 		*(.bss)
-		. = 0x2000;
+		. = 0x8000;
 	}
 }

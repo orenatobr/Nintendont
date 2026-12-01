@@ -3,9 +3,11 @@
 
 /*
  * Teconmoon: the HOME menu of Nintendont, shown when HOME is pressed during a Wii U Virtual Console game, instead of leaving
- * to the Wii U menu at once. The PPC hook (PADReadGC.c) calls it in the game's own context, so the game stops while it is open.
- * It is a separate blob because the 12 KB of the hook are full. The loader copies it to HOME_MENU_ADDR on a Virtual Console
- * launch only: a word that is not HOME_MENU_MAGIC there means "no menu" and HOME leaves as before.
+ * to the Wii U menu at once. It follows the HOME menu of the Wii: a black bar on top with "HOME Menu" and a Close button, the
+ * game dimmed in the middle with two big buttons, and a black bar at the bottom. The first button goes back to the Wii U.
+ * The PPC hook (PADReadGC.c) calls it in the game's own context, so the game stops while it is open. It is a separate blob
+ * because the 12 KB of the hook are full. The loader copies it to HOME_MENU_ADDR on a Virtual Console launch only: a word
+ * that is not HOME_MENU_MAGIC there means "no menu" and HOME leaves as before.
  */
 #define HOME_MENU_ADDR 0x93014000
 #define HOME_MENU_MAGIC 0x484F4D45 /* "HOME" */
@@ -18,34 +20,43 @@ typedef unsigned long hm_addr;
 #define HOME_CONTINUE 0	/* back to the game */
 #define HOME_EXIT 1	/* leave Nintendont (the Wii U menu on a Virtual Console launch) */
 
-#define HOME_ITEMS 3	/* Continue, Reset, Wii U Menu */
-#define HOME_ITEM_CONTINUE 0
-#define HOME_ITEM_RESET 1
-#define HOME_ITEM_EXIT 2
+/* the buttons, left to right as drawn: the two big ones, then Close at the top right */
+#define HOME_ITEMS 3
+#define HOME_ITEM_EXIT 0	/* Wii U Menu */
+#define HOME_ITEM_RESET 1	/* Reset */
+#define HOME_ITEM_CLOSE 2	/* Close */
 
 /* GameCube pad button bits the menu reads */
+#define HOME_BTN_LEFT 0x0001
+#define HOME_BTN_RIGHT 0x0002
 #define HOME_BTN_DOWN 0x0004
 #define HOME_BTN_UP 0x0008
 #define HOME_BTN_A 0x0100
 #define HOME_BTN_B 0x0200
 
-/* The panel is 90 x 56 units wide and high, one unit is `scale` pixels (4 on a 640 pixel picture, 2 below 560). */
-#define HOME_PANEL_W 90
-#define HOME_PANEL_H 56
+/* Sizes are in units of `scale` pixels: the bars are 15 and 12 units high, a big button 70 x 28, Close 36 x 11. */
+#define HOME_TOP_H 15
+#define HOME_BOTTOM_H 12
+#define HOME_BIG_W 70
+#define HOME_BIG_H 28
+#define HOME_BIG_GAP 12
+#define HOME_CLOSE_W 36
+#define HOME_CLOSE_H 11
 
-/* Picture scale for a frame buffer `width` pixels wide: 4 from 560 pixels, 2 below. 0 when the panel does not fit in `width` x `height`. */
+/* Scale for a frame buffer `width` x `height`: 4 on a 640 x 480 picture, 2 on a smaller one, 0 when it cannot hold the menu. */
 int HomeMenuScale(int width, int height);
 
-/* Moves the selection for the button edges (UP and DOWN wrap round). */
+/* Moves the selection: LEFT and UP go to the previous button, RIGHT and DOWN to the next, both ways wrap round. */
 int HomeMenuMove(int sel, unsigned edges);
 
-/* What the edges decide: -1 nothing yet, else the item (A on the selected one, B asks for HOME_ITEM_CONTINUE). */
+/* What the edges decide: -1 nothing yet, A takes the selected button, B closes the menu (HOME_ITEM_CLOSE). */
 int HomeMenuChoice(int sel, unsigned edges);
 
-/*
- * Draws the panel into a YCbYCr frame buffer at `base` (bytes per line `pitch`, `width` x `height` pixels), centered, with the
- * item `sel` highlighted. Returns 0 when the picture is too small for it and nothing was drawn.
- */
+/* Dims the game between the two bars (once: it darkens what it finds). Returns 0 when the picture is too small. */
+int HomeMenuDim(hm_addr base, unsigned pitch, int width, int height);
+
+/* Draws the two bars, the title and the buttons with the button `sel` lit, over a picture of `width` x `height` pixels
+ * (YCbYCr, `pitch` bytes per line). Returns 0 when the picture is too small and nothing was drawn. */
 int HomeMenuDraw(hm_addr base, unsigned pitch, int width, int height, int sel);
 
 #endif

@@ -3,6 +3,7 @@
 #include "HID.h"
 #include "hidmem.h"
 #include "wiidrc.h"
+#include "../../HomeMenu/include/HomeMenu.h"
 #define PAD_CHAN0_BIT				0x80000000
 
 //from our asm
@@ -35,6 +36,9 @@ static vu32* PADSwitchRequired = (vu32*)0x93003064;
 static vu32* PADForceConnected = (vu32*)0x93003068;
 static vu32* drcAddress = (vu32*)0x9300306C;
 static vu32* drcAddressAligned = (vu32*)0x93003070;
+
+//1 while the HOME menu runs: PADRead is called again from the menu to read the buttons, and HOME then only says that it is held
+static u32 HomeOpen = 0;
 
 static u32 PrevAdapterChannel1 = 0;
 static u32 PrevAdapterChannel2 = 0;
@@ -198,7 +202,7 @@ u32 PADRead(u32 calledByGame)
 			Pad[WiiUGamepadSlot].triggerRight = 0;
 		if(drcbutton & WIIDRC_BUTTON_R) button |= PAD_TRIGGER_Z;
 		if(drcbutton & WIIDRC_BUTTON_PLUS) button |= PAD_BUTTON_START;
-		if(drcbutton & WIIDRC_BUTTON_HOME) goto DoExit;
+		if(drcbutton & WIIDRC_BUTTON_HOME) goto DoHome;
 		//write in mapped out buttons
 		Pad[WiiUGamepadSlot].button = button;
 		if((Pad[WiiUGamepadSlot].button&0x1030) == 0x1030) //reset by pressing start, Z, R
@@ -1477,7 +1481,7 @@ u32 PADRead(u32 calledByGame)
 			if(BTPad[chan].button & WM_BUTTON_ONE)
 				button |= PAD_BUTTON_START;
 			if(BTPad[chan].button & WM_BUTTON_HOME)
-				goto DoExit;
+				goto DoHome;
 		}	//end nunchuck configs
 
 		if(BTPad[chan].used & (C_CC | C_CCP))
@@ -1517,7 +1521,7 @@ u32 PADRead(u32 calledByGame)
 				button |= PAD_BUTTON_UP;
 
 			if(BTPad[chan].button & BT_BUTTON_HOME)
-				goto DoExit;
+				goto DoHome;
 		}
 
 		Pad[chan].button = button;
@@ -1584,6 +1588,21 @@ u32 PADRead(u32 calledByGame)
 		restoreIRQs(level);
 	}
 	return Rumble;
+
+DoHome:
+	/* called by the menu: only say that HOME is held (bit 31) */
+	if(HomeOpen)
+		return Rumble | 0x80000000;
+	/* the loader puts the menu in memory on a Wii U Virtual Console launch only, anywhere else HOME leaves as before */
+	if(calledByGame && *(vu32*)HOME_MENU_ADDR == HOME_MENU_MAGIC)
+	{
+		u32 act;
+		HomeOpen = 1;
+		act = ((u32(*)(void))(HOME_MENU_ADDR + 4))();
+		HomeOpen = 0;
+		if(act != HOME_EXIT)
+			return Rumble;
+	}
 
 DoExit:
 	/* disable interrupts */

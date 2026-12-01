@@ -7,10 +7,11 @@
  * Plan of the automatic stretch (phases 2 and 3, not connected to the console yet).
  * From the black bars NinScanBars found, it says which part of the XFB to show and where on the
  * 720 pixel signal to put it:
- *  - Force Widescreen on: cut every bar and fill the whole screen. The output is NIN_FILL_VIDEO_SCALE + 600
- *    pixels wide, centered (688 pixels, origin 16).
- *  - Force Widescreen off: a 4:3 window. Bars above and below are cut, bars at the sides stay, and the
- *    output is the native 640 pixels at origin 40.
+ *  - Force Widescreen on: cut every bar and fill the whole screen.
+ *  - Force Widescreen off: a 4:3 window. Bars above and below are cut, bars at the sides stay.
+ *  The output width does not live here: it is 600 + videoScale, where videoScale is NinEffectiveVideoScale of the
+ *  configuration (the width the user chose, else the fill of Force Widescreen, else 0 for the native 640 pixels), and
+ *  it is centered on the 720 pixels.
  * Phase 2 would apply srcX/srcW and the output width through the video interface; phase 3 would apply
  * srcY/srcH through the EFB copy, because the video interface cannot scale vertically.
  * A frame that is black everywhere, or bars that would leave less than half of the width or height, are
@@ -26,7 +27,7 @@ typedef struct NinStretch
 	unsigned short viXOrigin;	/* output start on the 720 pixel signal */
 } NinStretch;
 
-static inline NinStretch NinPlanStretch(const NinBars *bars, unsigned fbW, unsigned fbH, int forceWide)
+static inline NinStretch NinPlanStretch(const NinBars *bars, unsigned fbW, unsigned fbH, int forceWide, int videoScale)
 {
 	NinStretch s;
 	unsigned l = bars->left, r = bars->right, t = bars->top, b = bars->bottom;
@@ -40,10 +41,8 @@ static inline NinStretch NinPlanStretch(const NinBars *bars, unsigned fbW, unsig
 	{
 		s.srcX = (unsigned short)l;
 		s.srcW = (unsigned short)(fbW - l - r);
-		s.viWidth = (NIN_FILL_VIDEO_SCALE + 600);
 	}
-	else
-		s.viWidth = 640;
+	s.viWidth = (videoScale >= 40 && videoScale <= 120) ? (unsigned short)(600 + videoScale) : 640; /* from the configuration, see above */
 	s.srcY = (unsigned short)t;
 	s.srcH = (unsigned short)(fbH - t - b);
 	s.viXOrigin = (unsigned short)((720 - s.viWidth) / 2);

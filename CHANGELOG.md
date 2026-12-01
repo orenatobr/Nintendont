@@ -6,6 +6,15 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.510-fork.57] - 2026-12-01
+
+### Added
+- The "Loading" screen is back on a Wii U Virtual Console launch (autoboot): the word "Loading" with up to five dots that count up every 350 ms, at the bottom right. It shows from the start of the loader until just before the kernel loads the game, then the video goes black again as before. Not yet confirmed on a console.
+
+### Fixed
+- The first Loading screens (fork.43 to fork.54) drew with a video retrace callback and never turned the video on: a Virtual Console launch leaves the video black with 0 active lines (SnapVI step 0) and `nin_keep_black` keeps it that way, so nothing could be seen, and on the console the callback was suspected of leaving a black screen with the kernel never started (cause never proven; the draw once version was never tried on a console). The new screen has no callback and no GX: the main thread writes the luma of a few pixels into the loader frame buffer (`GRRLIB_GetFrontXFB`, an uncached address, so no cache flush), moves the dots from the kernel wait loops, turns the video on once and turns it black before the kernel starts to load the game (the game DOL is loaded over the memory of this frame buffer, which would show as noise), so the last stretch (kernel start and game load) stays black as it was.
+- Every error path of an autoboot (`ExitToLoader`, `ShowMessageScreenAndExit`, no FAT device, kernel load failure) calls `LoadingStop` first, so the video is black again before anything else draws.
+
 ## [6.510-fork.56] - 2026-11-30
 
 ### Fixed

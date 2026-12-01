@@ -60,6 +60,11 @@ void LoadingStart(void)
 		return;
 	active = 1;
 	ShowMessageScreen("Loading..."); /* the stock message screen: GX draws it, no CPU access to the frame buffer */
+	/* GRRLIB_Render turns the video on AFTER its VIDEO_Flush, and an autoboot renders only once, so without these two the change is
+	   never flushed: the VI stayed black (0 active lines) in the console log of the first GX build */
+	VIDEO_Flush();
+	VIDEO_WaitVSync();
+	VIDEO_WaitVSync();
 }
 
 void LoadingTick(void)

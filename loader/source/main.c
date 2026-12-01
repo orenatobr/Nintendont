@@ -705,6 +705,7 @@ int main(int argc, char **argv)
 	//Teconmoon: a Virtual Console launch draws nothing for seconds, which looks like a crash. Show "Loading" with moving dots until the kernel starts to load the game.
 	if(argsboot)
 		LoadingStart();
+	SnapVI(4); //the video right after the Loading screen
 
 	//for BT.c
 	CONF_GetPadDevices((conf_pads*)0x932C0000);
@@ -1408,6 +1409,7 @@ int main(int argc, char **argv)
 //hand over approx time passed since 1970
 	*(vu32*)0xD3003424 = (cur_time+946684800);
 
+	SnapVI(5); //the video right before the Loading screen goes
 	LoadingStop(); //the game takes the memory of this frame buffer and the picture would turn to noise
 //set status for kernel to start running
 	*(vu32*)0xD3003420 = 0x0DEA;

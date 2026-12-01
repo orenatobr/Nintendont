@@ -49,19 +49,20 @@ int LoadingDotsAt(uint32_t ms)
 
 #ifndef LOADING_HOST_TEST
 #include <gccore.h>
+#include <ogc/lwp_watchdog.h>
 #include "grrlib.h"
 
 extern GXRModeObj *rmode;
 
 static volatile int active;
-static uint32_t *xfb;
+static uint32_t *shown; //the frame buffer the text is in
 static u64 started;
 static int drawn_dots;
 
 //The frame buffer is an uncached (0xC0000000) address, so there is nothing to flush.
 static void draw(int dots)
 {
-	LoadingDraw(xfb, rmode->fbWidth, rmode->xfbHeight, dots);
+	LoadingDraw(shown, rmode->fbWidth, rmode->xfbHeight, dots);
 	drawn_dots = dots;
 }
 
@@ -70,7 +71,7 @@ void LoadingStart(void)
 	void *fb = GRRLIB_GetFrontXFB();
 	if (active || fb == NULL || rmode == NULL)
 		return;
-	xfb = fb;
+	shown = fb;
 	started = gettime();
 	draw(0);
 	active = 1;

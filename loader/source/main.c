@@ -1409,12 +1409,11 @@ int main(int argc, char **argv)
 //hand over approx time passed since 1970
 	*(vu32*)0xD3003424 = (cur_time+946684800);
 
-	SnapVI(5); //the video right before the Loading screen goes
-	LoadingStop(); //the game takes the memory of this frame buffer and the picture would turn to noise
 //set status for kernel to start running
 	*(vu32*)0xD3003420 = 0x0DEA;
 	while(1)
 	{
+		LoadingTick();
 		DCInvalidateRange( STATUS, 0x20 );
 		if( STATUS_LOADING == 0xdeadbeef )
 			break;
@@ -1676,6 +1675,8 @@ int main(int argc, char **argv)
 		while(!__SYS_SyncSram());
 	}
 	
+	SnapVI(5); //the video right before the Loading screen goes
+	LoadingStop(); //the kernel loads the game over the memory of this frame buffer only after the video is black (below)
 	SnapVI(3);
 	//Teconmoon: stay black while the video mode changes and blank the whole framebuffer the loader still shows (not only the lines of the menu mode: a taller game mode scans more), so no stale lines (the green stripe at the bottom of the screen, upstream issue 1301) are scanned out
 	VIDEO_SetBlack(TRUE);

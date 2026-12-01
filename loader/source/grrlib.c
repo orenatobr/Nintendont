@@ -44,6 +44,7 @@ THE SOFTWARE.
 #define DEFAULT_FIFO_SIZE (256 * 1024) /**< GX fifo buffer size. */
 
 bool nin_keep_black = false; //set by main for an autoboot launch, see GRRLIB_Render
+bool nin_loading_shown = false; //Teconmoon: the Loading screen is on (Loading.c): GRRLIB_Exit must not wipe it with black frames
 
 //#define ENABLE_JPEG
 #define ENABLE_TTF
@@ -253,8 +254,13 @@ void  GRRLIB_Exit (void)
 
 	// We empty both frame buffers on our way out
 	// otherwise dead frames are sometimes seen when starting the next app
-	GRRLIB_FillScreen( 0x000000FF );  GRRLIB_Render();
-	GRRLIB_FillScreen( 0x000000FF );  GRRLIB_Render();
+	//Teconmoon: not while the Loading screen is on, it would go black here and stay black for the rest of the launch. LoadingStop blanks the
+	//video before the video mode changes, and the loader blanks the frame buffers it still shows after that.
+	if (!nin_loading_shown)
+	{
+		GRRLIB_FillScreen( 0x000000FF );  GRRLIB_Render();
+		GRRLIB_FillScreen( 0x000000FF );  GRRLIB_Render();
+	}
 
 	// Shut down the GX engine
 	GX_DrawDone();

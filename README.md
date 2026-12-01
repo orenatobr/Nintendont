@@ -19,9 +19,11 @@ and on the [Releases](../../releases) page.
 * **Settings for one game.** `/teconmoon/<id4>.ini` on the card holds a few keys of Dolphin's GameINI format:
   `AspectRatio`, `wideScreenHack`, `ProgressiveScan`, `SkipIPL`, `PatchPAL50`, `VideoMode`, `Deflicker`,
   `VideoScale` and `VideoOffset`. The full description is in `loader/source/GameSettings.h`.
-* **Games started from a Wii U Virtual Console injection (WUP).** A `Loading` screen shows while the loader
-  starts (new in `fork.57`, not yet confirmed on a console). A `/codes/<game id>.gct` file on the card is loaded without ticking
-  Cheats. The loader keeps the screen black while it changes video mode.
+* **Games started from a Wii U Virtual Console injection (WUP).** A `Loading` screen shows from the start of the
+  loader to the start of the game, at the Video Width of the configuration (688 pixels with Force Widescreen), and
+  goes to black when the game starts. HOME opens a menu of Nintendont with Wii U Menu, Reset and Close, instead of
+  leaving for the Wii U at once; it is drawn by Nintendont, because a GameCube game has no HOME menu of the vWii to
+  call. A `/codes/<game id>.gct` file on the card is loaded without ticking Cheats.
 * **PAL discs stay at 50 Hz** unless the game's own settings say otherwise, because 60 Hz delays the audio.
 * **Diagnostics.** The settings menu has XFB Scan (off by default): it logs the black bars of the picture to
   `ndebug.log`, and the log lists each video mode table of the game, before and after patching.

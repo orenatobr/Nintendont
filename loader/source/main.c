@@ -665,6 +665,8 @@ static void SnapVI(int step)
 }
 
 extern bool nin_keep_black;
+extern bool nin_xfb_high;
+extern bool nin_loading_shown;
 
 int main(int argc, char **argv)
 {
@@ -700,6 +702,7 @@ int main(int argc, char **argv)
 
 	//Teconmoon: the GPU path of fork.23 on a Virtual Console launch too: drawing into the frame buffer with the CPU (the Loading screen of fork.57 and the probes of it) left the console on a black screen with the kernel never started
 	nin_keep_black = false;
+	nin_xfb_high = argsboot; //the frame buffers out of the reach of the game load: the Loading screen stays on through it
 	Initialise(argsboot);
 	SnapVI(1);
 	//Teconmoon: a Virtual Console launch draws nothing for seconds, which looks like a crash. Show "Loading" with moving dots until the kernel starts to load the game.
@@ -1552,6 +1555,7 @@ int main(int argc, char **argv)
 		DrawBuffer(); // Draw all status messages
 	}
 //	memcpy( (void*)0x80000000, (void*)0x90140000, 0x1200000 );
+	LoadingHold(); //the last picture of the Loading screen, while GX still works
 	GRRLIB_FreeTexture(background);
 	GRRLIB_FreeTexture(screen_buffer);
 	GRRLIB_FreeTTF(myFont);
@@ -1676,30 +1680,37 @@ int main(int argc, char **argv)
 	}
 	
 	SnapVI(5); //the video right before the Loading screen goes
-	LoadingStop(); //the kernel loads the game over the memory of this frame buffer only after the video is black (below)
-	SnapVI(3);
-	//Teconmoon: stay black while the video mode changes and blank the whole framebuffer the loader still shows (not only the lines of the menu mode: a taller game mode scans more), so no stale lines (the green stripe at the bottom of the screen, upstream issue 1301) are scanned out
-	VIDEO_SetBlack(TRUE);
-	VIDEO_Flush();
-	VIDEO_WaitVSync();
-	ReconfigVideo(vmode);
+	//Teconmoon: with the Loading screen on the video is left alone: no blanking and no change of the video mode. The frame buffers are out of the reach of
+	//the game (nin_xfb_high), so the picture stays through the load of the game by the kernel, until the game turns the video on in its own mode.
+	if(!nin_loading_shown)
 	{
-		void *cur = VIDEO_GetCurrentFramebuffer();
-		if(cur != NULL)
-		{
-			VIDEO_ClearFrameBuffer(NIN_XFB_MODE, cur, COLOR_BLACK);
-			DCFlushRange(cur, VIDEO_GetFrameBufferSize(NIN_XFB_MODE));
-		}
+		LoadingStop();
 	}
-	//Teconmoon: the video stays black until the game takes over. Turning it on here showed the loader frame buffer in the new mode for a few frames,
-	//a green block between two black screens (upstream issue 1301). The game sets up its own video mode, so nothing needs this picture.
-	VIDEO_Flush();
-	VIDEO_WaitVSync();
-	if(vmode->viTVMode & VI_NON_INTERLACE)
+	SnapVI(3);
+	if(!nin_loading_shown)
+	{
+		//Teconmoon: stay black while the video mode changes and blank the whole framebuffer the loader still shows (not only the lines of the menu mode: a taller game mode scans more), so no stale lines (the green stripe at the bottom of the screen, upstream issue 1301) are scanned out
+		VIDEO_SetBlack(TRUE);
+		VIDEO_Flush();
 		VIDEO_WaitVSync();
-	else while(VIDEO_GetNextField())
+		ReconfigVideo(vmode);
+		{
+			void *cur = VIDEO_GetCurrentFramebuffer();
+			if(cur != NULL)
+			{
+				VIDEO_ClearFrameBuffer(NIN_XFB_MODE, cur, COLOR_BLACK);
+				DCFlushRange(cur, VIDEO_GetFrameBufferSize(NIN_XFB_MODE));
+			}
+		}
+		//Teconmoon: the video stays black until the game takes over. Turning it on here showed the loader frame buffer in the new mode for a few frames,
+		//a green block between two black screens (upstream issue 1301). The game sets up its own video mode, so nothing needs this picture.
+		VIDEO_Flush();
 		VIDEO_WaitVSync();
-
+		if(vmode->viTVMode & VI_NON_INTERLACE)
+			VIDEO_WaitVSync();
+		else while(VIDEO_GetNextField())
+			VIDEO_WaitVSync();
+	}
 	*(u16*)(0xCC00501A) = 156;	// DSP refresh rate
 	/* from libogc, get all gc pads to work */
 	u32 buf[2];
@@ -1714,13 +1725,16 @@ int main(int argc, char **argv)
 	}
 	*(vu32*)0xD3003004 = 1; //ready up HID Thread
 
-	VIDEO_SetBlack(TRUE);
-	VIDEO_Flush();
-	VIDEO_WaitVSync();
-	if(vmode->viTVMode & VI_NON_INTERLACE)
+	if(!nin_loading_shown)
+	{
+		VIDEO_SetBlack(TRUE);
+		VIDEO_Flush();
 		VIDEO_WaitVSync();
-	else while(VIDEO_GetNextField())
-		VIDEO_WaitVSync();
+		if(vmode->viTVMode & VI_NON_INTERLACE)
+			VIDEO_WaitVSync();
+		else while(VIDEO_GetNextField())
+			VIDEO_WaitVSync();
+	}
 	GX_AbortFrame();
 
 	DCFlushRange((void*)0x93000000, 0x3000);
@@ -1872,6 +1886,7 @@ int main(int argc, char **argv)
 		info[3] = *(vu32*)0xCC002024;
 		info[4] = vi[1];
 		info[5] = vi[1];
+		info[6] = nin_loading_shown ? 0x58464248 : 0; //"XFBH": the multidol loader leaves the frame buffer window of the Loading screen alone (multidol/global.c)
 		DCFlushRange((void*)0x93003FC0, 0x20);
 	}
 	_jmp813();

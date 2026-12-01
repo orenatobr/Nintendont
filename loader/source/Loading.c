@@ -100,6 +100,16 @@ void LoadingTick(void)
 		show(LoadingDotsAt((uint32_t)ms) % 4);
 }
 
+//The last picture: the whole text, because the dots stop here (GX is shut down right after and the loader leaves).
+void LoadingHold(void)
+{
+	if (!active)
+		return;
+	show(3);
+	VIDEO_Flush();
+	VIDEO_WaitVSync();
+}
+
 void LoadingStop(void)
 {
 	if (!active)

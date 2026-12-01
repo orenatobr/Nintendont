@@ -27,8 +27,21 @@ void RAMInit(void)
 	u32 vmode = *(vu32*)0x800000CC;
 
 	_memset( (void*)0x80000020, 0, 0xE0 ); //Keep ISO Header
-	_memset( (void*)0x80003000, 0, 0x12FD000 );
-	sync_before_exec( (void*)0x80003000, 0x12FD000 );
+	//Teconmoon: the loader frame buffers (loader/source/grrlib.c, nin_xfb_high) sit at 0x80E00000, below 0x80F68000, and the Loading screen on them
+	//stays on through the load of the game. Zeroed memory is green on the video interface, so with the flag of the loader (0x93003FD8, "XFBH")
+	//that window is left alone. Without the flag all of it is cleared as before.
+	if( *(vu32*)0x93003FD8 == 0x58464248 )
+	{
+		_memset( (void*)0x80003000, 0, 0xDFD000 ); //up to 0x80E00000
+		sync_before_exec( (void*)0x80003000, 0xDFD000 );
+		_memset( (void*)0x80F68000, 0, 0x398000 ); //from 0x80F68000 up to 0x81300000
+		sync_before_exec( (void*)0x80F68000, 0x398000 );
+	}
+	else
+	{
+		_memset( (void*)0x80003000, 0, 0x12FD000 );
+		sync_before_exec( (void*)0x80003000, 0x12FD000 );
+	}
 	_memset( (void*)0x81310000, 0, 0x4F0000 );
 	sync_before_exec( (void*)0x81340000, 0x4F0000 );
 	*(vu32*)0x80000020 = 0x0D15EA5E;

@@ -45,6 +45,7 @@ THE SOFTWARE.
 
 bool nin_keep_black = false; //set by main for an autoboot launch, see GRRLIB_Render
 bool nin_loading_shown = false; //Teconmoon: the Loading screen is on (Loading.c): GRRLIB_Exit must not wipe it with black frames
+bool nin_xfb_high = false; //Teconmoon: set by main on an autoboot: the frame buffers go to a fixed high place of MEM1, out of the reach of the game that the kernel loads at 0x3100 and up
 
 //#define ENABLE_JPEG
 #define ENABLE_TTF
@@ -115,8 +116,20 @@ int  GRRLIB_Init (void) {
 	VIDEO_Configure(rmode);
 
 	// Get some memory to use for a "double buffered" frame buffer
-	if ( !(xfb[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(NIN_XFB_MODE))) )  return -1;
-	if ( !(xfb[1] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(NIN_XFB_MODE))) )  return -1;
+	//Teconmoon (nin_xfb_high): on an autoboot the Loading screen stays on while the kernel loads the game over the low memory, where the
+	//allocator puts these (0x343xxx in the console log), so they go to 14 MB, below the multidol loader (19 MB) and above anything the loader
+	//allocates (a few MB). The loader never frees them (NIN_KEEP_XFB).
+	if (nin_xfb_high)
+	{
+		const u32 sz = (VIDEO_GetFrameBufferSize(NIN_XFB_MODE) + 0x1F) & ~0x1F;
+		xfb[0] = MEM_K0_TO_K1((void*)0x80E00000);
+		xfb[1] = MEM_K0_TO_K1((void*)(0x80E00000 + sz));
+	}
+	else
+	{
+		if ( !(xfb[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(NIN_XFB_MODE))) )  return -1;
+		if ( !(xfb[1] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(NIN_XFB_MODE))) )  return -1;
+	}
 
 	VIDEO_ClearFrameBuffer(NIN_XFB_MODE, xfb[0], COLOR_BLACK);
 	VIDEO_ClearFrameBuffer(NIN_XFB_MODE, xfb[1], COLOR_BLACK);

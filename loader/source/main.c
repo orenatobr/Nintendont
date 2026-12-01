@@ -33,6 +33,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "dip.h"
 #include "global.h"
 #include "Loading.h"
+#include "HomeMenu_bin.h"
+#include "ppc/HomeMenu/include/HomeMenu.h"
 #include "font.h"
 #include "FPad.h"
 #include "menu.h"
@@ -1753,6 +1755,10 @@ int main(int argc, char **argv)
 	DCInvalidateRange((void*)0x93010010, 0x10000);
 	memcpy((void*)0x93010010, loader_stub, 0x1800);
 	memcpy((void*)0x93011810, stub_bin, stub_bin_size);
+	//Teconmoon: the HOME menu (ppc/HomeMenu) only on a Wii U Virtual Console launch, zeroed anywhere else so HOME leaves as before
+	memset((void*)HOME_MENU_ADDR, 0, HOME_MENU_SIZE);
+	if(isWiiVC && HomeMenu_bin_size <= HOME_MENU_SIZE)
+		memcpy((void*)HOME_MENU_ADDR, HomeMenu_bin, HomeMenu_bin_size);
 	DCFlushRange((void*)0x93010010, 0x10000);
 
 	DCInvalidateRange((void*)0x93020000, 0x10000);

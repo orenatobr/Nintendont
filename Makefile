@@ -14,7 +14,7 @@ endif
 SUBPROJECTS := multidol kernel/asm resetstub \
 	fatfs/libfat-arm.a fatfs/libfat-ppc.a \
 	codehandler kernel kernelboot \
-	loader/source/ppc/PADReadGC loader/source/ppc/IOSInterface loader
+	loader/source/ppc/PADReadGC loader/source/ppc/HomeMenu loader/source/ppc/IOSInterface loader
 .PHONY: all forced clean $(SUBPROJECTS)
 
 all: loader
@@ -68,6 +68,12 @@ loader/source/ppc/PADReadGC:
 	@echo " "
 	$(MAKE) -C loader/source/ppc/PADReadGC
 
+loader/source/ppc/HomeMenu:
+	@echo " "
+	@echo "Building Nintendont HomeMenu"
+	@echo " "
+	$(MAKE) -C loader/source/ppc/HomeMenu
+
 loader/source/ppc/IOSInterface:
 	@echo " "
 	@echo "Building Nintendont IOSInterface"
@@ -80,7 +86,7 @@ kernelboot:
 	@echo " "
 	$(MAKE) -C kernelboot
 
-loader: multidol resetstub fatfs/libfat-ppc.a kernel kernelboot loader/source/ppc/PADReadGC loader/source/ppc/IOSInterface
+loader: multidol resetstub fatfs/libfat-ppc.a kernel kernelboot loader/source/ppc/PADReadGC loader/source/ppc/HomeMenu loader/source/ppc/IOSInterface
 	@echo " "
 	@echo "Building Nintendont loader"
 	@echo " "
@@ -99,5 +105,6 @@ clean:
 	$(MAKE) -C kernel clean
 	$(MAKE) -C kernelboot clean
 	$(MAKE) -C loader/source/ppc/PADReadGC clean
+	$(MAKE) -C loader/source/ppc/HomeMenu clean
 	$(MAKE) -C loader/source/ppc/IOSInterface clean
 	$(MAKE) -C loader clean

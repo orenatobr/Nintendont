@@ -31,6 +31,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../common/include/Sunshine480.h"
 #include "../common/include/LetterboxTables.h"
 #include "../common/include/Re4Mode.h"
+#include "../common/include/BgeMode.h"
 #include "PatchTimers.h"
 #include "TRI.h"
 #include "Config.h"
@@ -1946,6 +1947,11 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 	{	//Teconmoon: Resident Evil 4 USA gets a whole 640 by 480 mode (see Re4Mode.h); the table fill below only runs with it
 		Re4ModePatched = NinPatchRe4Mode((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[RE4 640x480 mode] %d place(s) changed in 0x%08X\r\n", Re4ModePatched, (u32)Buffer);
+	}
+	if(TITLE_ID == 0x474745)
+	{	//Teconmoon: Beyond Good & Evil USA draws its 16:9 picture inside the 4:3 frame; the GX copy takes the picture only (see BgeMode.h)
+		u32 bge = NinPatchBgeMode((volatile unsigned*)Buffer, Length / 4);
+		dbgprintf("Patch:[BGE 16:9 copy] %d place(s) changed in 0x%08X\r\n", bge, (u32)Buffer);
 	}
 	{	//Teconmoon: 448 line letterbox tables that the table scanner does not recognize (see LetterboxTables.h)
 		u32 tables = NinPatchLetterboxTables((volatile unsigned*)Buffer, Length / 4);

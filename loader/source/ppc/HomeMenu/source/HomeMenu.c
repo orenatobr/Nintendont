@@ -134,7 +134,7 @@ static int cover(int x, int xl, int w)
  * A stadium (a rectangle with ends that are half circles) w x h at x, y with antialiased edges. Painted with `flat` when it
  * is not NULL, else with the gradient of `stops` (`lit` brightens it); `alpha` (0 to 256) is how much of it shows.
  */
-static void stadium(hm_addr base, unsigned pitch, int x, int y, int w, int h, const Col *flat, const Col *stops, int lit, int alpha)
+static void stadium_ex(hm_addr base, unsigned pitch, int x, int y, int w, int h, const Col *flat, const Col *stops, int lit, int alpha, int hard)
 {
 	const int r = h * 128; /* the radius, 8.8 */
 	int i, j;
@@ -145,11 +145,18 @@ static void stadium(hm_addr base, unsigned pitch, int x, int y, int w, int h, co
 		const Col c = flat ? *flat : gradient(h > 1 ? (j * 256) / (h - 1) : 0, lit, stops);
 		for (i = 0; i < w; i += 2)
 		{
-			const int a0 = (cover(i, xl, w) * alpha) >> 8, a1 = (cover(i + 1, xl, w) * alpha) >> 8;
+			int a0 = (cover(i, xl, w) * alpha) >> 8, a1 = (cover(i + 1, xl, w) * alpha) >> 8;
+			if (hard && (a0 | a1)) /* both pixels of a pair it touches, in full: the pair shares one chroma, which a half cover would mix with what was there */
+				a0 = a1 = 256;
 			if (a0 | a1)
 				put2(base, pitch, x + i, y + j, c, a0, a1);
 		}
 	}
+}
+
+static void stadium(hm_addr base, unsigned pitch, int x, int y, int w, int h, const Col *flat, const Col *stops, int lit, int alpha)
+{
+	stadium_ex(base, pitch, x, y, w, h, flat, stops, lit, alpha, 0);
 }
 
 static int nibble(const unsigned char *row, int x)
@@ -186,18 +193,32 @@ static void blit(hm_addr base, unsigned pitch, int x, int cy, int sc, const Home
 	}
 }
 
-/* A button with a gloss, its label and, when it is lit, a ring round it. */
-static void button(hm_addr base, unsigned pitch, int x, int y, int w, int h, int sc, const Col *stops, const HomeBitmap *label, Col ink, int lit)
+/*
+ * A pill (a stadium that is a button) w x h at x, y. It paints inside its own w x h and over an opaque base each time: first every pixel it can touch
+ * in the rim color of the button, then, when it is lit, a blue ring and a white one inside the edge (rb and rw wide, rw in all), then the face inside
+ * the rings. So a button that is not lit any more shows nothing of the ring (a ring outside the edge, over the game, could not be taken off again),
+ * and drawing the same state twice gives the same picture. Returns how far the face is inside the edge.
+ */
+static int pill(hm_addr base, unsigned pitch, int x, int y, int w, int h, const Col *stops, int lit, int rb, int rw)
 {
+	const int in = lit ? rw : 0;
+	stadium_ex(base, pitch, x, y, w, h, &stops[3], 0, 0, 256, 1);
 	if (lit)
 	{
-		const int o1 = EVEN(S(7)), o2 = EVEN(S(3));
-		stadium(base, pitch, x - o1, y - o1, w + 2 * o1, h + 2 * o1, &C_RING, 0, 0, 256);
-		stadium(base, pitch, x - o2, y - o2, w + 2 * o2, h + 2 * o2, &C_WHITE, 0, 0, 256);
+		stadium(base, pitch, x, y, w, h, &C_RING, 0, 0, 256);
+		stadium(base, pitch, x + rb, y + rb, w - 2 * rb, h - 2 * rb, &C_WHITE, 0, 0, 256);
 	}
-	stadium(base, pitch, x, y, w, h, 0, stops, lit, 256);
-	{ /* the gloss: a lighter stadium in the upper half */
-		const int gx = EVEN(x + w / 14), gw = EVEN(w - w / 7), gy = y + h / 14, gh = (h * 46) / 100;
+	stadium(base, pitch, x + in, y + in, w - 2 * in, h - 2 * in, 0, stops, lit, 256);
+	return in;
+}
+
+/* A button with a gloss, its label and, when it is lit, a ring inside its edge. */
+static void button(hm_addr base, unsigned pitch, int x, int y, int w, int h, int sc, const Col *stops, const HomeBitmap *label, Col ink, int lit)
+{
+	const int in = pill(base, pitch, x, y, w, h, stops, lit, EVEN(S(4)), EVEN(S(7)));
+	{ /* the gloss: a lighter stadium in the upper half of the face */
+		const int fx = x + in, fy = y + in, fw = w - 2 * in, fh = h - 2 * in;
+		const int gx = EVEN(fx + fw / 14), gw = EVEN(fw - fw / 7), gy = fy + fh / 14, gh = (fh * 46) / 100;
 		stadium(base, pitch, gx, gy, gw, gh, &C_WHITE, 0, 0, 78);
 	}
 	blit(base, pitch, x + (w - bmp_w(label, sc)) / 2, y + h / 2, sc, label, ink);
@@ -246,13 +267,7 @@ int HomeMenuDraw(hm_addr base, unsigned pitch, int width, int height, int sel)
 	ch = S(HOME_CLOSE_H);
 	cx = EVEN(width - S(12) - cw);
 	cy = S(26);
-	if (sel == HOME_ITEM_CLOSE)
-	{
-		const int o1 = EVEN(S(6)), o2 = EVEN(S(3));
-		stadium(base, pitch, cx - o1, cy - o1, cw + 2 * o1, ch + 2 * o1, &C_RING, 0, 0, 256);
-		stadium(base, pitch, cx - o2, cy - o2, cw + 2 * o2, ch + 2 * o2, &C_WHITE, 0, 0, 256);
-	}
-	stadium(base, pitch, cx, cy, cw, ch, 0, CLOSE, sel == HOME_ITEM_CLOSE, 256);
+	pill(base, pitch, cx, cy, cw, ch, CLOSE, sel == HOME_ITEM_CLOSE, EVEN(S(3)), EVEN(S(6)));
 	{
 		const int ix = cx + S(8);
 		blit(base, pitch, ix, cy + ch / 2, sc, &HM_ICON_DISC, C_WHITE);

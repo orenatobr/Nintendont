@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "HomeMenu.h"
 
 #define GUARD 64
@@ -109,17 +110,54 @@ int main(void)
 			const int bx = (w - (2 * HOME_BIG_W + HOME_BIG_GAP)) / 2, by = HOME_TOP_H + (h - HOME_TOP_H - HOME_BOTTOM_H - HOME_BIG_H) / 2;
 			const int left_lit = luma(fb, w, bx + 40, by + HOME_BIG_H - 20), right_unlit = luma(fb, w, bx + HOME_BIG_W + HOME_BIG_GAP + 40, by + HOME_BIG_H - 20);
 			assert(right_unlit > 150 && left_lit > right_unlit);
-			assert(luma(fb, w, bx - 4, by + HOME_BIG_H / 2) > 80); /* the ring of the lit button, outside its edge */
-			assert(luma(fb, w, bx + HOME_BIG_W + HOME_BIG_GAP - 4, by + HOME_BIG_H / 2) <= 66); /* none round the other: only the dimmed game, at most 16 + 184 * 70 / 256 */
+			const int mid = by + HOME_BIG_H / 2, rx = bx + HOME_BIG_W + HOME_BIG_GAP;
+			assert(luma(fb, w, bx + 3, mid) > 90 && luma(fb, w, bx + 3, mid) < 140); /* the blue ring of the lit button, inside its edge */
+			assert(luma(fb, w, rx + 3, mid) > 170); /* the other one has none: its pale face goes to the edge */
+			assert(luma(fb, w, bx - 4, mid) <= 66 && luma(fb, w, rx - 4, mid) <= 66); /* nothing outside either: only the dimmed game, at most 16 + 184 * 70 / 256 */
 			assert(luma(fb, w, bx + 2, by + 1) < 100); /* the corner of the pill is not painted: the ends are round */
 		}
 		/* lighting another button moves the ring */
 		HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, HOME_ITEM_RESET);
 		{
 			const int bx = (w - (2 * HOME_BIG_W + HOME_BIG_GAP)) / 2, by = HOME_TOP_H + (h - HOME_TOP_H - HOME_BOTTOM_H - HOME_BIG_H) / 2;
-			assert(luma(fb, w, bx + HOME_BIG_W + HOME_BIG_GAP - 4, by + HOME_BIG_H / 2) > 80);
+			const int mid = by + HOME_BIG_H / 2, rx = bx + HOME_BIG_W + HOME_BIG_GAP;
+			assert(luma(fb, w, rx + 3, mid) > 90 && luma(fb, w, rx + 3, mid) < 140); /* the ring is now on the right one */
+			assert(luma(fb, w, bx + 3, mid) > 170); /* and the left one has none left */
 		}
 		free(mem);
+	}
+	{ /* the selection leaves nothing of the one before: a run of selections ends as a fresh draw of the last one, over a busy game picture */
+		const int sizes[3][2] = {{640, 480}, {688, 480}, {512, 448}};
+		int k, a, b, c;
+		for (k = 0; k < 3; k++)
+			for (a = 0; a < HOME_ITEMS; a++)
+				for (b = 0; b < HOME_ITEMS; b++)
+					for (c = 0; c < HOME_ITEMS; c++)
+					{
+						const int w = sizes[k][0], h = sizes[k][1];
+						const size_t words = (size_t)w / 2 * h;
+						uint32_t *mem, *mem2, *fb = make(w, h, &mem, 0), *ref = make(w, h, &mem2, 0), seed = 12345u + (uint32_t)k;
+						size_t i;
+						for (i = 0; i < words; i++) /* bright, uneven: a flat picture would hide a ring that is the color of the game */
+						{
+							seed = seed * 1664525u + 1013904223u;
+							fb[i] = ref[i] = 0x80008000u | ((seed & 0x7F00007Fu) ^ 0x50005000u) | 0x40004000u;
+						}
+						HomeMenuDim((hm_addr)(uintptr_t)fb, w * 2, w, h);
+						HomeMenuDim((hm_addr)(uintptr_t)ref, w * 2, w, h);
+						HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, a);
+						HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, b);
+						HomeMenuDraw((hm_addr)(uintptr_t)fb, w * 2, w, h, c);
+						HomeMenuDraw((hm_addr)(uintptr_t)ref, w * 2, w, h, c);
+						if (memcmp(fb, ref, words * 4) != 0)
+						{
+							fprintf(stderr, "selection %d, %d, %d at %dx%d leaves a trace\n", a, b, c, w, h);
+							return 1;
+						}
+						check_guards(mem, w, h);
+						free(mem);
+						free(mem2);
+					}
 	}
 	{ /* other sizes stay inside their buffer: a smaller picture, a wider one, a short one, the smallest that fits */
 		const int sizes[5][2] = {{512, 448}, {688, 480}, {640, 448}, {320, 240}, {640, 330}};

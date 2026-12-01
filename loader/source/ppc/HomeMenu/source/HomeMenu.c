@@ -90,7 +90,11 @@ int HomeMenuDraw(hm_addr base, unsigned pitch, int width, int height, int sel)
 		return 0;
 	x0 = ((width - HOME_PANEL_W * s) / 2) & ~1;
 	y0 = (height - HOME_PANEL_H * s) / 2;
-	fill(base, pitch, x0, y0, HOME_PANEL_W * s, HOME_PANEL_H * s, WHITE);
+	/* the border in four strips and the inside once: no pixel is painted twice, the video interface scans them while they are written */
+	fill(base, pitch, x0, y0, HOME_PANEL_W * s, s, WHITE);
+	fill(base, pitch, x0, y0 + (HOME_PANEL_H - 1) * s, HOME_PANEL_W * s, s, WHITE);
+	fill(base, pitch, x0, y0 + s, s, (HOME_PANEL_H - 2) * s, WHITE);
+	fill(base, pitch, x0 + (HOME_PANEL_W - 1) * s, y0 + s, s, (HOME_PANEL_H - 2) * s, WHITE);
 	fill(base, pitch, x0 + s, y0 + s, (HOME_PANEL_W - 2) * s, (HOME_PANEL_H - 2) * s, PANEL_COLOR);
 	text(base, pitch, x0 + 6 * s, y0 + 5 * s, s, "HOME", WHITE);
 	for (i = 0; i < HOME_ITEMS; i++)
@@ -148,10 +152,9 @@ static void neutral_pads(void)
 			PAD_BUFF[c * 12 + i] = 0;
 }
 
-/* Draws on the frame buffer the video interface scans now. */
-static void draw(int sel)
+/* Draws on the frame buffer the video interface scans now (tfbl is the base register that was read). */
+static void draw(int sel, u32 tfbl)
 {
-	const u32 tfbl = VI[0x1C / 4];
 	const u32 phys = (tfbl & 0x10000000) ? ((tfbl & 0x00FFFFFF) << 5) : (tfbl & 0x00FFFFFF);
 	const u32 vtr_dcr = VI[0];
 	const u32 picconf = VI[0x48 / 4] >> 16; /* words per line << 8 | stride, in 32 byte units */
@@ -180,8 +183,9 @@ static void wait_released(void)
 
 u32 HomeMenu(void)
 {
-	int sel = 0, choice = -1;
+	int sel = 0, choice = -1, shown_sel = -1;
 	u32 prev = 0, home_prev = 1; /* HOME is down: the press that opened the menu */
+	u32 shown_tfbl = 0, frames = 0;
 	{
 		const u32 r = PADREAD(1);
 		prev = buttons();
@@ -199,7 +203,15 @@ u32 HomeMenu(void)
 		if (home && !home_prev)
 			choice = HOME_ITEM_CONTINUE;
 		home_prev = home;
-		draw(sel);
+		/* only when something changed: the game is stopped, so the picture stays. A pass at about 100 ms covers a copy of the GPU
+		   that was still running when the menu opened. */
+		if (sel != shown_sel || VI[0x1C / 4] != shown_tfbl || frames == 3)
+		{
+			shown_sel = sel;
+			shown_tfbl = VI[0x1C / 4];
+			draw(sel, shown_tfbl);
+		}
+		frames++;
 		if (choice < 0)
 			wait_ms(33);
 	}

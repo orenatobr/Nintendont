@@ -1,156 +1,77 @@
-### Nintendont (orenatobr fork)
+# Nintendont (orenatobr fork)
 
-This is a fork of [FIX94/Nintendont](https://github.com/FIX94/Nintendont), not the original project. It follows
-upstream commit `7a18345` and adds changes for the Wii U (vWii). Everything not listed here works as upstream
-describes below. The full list, release by release, is in [CHANGELOG.md](CHANGELOG.md). Report problems with
-this fork in this repository, not to the upstream authors.
+A fork of [FIX94/Nintendont](https://github.com/FIX94/Nintendont), a Wii homebrew project that plays GameCube
+games on a Wii and on a Wii U in vWii mode. This is not the original project: it follows upstream commit
+`7a18345` and adds changes for the Wii U. Everything not listed below works as upstream describes. Report
+problems with this fork in this repository, not to the upstream authors.
 
-#### What this fork changes
-* **Force Widescreen fills the screen.** With Force Widescreen on and no Video Width chosen, the picture is
-  688 pixels wide, centered, instead of the game's 640. A Video Width you set always wins. With Force Widescreen
-  off, the 4:3 window comes from the Wii U Widescreen option turned off (game ini `AspectRatio = 2`): the Wii U
-  centers a 4:3 picture with bars on the sides. A width under 640 pixels is not possible (the video hardware only
-  scales up; it gave a green screen in `fork.16` and `fork.17`). A letterboxed video mode table (for example 448 lines from line 16) is
-  also stretched to all 480 lines. The video hardware cannot stretch vertically by itself, so black bars drawn
-  inside a game's own picture (for example with a widescreen Gecko code) are not removed by this.
-* **Resident Evil 4 is stretched sideways, "-" does not swap buttons.** Resident Evil 4 (`G4B*`) counts the Wii U Widescreen option as on, so the Wii U stretches its picture to the full width; the game gets a 640 by 480 viewport (eight patched words, with its frame buffers moved in its fixed memory map) and a video width of 688, so the picture fills the full width, and the GX copy to the display crops the black bands the game draws above and below its 16:9 picture and stretches the rest to the 480 lines, so nothing is left black. The "-" button (GamePad, Bluetooth Select) no longer swaps A, B, X and Y.
-* **Releases, and what is confirmed on a console.** The Latest is `v6.510-fork.51`, built from `main` (the loader of `fork.32`, which ran games on the console like `fork.23`). `v6.510-fork.18` is the last build with a full console check of the widescreen work; `fork.22` fixes
-  the Resident Evil 4 hang (confirmed). `fork.24` hangs the loader and `fork.33` freezes the console: do not use them. `fork.24` to `fork.37` are experiments for the green band below, none of
-  them removes it, and the Latest carries the loader of `fork.32` (it runs games like `fork.23`, it has no extra fix).
-* **Green band before a Virtual Console game (upstream issue 1301): not made by this repository, fixed in the autobooter of the WUP.** On a Wii U, a green band with noise showed for about one second
-  at the bottom of the screen between choosing a GameCube injection and its first picture. The loader and kernel experiments of `fork.19` to `fork.45` did not remove it, and it still showed with a `boot.dol`
-  of 288 bytes that only loops. That test never ruled out the first program that runs, the `main.dol` of the WUP: FIX94's nintendont-autoboot-forwarder. It switches the picture on before it clears the
-  frame buffer and keeps it on while it reads `boot.dol` from the card. TeconMoonWiiVCInjector 1.2.36 ships a patched forwarder that keeps the picture off until the loader runs (one word changed per file, see
-  `macos/autobooter/README.md` in github.com/orenatobr/TeconmoonWiiVCInjector), and on a Wii U the band is gone (one game, one console). The mechanism is still an inference: nobody measured the video state.
-  The loader changes in this repository that blank the screen were not the cause and are not needed for this. The fix reaches a WUP built, or repaired with `fix_wup.py`, by that version;
-  a WUP built earlier keeps the old forwarder. The weight of the earlier evidence (one Wii U, a film, the logs of many builds, GBAtemp thread 668088) stands for what it showed: the band is not made by the loader.
-  Confirmed by the owner on a
-  Wii U: Super Mario Sunshine fills the whole screen with Force Widescreen on (since `fork.8`, checked again on
-  `fork.18`), Sunshine shows a centered 4:3 picture with Wii U Widescreen off (`AspectRatio = 2`), and Tales of
-  Symphonia fills the whole screen (since `fork.15`, checked again on `fork.18`, no setting needed). Not tried on
-  a console yet: games other than these two. A game ini can set `VideoScale = 0` (or `Auto`) to undo the Video Width
-  saved in the menu. `v6.510-fork.16` and `v6.510-fork.17` are pre-releases with the 540 pixel window (the latter
-  gives a green screen with `VideoScale = 0` and Wii U Widescreen on): do not use them. `v6.510-fork.3` and
-  `v6.510-fork.4` crash a Wii U when XFB Scan is on; do not use them. Rule of this fork: a build that touches the PPC hook or the
-  video registers is a pre-release until a console run confirms it.
-* **Why the bars appeared.** Sunshine runs a 448 line mode built by its own code; Tales of Symphonia gets its
-  448 line mode from the SDK function `GXAdjustForOverscan` with 16 lines taken off. The video interface cannot
-  scale vertically, so the fork makes those games keep 480 lines (`kernel/Patch.c`, `common/include/Sunshine480.h`,
-  `common/include/AdjustOverscan.h`).
-* **Status of the generic stretch.** There is no general crop or scale of a game's picture. The fork fixes the cause
-  per game family (see above), and XFB Scan (logging only) measures the real video mode of any game.
-* **Black bar detection (experimental).** The settings menu has XFB Scan (off by default). It logs the black bars
-  of the picture to `ndebug.log`. It is the first step of an automatic stretch: Force Widescreen on fills the
-  whole screen, off keeps a 4:3 window with side bars only. See [CHANGELOG.md](CHANGELOG.md).
+The default branch is `main`. Every release, with what was tried on a console, is in [CHANGELOG.md](CHANGELOG.md)
+and on the [Releases](../../releases) page.
+
+## What this fork changes
+
+* **Force Widescreen fills the screen.** With Force Widescreen on and no Video Width chosen, the picture is 688
+  pixels wide, centered, instead of 640. A Video Width you set always wins. With Force Widescreen off, the 4:3
+  window comes from the Wii U Widescreen option turned off (game ini `AspectRatio = 2`).
+* **Per game fixes.** Super Mario Sunshine and Tales of Symphonia keep 480 lines instead of 448, so the thin black
+  bars are gone. Resident Evil 4 and Beyond Good & Evil (USA) fill the whole 16:9 screen. In Resident Evil 4 the
+  "-" button no longer swaps A, B, X and Y.
 * **Settings for one game.** `/teconmoon/<id4>.ini` on the card holds a few keys of Dolphin's GameINI format:
-  `AspectRatio`, `wideScreenHack` (Force Widescreen), `ProgressiveScan`, `SkipIPL`, `PatchPAL50`, `VideoMode`,
-  `Deflicker`, `VideoScale` and `VideoOffset`. The full description is in `loader/source/GameSettings.h`.
+  `AspectRatio`, `wideScreenHack`, `ProgressiveScan`, `SkipIPL`, `PatchPAL50`, `VideoMode`, `Deflicker`,
+  `VideoScale` and `VideoOffset`. The full description is in `loader/source/GameSettings.h`.
+* **Games started from a Wii U Virtual Console injection (WUP).** A `Loading` screen shows while the loader
+  starts (new in `fork.57`, not yet confirmed on a console). A `/codes/<game id>.gct` file on the card is loaded without ticking
+  Cheats. The loader keeps the screen black while it changes video mode.
 * **PAL discs stay at 50 Hz** unless the game's own settings say otherwise, because 60 Hz delays the audio.
-* **Cheats for games started from a WUP.** A `/codes/<game id>.gct` file on the card is loaded without ticking Cheats.
-* **Black video switch.** The loader keeps the screen black while it changes video mode.
-* **Video diagnostics.** `ndebug.log` lists each video mode table of the game, before and after patching.
+* **Diagnostics.** The settings menu has XFB Scan (off by default): it logs the black bars of the picture to
+  `ndebug.log`, and the log lists each video mode table of the game, before and after patching.
 
-The default branch is `main`. It is protected: changes go through a pull request that needs one approval.
-`scripts/build_docker.sh` builds `loader/loader.dol` with the pinned toolchain inside Docker, and
-`scripts/test_video_fill.sh` runs the host test of the Force Widescreen width rule.
+Release by release notes, what was tried on a console and known limits (such as the green band of upstream issue [#1301](https://github.com/FIX94/Nintendont/issues/1301)) are in [CHANGELOG.md](CHANGELOG.md).
 
-None of the Wii U changes above were run on a Wii. Check the release notes for what was tried on a console.
+## Installation
 
-### Nintendont
-A Wii Homebrew Project to play GC Games on Wii and vWii on Wii U
-
-### Features:
-* Works on Wii and Wii U (in vWii mode)
-* Full-speed loading from a USB device or an SD card.
-* Loads 1:1 and shrunken .GCM/.ISO disc images.
-* Loads games as extracted files (FST format)
-* Loads CISO-format disc images. (uLoader CISO format)
-* Memory card emulation
-* Play audio via disc audio streaming
-* Bluetooth controller support (Classic Controller (Pro), Wii U Pro Controller)
-* HID controller support via USB
-* Custom button layout when using HID controllers
-* Cheat code support
-* Changeable configuration of various settings
-* Reset/Power off via button combo (R + Z + Start) (R + Z + B + D-Pad Down)
-* Advanced video mode patching, force progressive and force 16:9 widescreen
-* Auto boot from loader
-* Disc switching
-* Use the official Nintendo GameCube controller adapter
-* BBA Emulation (see [BBA Emulation Readme](BBA_Readme.md))
-
-### Features: (Wii only)
-* Play retail discs
-* Play backups from writable DVD media (Old Wii only)
-* Use real memory cards
-* GBA-Link cable
-* WiiRd
-* Allow use of the Nintendo GameCube Microphone
-
-### What Nintendont will never support:
-* Game Boy Player
-
-### Experimental microphone support with memory card emulation
-On an original Wii with GameCube memory-card ports, enable both **Memcard
-Emulation** and **hybrid EXI** in the settings menu
-to use a virtual memory card in Slot A and physical peripherals, such as the
-GameCube microphone, in slot 2 (Slot B).
-
-The hybrid option defaults to off, including for settings saved by older
-versions. It has no effect unless memory card emulation is also enabled, and
-does nothing on Wii U/vWii or for Triforce games.
-While active, it does not load or expose a virtual Slot B memory card; existing
-Slot B save images are left untouched. Turn it off to restore the existing
-virtual Slot B behavior.
-
-Leave **Debugger** and **Debugger Wait** off when using a Slot B peripheral:
-the USB Gecko debugger uses the same physical slot. With **Log** enabled, the
-startup log reports `EXI: Hybrid EXI mode: virtual Slot A, physical Slot B.`
-
-Slot B uses the game's own EXI routines on the real hardware, while Slot A and
-EXI channel 2 stay emulated. The hardware interrupts of the emulated channels
-stay masked, and the virtual Slot A interrupt status is only dispatched while a
-virtual EXI interrupt is pending, so physical Slot B interrupts reach the game.
-
-CPU-level regression checks are available after building. With Python and the
-`unicorn` package installed, run:
-
-```text
-python scripts\test_hybrid_exi.py --devkitarm C:\path\to\devkitARM -v
-```
-
-These checks exercise the compiled ARM patch helpers, the settings upgrade, and
-PowerPC routing and interrupt handlers in emulation, including all activation
-flag combinations. They do not emulate the microphone or replace hardware
-testing. Optionally add `--game-image D:\games\GP7E01\game.iso` to exercise
-the USA Mario Party 7 interrupt-dispatch patch, native immediate-transfer
-routine, and interrupt handlers against a local disc image. These game tests
-are skipped when the image is omitted, missing, or not GP7E01. This test does not
-save or distribute game code.
-
-### Quick Installation:
-1. Get the [loader.dol](loader/loader.dol?raw=true), rename it to boot.dol and put it in /apps/Nintendont/ along with the files [meta.xml](nintendont/meta.xml?raw=true) and [icon.png](nintendont/icon.png?raw=true).
-2. Copy your GameCube games to the /games/ directory. Subdirectories are optional for 1-disc games in ISO/GCM and CISO format.
-   * For 2-disc games, you should create a subdirectory /games/MYGAME/ (where MYGAME can be anything), then name disc 1 as "game.iso" and disc 2 as "disc2.iso".
-   * For extracted FST, the FST must be located in a subdirectory, e.g. /games/FSTgame/sys/boot.bin .
-3. Connect your storage device to your Wii or Wii U and start The Homebrew Channel.
+1. Download `boot.dol` from the latest [release](../../releases/latest) of this fork. Put it in `/apps/Nintendont/`
+   on the SD card or USB drive, next to [meta.xml](nintendont/meta.xml?raw=true) and
+   [icon.png](nintendont/icon.png?raw=true).
+2. Copy your GameCube games to the `/games/` directory. Subdirectories are optional for 1-disc games in ISO/GCM
+   and CISO format.
+   * For 2-disc games, create a subdirectory `/games/MYGAME/` (MYGAME can be anything), then name disc 1
+     `game.iso` and disc 2 `disc2.iso`.
+   * For extracted FST, the FST must be in a subdirectory, for example `/games/FSTgame/sys/boot.bin`.
+3. Connect the storage device to your Wii or Wii U and start The Homebrew Channel.
 4. Select Nintendont.
 
-### Compiling:
-For compile Nintendont yourself, get the following versions of the toolchain compiling PPC tools:
-* **devkitARM r53-1**
-* **devkitPPC r35-2**
-* **libOGC 1.8.23-1**
+Tips: the SD card slot of the Wii and Wii U is slow, so a USB SD reader or a USB hard drive is faster. USB flash
+drives are known to be problematic. Format the device with 32 KB clusters (FAT32 or exFAT).
 
-These versions can be downloaded here: https://www.mediafire.com/folder/j0juqb5vvd6z5/devkitPro_archives
+## Building from source
 
-On Windows, run the "Build.bat" batch script for build Nintendont.
+Use exactly these versions of the toolchain; newer ones give many warnings and the build crashes when returning to
+the Nintendont menu:
 
-On Unix, run the "Build.sh" script.
+* devkitARM r53-1
+* devkitPPC r35-2
+* libOGC 1.8.23-1
 
-Please use these specific versions for compiling Nintendont, **because if you try to compile them on latest dkARM/dkPPC/libOGC, you'll get a lot of compiler warnings and your build will crash when attemping to return to Nintendont menu**, so be warned about that.
+They can be downloaded [here](https://www.mediafire.com/folder/j0juqb5vvd6z5/devkitPro_archives). Then run
+`Build.bat` on Windows or `Build.sh` on Unix. The result is `loader/loader.dol`.
 
-### Notes
-* The Wii and Wii U SD card slot is known to be slow. If you're using an SD card and are having performance issues, consider either using a USB SD reader or a USB hard drive.
-* USB flash drives are known to be problematic.
-* Nintendont runs best with storage devices formatted with 32 KB clusters. (Use either FAT32 or exFAT.)
+Without installing the toolchain, `scripts/build_docker.sh` builds `loader/loader.dol` with the pinned versions
+inside Docker (15 to 40 minutes on Apple silicon, because it runs under emulation).
+
+## Upstream features
+
+* Works on Wii and Wii U (in vWii mode); full-speed loading from a USB device or an SD card
+* Loads 1:1 and shrunken .GCM/.ISO images, CISO images and extracted games (FST)
+* Memory card emulation, disc audio streaming, disc switching, cheat codes, BBA emulation
+  (see the [BBA Emulation Readme](BBA_Readme.md))
+* Bluetooth controllers (Classic Controller (Pro), Wii U Pro Controller), HID controllers over USB with a custom
+  button layout, and the official Nintendo GameCube controller adapter
+* Video mode patching, force progressive and force 16:9 widescreen
+* Reset or power off with a button combo (R + Z + Start) or (R + Z + B + D-Pad Down)
+* Wii only: retail discs, backups from writable DVD media (old Wii only), real memory cards, GBA-Link cable,
+  WiiRd and the GameCube Microphone
+
+Game Boy Player will never be supported.
+
+Experimental microphone support (hybrid EXI with memory card emulation, original Wii only) is described in the settings menu and in `scripts/test_hybrid_exi.py`.

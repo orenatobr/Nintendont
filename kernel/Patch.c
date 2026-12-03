@@ -2646,6 +2646,8 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 							W16((u32)Buffer+i+8, xfbH);
 							W16((u32)Buffer+i+0xC, yOrig);
 							W16((u32)Buffer+i+0x10, viH);
+							if(TITLE_ID == 0x474753)	//Teconmoon: Metal Gear Solid divides xfbHeight by efbHeight for its copy scale
+								W16((u32)Buffer+i+6, NinRenderLines(R16((u32)Buffer+i+6), xfbH));
 							dbgprintf("Patch:VI table 0x%08X filled vertically to %d lines\r\n", (u32)Buffer+i, viH);
 						}
 					}

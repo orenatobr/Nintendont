@@ -21,7 +21,8 @@ mkdir -p "$WORK/tc" "$WORK/src" "$WORK/tools"
 
 fetch() { # <url> <sha256>
   local f="$WORK/tc/$(basename "$1")"
-  curl -fsSL --retry 3 -o "$f" "$1"
+  # the mirror went offline in December 2026: the Internet Archive holds the same files, and the sha256 below decides
+  curl -fsSL --retry 3 -o "$f" "$1" || curl -fsSL --retry 3 -o "$f" "https://web.archive.org/web/2024id_/$1"
   echo "$2  $f" | shasum -a 256 -c - >/dev/null || { echo "sha256 mismatch for $1" >&2; exit 1; }
 }
 fetch "$MIRROR/devkitARM/r53%20%282019-06%29/devkitARM-r53-1-linux.pkg.tar.xz" 140d217a747c21a46236a6675b2592b54397e53c56dd8aa91aaf73bd19fa9599

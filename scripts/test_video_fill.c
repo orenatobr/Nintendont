@@ -101,6 +101,9 @@ int main(void)
 		assert(NinRenderLines(448, 480) == 449);
 		assert(NinRenderLines(448, 448) == 448);
 		assert(NinRenderLines(480, 480) == 480);
+		/* Wario World (GWW) builds its 448 line mode at run time and gets its height filled by the VIConfigure hook */
+		assert(NinRuntimeFill(0x475757));
+		assert(!NinRuntimeFill(0x474D53));
 	}
 	puts("test_video_fill: OK");
 	return 0;

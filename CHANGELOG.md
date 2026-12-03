@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Fixed
+- The "Loading" screen is always 16:9, whatever the aspect of the game: the kernel used to write the 4:3 value of a game with the Wii U Widescreen option off at "Kernel Start", while the screen was still up. It now keeps the 16:9 value for the screens of Nintendont and writes the value of the game half a second after the game is loaded (or after a minute in any case). Host test: `scripts/test_wiiu_aspect.sh`. Not yet confirmed on a console.
+
 ## [6.511] - 2026-12-01
 
 ### Changed

@@ -17,7 +17,7 @@ and on the [Releases](../../releases) page.
   bars are gone. Resident Evil 4 and Beyond Good & Evil (USA) fill the whole 16:9 screen. In Resident Evil 4 the
   "-" button no longer swaps A, B, X and Y. Version 6.512 adds fixes for Baten Kaitos 1 and 2, Final Fantasy Crystal
   Chronicles, The Hobbit, Metroid Prime, Metal Gear Solid, Wario World, Phantasy Star Online, Sphinx, Evolution
-  Worlds and Code: Veronica X; what each one does and what is still unconfirmed on a console is in the CHANGELOG.
+  Worlds and Code: Veronica X, and 6.513 writes the Phantasy Star Online codes without the code handler; what each one does and what is still unconfirmed on a console is in the CHANGELOG.
   Ready made card files are in `teconmoon/` (settings of Geist, cheat file of Star Fox Assault).
 * **Memory card.** With one shared card, a game with no save on it gets its own `/saves/<id4>.raw` when the shared
   card has less than 64 free blocks (Sphinx always). Saves that exist stay where they are.
@@ -28,8 +28,9 @@ and on the [Releases](../../releases) page.
   loader to the start of the game, at the Video Width of the configuration (688 pixels with Force Widescreen), and
   goes to black when the game starts. HOME opens a menu of Nintendont with Wii U Menu, Reset and Close, instead of
   leaving for the Wii U at once; it is drawn by Nintendont, because a GameCube game has no HOME menu of the vWii to
-  call. A `/codes/<game id>.gct` file on the card is loaded without ticking Cheats; on a disc of a revision above 0 it
-  must be named `/codes/<game id>r<revision>.gct` or start with a Gecko conditional.
+  call. A `/codes/<game id>.gct` file on the card is loaded without ticking Cheats; for Metroid Prime on a disc of a
+  revision above 0 it must be named `/codes/<game id>r<revision>.gct` or start with a Gecko conditional. Phantasy Star
+  Online I & II gets the constant writes of its file when it is loaded, without the code handler, whose memory it uses.
 * **PAL discs stay at 50 Hz** unless the game's own settings say otherwise, because 60 Hz delays the audio.
 * **Diagnostics.** The settings menu has XFB Scan (off by default): it logs the black bars of the picture to
   `ndebug.log`, and the log lists each video mode table of the game, before and after patching.

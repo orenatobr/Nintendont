@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.513] - 2026-12-03
+
+Follow-up of 6.512 for Phantasy Star Online and the cheat files of other discs; nothing in this version has run on a console yet.
+
 ### Fixed
 - Phantasy Star Online Episode I & II: its main executable uses the low memory of the Gecko code handler (0x80001600, 0x80001800 and 0x80002000), so loading its cheat file corrupted both. On a Virtual Console launch the handler is no longer installed for it: its card file (constant writes behind one condition) is written into the game at load time. This replaces the cache sync of 6.512 as the likely cause of the black screen. Host test with the card's file: `scripts/test_static_gct.sh`. Not yet confirmed on a console.
 - The disc revision guard of 6.512 now covers Metroid Prime only: the revisions of the other discs with a cheat file were not checked, and a working file could have been skipped.

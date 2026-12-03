@@ -1,0 +1,26 @@
+#ifndef __WIIU_ASPECT_H__
+#define __WIIU_ASPECT_H__
+
+/*
+ * The aspect of the picture the Wii U makes out of the vWii signal, set with the DMCU register 0xd8006a0.
+ * The screens of Nintendont (Loading, HOME menu) are always 16:9; the game gets what its Wii U Widescreen
+ * option asks for. `boot` is the value the console booted with, `consoleWide` says whether it is set to 16:9.
+ */
+#define NIN_ASPECT_16_9 0x30000004
+#define NIN_ASPECT_4_3 0x30000002
+
+/* the value for the screens of Nintendont */
+static inline unsigned NinScreenAspect(int consoleWide, unsigned boot)
+{
+	return consoleWide ? boot : NIN_ASPECT_16_9;
+}
+
+/* the value for the game */
+static inline unsigned NinGameAspect(int wiiuWide, int consoleWide, unsigned boot)
+{
+	if(wiiuWide)
+		return consoleWide ? boot : NIN_ASPECT_16_9;
+	return consoleWide ? NIN_ASPECT_4_3 : boot;
+}
+
+#endif

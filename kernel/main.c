@@ -35,6 +35,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "GCNCard.h"
 #include "debug.h"
 #include "../common/include/BarScan.h"
+#include "../common/include/WiiUAspect.h"
 #include "GCAM.h"
 #include "TRI.h"
 #include "Patch.h"
@@ -72,6 +73,39 @@ u32 drcAddressAligned = 0;
 bool isWiiVC = false;
 bool wiiVCInternal = false;
 bool isWidescreen = false;
+
+/* Teconmoon: the aspect of the game waits until the game is loaded, so the Loading screen of the loader stays 16:9 (see WiiUAspect.h) */
+static u32 screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0;
+
+static void WriteAspect(u32 value)
+{
+	if(read32(0xd8006a0) == value)
+		return;
+	dbgprintf("WiiU aspect: writing 0xd8006a0=%08x\r\n", value);
+	write32(0xd8006a0, value), mask32(0xd8006a8, 0, 2);
+}
+
+/* Applies the aspect of the game half a second after it is loaded (the video is black then), or after a minute in any case. */
+static void ApplyGameAspect(u32 kernelStart)
+{
+	if(!aspectPending)
+		return;
+	if((aspectLoaded && TimerDiffTicks(aspectTimer) > 949219) || TimerDiffSeconds(kernelStart) > 60)
+	{
+		aspectPending = 0;
+		WriteAspect(gameAspect);
+	}
+}
+
+/* the game code is patched, the game starts now */
+static void GameLoaded(void)
+{
+	if(!aspectLoaded)
+	{
+		aspectLoaded = 1;
+		aspectTimer = read32(HW_TIMER);
+	}
+}
 /*
  * Experimental (Config > XFB Scan): logs the black bars of the picture. The PPC hook (PADReadGC.c) can read the
  * video registers, the ARM kernel cannot (it crashed the console), so the hook leaves the XFB address and the
@@ -466,23 +500,14 @@ int _main( int argc, char *argv[] )
 		//Teconmoon: log what is decided, the DMCU registers also matter to plugins that patch the GamePad display
 		dbgprintf("WiiU aspect: console 16:9=%d, Wii U Widescreen option=%d (Resident Evil 4 counts as on), DMCU register 0xd8006a0=%08x, config=%08x\r\n",
 			isWidescreen, ConfigGetWiiUWide(), ori_widesetting, ncfg->Config);
-		// Widescreen setting enabled and consoles aspect ratio set to 4:3
-		if (ConfigGetWiiUWide() && !isWidescreen)
-		{
-			dbgprintf("WiiU aspect: writing 0xd8006a0=30000004 (16:9)\r\n");
-			write32(0xd8006a0, 0x30000004), mask32(0xd8006a8, 0, 2);
-		}
-		// Widescreen setting disabled and consoles aspect ratio set to 16:9
-		else if (!ConfigGetWiiUWide() && isWidescreen)
-		{
-			dbgprintf("WiiU aspect: writing 0xd8006a0=30000002 (4:3)\r\n");
-			write32(0xd8006a0, 0x30000002), mask32(0xd8006a8, 0, 2);
-		}
-		else
-		{
-			dbgprintf("WiiU aspect: no DMCU write\r\n");
-		}
+		screenAspect = NinScreenAspect(isWidescreen, ori_widesetting);
+		gameAspect = NinGameAspect(ConfigGetWiiUWide(), isWidescreen, ori_widesetting);
+		//the Loading screen is up until the game is loaded: it is 16:9 whatever the game asks for
+		WriteAspect(screenAspect);
+		aspectPending = (gameAspect != screenAspect);
+		dbgprintf("WiiU aspect: screens=%08x game=%08x, the game value %s\r\n", screenAspect, gameAspect, aspectPending ? "waits for the game" : "is the same");
 	}
+	const u32 kernelStart = read32(HW_TIMER);
 
 	while (1)
 	{
@@ -652,12 +677,17 @@ int _main( int argc, char *argv[] )
 			}
 		}
 		if(reset_status == 0x4DEA)
+		{
 			PatchGame();
+			GameLoaded();
+		}
 		if(reset_status == 0x5DEA)
 		{
 			SetIPL();
 			PatchGame();
+			GameLoaded();
 		}
+		ApplyGameAspect(kernelStart);
 		if(reset_status == 0x6DEA)
 		{
 			SetIPL_TRI();

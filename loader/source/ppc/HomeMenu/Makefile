@@ -19,7 +19,7 @@ include $(DEVKITPPC)/wii_rules
 TARGET		:= $(notdir $(CURDIR))
 BUILD		:= build
 SOURCES		:= source
-INCLUDES	:= include
+INCLUDES	:= include ../../../../common/include
 
 #---------------------------------------------------------------------------------
 # options for code generation

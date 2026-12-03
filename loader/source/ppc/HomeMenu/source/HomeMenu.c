@@ -1,5 +1,6 @@
 #include "HomeMenu.h"
 #include "HomeMenuAssets.h"
+#include "WiiUAspect.h"
 
 typedef struct { int y, cb, cr; } Col;
 
@@ -288,22 +289,36 @@ int HomeMenuDraw(hm_addr base, unsigned pitch, int width, int height, int sel)
 	return 1;
 }
 
-#ifndef HOME_MENU_HOST_TEST
-/* ---- the part that only runs on the console, in the context of the game ---- */
+#if !defined(HOME_MENU_HOST_TEST) || defined(HOME_MENU_FAKE_CONSOLE)
+/* ---- the part that only runs on the console, in the context of the game (a host test fakes the console) ---- */
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
+#ifdef HOME_MENU_FAKE_CONSOLE
+extern u32 fake_padread(u32), fake_now(void);
+extern volatile u32 fake_status, fake_vi[];
+extern volatile u8 fake_pads[];
+#define PADREAD fake_padread
+#define PAD_BUFF fake_pads
+#define RESET_STATUS (&fake_status)
+#define VI fake_vi
+#else
 #define PADREAD ((u32 (*)(u32))0x93000000)
 #define PAD_BUFF ((volatile u8 *)0x93003100) /* 4 PADStatus of 12 bytes: u16 button, 4 sticks, 2 triggers, 2 analog, s8 err */
 #define RESET_STATUS ((volatile u32 *)0xD3003420)
 #define VI ((volatile u32 *)0xCC002000)
+#endif
 
 static u32 now(void)
 {
+#ifdef HOME_MENU_FAKE_CONSOLE
+	return fake_now();
+#else
 	u32 t;
 	asm volatile("mftb %0" : "=r"(t));
 	return t;
+#endif
 }
 
 /* the time base runs at 60750 ticks per millisecond */
@@ -312,6 +327,17 @@ static void wait_ms(u32 ms)
 	const u32 start = now();
 	while ((u32)(now() - start) < ms * 60750u)
 		;
+}
+
+/* Leaves a request in the status word and waits (up to 100 ms) for the kernel to take it. */
+static void ask_kernel(u32 status)
+{
+	u32 i;
+	*RESET_STATUS = status;
+	for (i = 0; i < 100 && *RESET_STATUS == status; i++)
+		wait_ms(1);
+	if (*RESET_STATUS == status)
+		*RESET_STATUS = 0;
 }
 
 static u32 buttons(void)
@@ -367,6 +393,7 @@ u32 HomeMenu(void)
 	int sel = HOME_ITEM_EXIT, choice = -1, shown_sel = -1;
 	u32 prev = 0, home_prev = 1; /* HOME is down: the press that opened the menu */
 	u32 shown_tfbl = 0, dimmed_tfbl = 0, frames = 0;
+	ask_kernel(NIN_STATUS_ASPECT_SCREEN); /* the menu is 16:9 whatever the game asks for */
 	{
 		const u32 r = PADREAD(1);
 		prev = buttons();
@@ -409,6 +436,9 @@ u32 HomeMenu(void)
 		if (choice < 0)
 			wait_ms(33);
 	}
+	/* on exit the kernel restores the value of the console by itself */
+	if (choice != HOME_ITEM_EXIT)
+		ask_kernel(NIN_STATUS_ASPECT_GAME);
 	if (choice == HOME_ITEM_RESET)
 	{
 		/* the same status as the reset combo: the kernel raises the reset interrupt and sends the button */

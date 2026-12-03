@@ -73,6 +73,8 @@ int main(void)
 	   it fits for 449 render lines and not for 480 (black screen) */
 	assert(NinKeepRenderHeight(0x474343));
 	assert(NinKeepRenderHeight(0x474842));	/* The Hobbit */
+	assert(NinKeepRenderHeight(0x474D38));	/* Metroid Prime */
+	assert(!NinKeepRenderHeight(0x47324D));	/* Metroid Prime 2 keeps ver 0 */
 	assert(640u * 449 * 2 + 0x46000 <= 0xD6000);
 	assert(640u * 480 * 2 + 0x46000 > 0xD6000);
 	assert(!NinKeepRenderHeight(0x475153));

@@ -62,7 +62,8 @@ static inline int NinKeepRenderHeight(unsigned titleId)
 	return titleId == 0x474B42	/* GKB Baten Kaitos: Eternal Wings and the Lost Ocean */
 		|| titleId == 0x474B34	/* GK4 Baten Kaitos Origins */
 		|| titleId == 0x474343	/* GCC Final Fantasy Crystal Chronicles: its heap has no room for 480 render lines */
-		|| titleId == 0x474842;	/* GHB The Hobbit: freezes on its first credits screen with 480 render lines */
+		|| titleId == 0x474842	/* GHB The Hobbit: freezes on its first credits screen with 480 render lines */
+		|| titleId == 0x474D38;	/* GM8 Metroid Prime: draws 448 lines */
 }
 
 #endif

@@ -220,9 +220,24 @@ static inline int NinWiiUWide(const NIN_CFG *cfg)
 	return (cfg->Config & NIN_CFG_WIIU_WIDE) != 0 || NinIsResidentEvil4(cfg) || NinIsBeyondGoodAndEvil(cfg);
 }
 
+/* Metal Gear Solid: The Twin Snakes (game ID GGS*, any region): 448 line mode tables with a 16 line letterbox. */
+static inline int NinIsMetalGearSolid(const NIN_CFG *cfg)
+{
+	return (cfg->GameID >> 8) == 0x474753;
+}
+
 static inline int NinWantsVerticalFill(const NIN_CFG *cfg)
 {
-	return (cfg->Config & NIN_CFG_FORCE_WIDE) != 0 || NinIsResidentEvil4(cfg);
+	return (cfg->Config & NIN_CFG_FORCE_WIDE) != 0 || NinIsResidentEvil4(cfg) || NinIsMetalGearSolid(cfg);
+}
+
+/*
+ * Render lines for a mode filled to 480 lines: a game that computes its copy scale as xfbHeight / efbHeight would copy
+ * 481 lines out of 448 render lines, one past the frame buffer; 449 copy exactly 480.
+ */
+static inline unsigned short NinRenderLines(unsigned short efbHeight, unsigned short xfbHeight)
+{
+	return (efbHeight == 448 && xfbHeight == 480) ? 449 : efbHeight;
 }
 
 static inline signed char NinEffectiveVideoScale(const NIN_CFG *cfg)

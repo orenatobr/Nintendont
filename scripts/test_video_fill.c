@@ -93,6 +93,14 @@ int main(void)
 		assert(NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
 		cfg.Config = NIN_CFG_FORCE_WIDE;
 		assert(!NinWiiUWide(&cfg) && NinWantsVerticalFill(&cfg));
+		/* Metal Gear Solid: The Twin Snakes (GGS) has a 448 line letterbox table and gets the vertical fill without Force Widescreen */
+		cfg.Config = 0;
+		cfg.GameID = 0x47475345; /* GGSE */
+		assert(NinWantsVerticalFill(&cfg) && !NinWiiUWide(&cfg));
+		/* 448 render lines on 480 would make a game copy 481 lines: 449 copy 480 */
+		assert(NinRenderLines(448, 480) == 449);
+		assert(NinRenderLines(448, 448) == 448);
+		assert(NinRenderLines(480, 480) == 480);
 	}
 	puts("test_video_fill: OK");
 	return 0;

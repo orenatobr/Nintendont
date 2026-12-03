@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.512] - 2026-12-03
+
+Game fixes found from the executables in the WUP packages and the console log; nothing in this version has run on a console yet.
+
 ### Fixed
 - The "Loading" screen is always 16:9, whatever the aspect of the game: the kernel used to write the 4:3 value of a game with the Wii U Widescreen option off at "Kernel Start", while the screen was still up. It now keeps the 16:9 value for the screens of Nintendont and writes the value of the game half a second after the game is loaded (or after a minute in any case). Host test: `scripts/test_wiiu_aspect.sh`. Not yet confirmed on a console.
 - The HOME menu is 16:9 whatever the aspect of the game: opening it asks the kernel for the 16:9 value of the screens of Nintendont, closing it (Close or Reset) gives the game its own value back; the Wii U Menu button leaves as before (the kernel restores the value of the console). Host test of the whole menu flow with a faked console: `scripts/test_home_flow.sh`. Not yet confirmed on a console.

@@ -185,6 +185,9 @@ _write816:
 _write32:
 	rlwinm	r12,r12,0,0,29		#32bits align adress
     stw	r4,0(r12)		#write word to address
+	dcbst	r0,r12		#Teconmoon: the word may be code: write it back
+	sync
+	icbi	r0,r12		#and drop the old copy in the instruction cache
     b	_readcodes
 
 _write_string:				#endianess ?
@@ -196,6 +199,9 @@ _write_string:				#endianess ?
 	blt-	_skip_and_align		#lf r9 < 0 then exit
 	lbzx	r5,r9,r15
 	stbx	r5,r9,r12		#loop until all the data has been written
+	dcbst	r9,r12		#Teconmoon: the word may be code: write it back
+	sync
+	icbi	r9,r12		#and drop the old copy in the instruction cache
 	b	_stb
 
 _write_serial:
@@ -777,6 +783,9 @@ _hook2:
 	rlwimi	r5,r4,0,6,29		#r5  = (r4 AND 0x03FFFFFC) OR 0x48000000
 	rlwimi	r5,r3,0,31,31		#restore lr bit
 	stw	r5,0(r12)		#store opcode
+	dcbst	r0,r12		#Teconmoon: the word may be code: write it back
+	sync
+	icbi	r0,r12		#and drop the old copy in the instruction cache
 	b	_readcodes
 
 _hook1:
@@ -785,12 +794,18 @@ _hook1:
 	sub	r9,r15,r12		#r9 = to-from
 	rlwimi	r5,r9,0,6,29		#r5  = (r9 AND 0x03FFFFFC) OR 0x48000000
 	stw	r5,0(r12)		#stores b at the hook place (over original instruction)
+	dcbst	r0,r12		#Teconmoon: the word may be code: write it back
+	sync
+	icbi	r0,r12		#and drop the old copy in the instruction cache
 	addi	r12,r12,4
 	add	r11,r15,r4
 	subi	r11,r11,4		#r11 = address of the last work of the hook1 code
 	sub	r9,r12,r11
 	rlwimi	r5,r9,0,6,29		#r5  = (r9 AND 0x03FFFFFC) OR 0x48000000
 	stw	r5,0(r11)		#stores b at the last word of the hook1 code
+	dcbst	r0,r11		#Teconmoon: the word may be code: write it back
+	sync
+	icbi	r0,r11		#and drop the old copy in the instruction cache
 	b	_skip_and_align
 
 _addresscheck1:

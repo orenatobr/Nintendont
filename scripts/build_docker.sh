@@ -6,7 +6,8 @@
 #
 # Needs Docker, git, curl and shasum. On Apple silicon the container runs under emulation, so expect 15 to 40
 # minutes. The old toolchain packages come from an unofficial mirror; every file is checked against the sha256
-# below before it is used. The working tree is copied first, so the build never touches your files.
+# below before it is used, and downloaded files are kept in ~/.cache/nintendont-toolchain. The working tree
+# is copied first, so the build never touches your files.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,13 +18,19 @@ MIRROR=https://wii.leseratte10.de/devkitPro
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-mkdir -p "$WORK/tc" "$WORK/src" "$WORK/tools"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/nintendont-toolchain"
+mkdir -p "$WORK/tc" "$WORK/src" "$WORK/tools" "$CACHE"
 
+verify() { echo "$2  $1" | shasum -a 256 -c - >/dev/null 2>&1; } # <file> <sha256>
 fetch() { # <url> <sha256>
-  local f="$WORK/tc/$(basename "$1")"
-  # the mirror went offline in December 2026: the Internet Archive holds the same files, and the sha256 below decides
-  curl -fsSL --retry 3 -o "$f" "$1" || curl -fsSL --retry 3 -o "$f" "https://web.archive.org/web/2024id_/$1"
-  echo "$2  $f" | shasum -a 256 -c - >/dev/null || { echo "sha256 mismatch for $1" >&2; exit 1; }
+  local f="$CACHE/$(basename "$1")"
+  if ! verify "$f" "$2"; then
+    # the mirror went offline in December 2026: the Internet Archive holds the same files, and the sha256 below decides.
+    # The archive often answers 503 for a while, hence the retries and the cache.
+    curl -fsSL --retry 3 -o "$f" "$1" || curl -fsSL --retry 8 -o "$f" "https://web.archive.org/web/2024id_/$1"
+    verify "$f" "$2" || { echo "sha256 mismatch for $1" >&2; exit 1; }
+  fi
+  cp "$f" "$WORK/tc/"
 }
 fetch "$MIRROR/devkitARM/r53%20%282019-06%29/devkitARM-r53-1-linux.pkg.tar.xz" 140d217a747c21a46236a6675b2592b54397e53c56dd8aa91aaf73bd19fa9599
 fetch "$MIRROR/devkitPPC/r35/devkitPPC-r35-1-linux.pkg.tar.xz" 2916d431913b00d93dd0570d2d650cb1ec13e75422933e0f5726528d6a181658

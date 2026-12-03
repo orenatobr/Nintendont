@@ -12,7 +12,7 @@
 volatile uint32_t fake_status, fake_vi[0x80];
 volatile uint16_t fake_dsp[0x40];
 volatile uint8_t fake_pads[48];
-static uint32_t ticks, calls, requests[16], nrequests, press, dsp_open[4], nopen;
+static uint32_t ticks, calls, requests[16], nrequests, press, dsp_open[8], nopen;
 
 /* the kernel: takes every request it knows from the status word */
 static void kernel(void)
@@ -38,8 +38,10 @@ uint32_t fake_padread(uint32_t calledByGame)
 {
 	(void)calledByGame;
 	calls++;
-	if (nopen < 4)
+	if (nopen < 8)
 		dsp_open[nopen++] = fake_dsp[27];
+	if (calls == 2)
+		fake_dsp[27] |= 0x8000; /* the audio interrupt of the game starts the next block again */
 	*(volatile uint16_t *)fake_pads = (calls == 4) ? press : 0;
 	return 0;
 }
@@ -59,8 +61,18 @@ int main(void)
 	assert(nrequests == 1 && requests[0] == NIN_STATUS_ASPECT_SCREEN);
 
 	/* B closes: the game gets its aspect back */
+	fake_dsp[27] = 0x8123;
 	assert(run(HOME_BTN_B) == HOME_CONTINUE);
 	assert(nrequests == 2 && requests[0] == NIN_STATUS_ASPECT_SCREEN && requests[1] == NIN_STATUS_ASPECT_GAME);
+
+	/* the audio of the game is silent while the menu is open, also after the game starts a block again, and plays after it */
+	assert(nopen >= 3 && !(dsp_open[0] & 0x8000) && !(dsp_open[2] & 0x8000));
+	assert(fake_dsp[27] == 0x8123);
+
+	/* audio that was off stays off */
+	fake_dsp[27] = 0x0123;
+	assert(run(HOME_BTN_B) == HOME_CONTINUE);
+	assert(!(fake_dsp[27] & 0x8000));
 
 	puts("home flow: ok");
 	return 0;

@@ -299,6 +299,8 @@ typedef unsigned int u32;
 extern u32 fake_padread(u32), fake_now(void);
 extern volatile u32 fake_status, fake_vi[];
 extern volatile u8 fake_pads[];
+extern volatile u16 fake_dsp[];
+#define DSP fake_dsp
 #define PADREAD fake_padread
 #define PAD_BUFF fake_pads
 #define RESET_STATUS (&fake_status)
@@ -308,7 +310,19 @@ extern volatile u8 fake_pads[];
 #define PAD_BUFF ((volatile u8 *)0x93003100) /* 4 PADStatus of 12 bytes: u16 button, 4 sticks, 2 triggers, 2 analog, s8 err */
 #define RESET_STATUS ((volatile u32 *)0xD3003420)
 #define VI ((volatile u32 *)0xCC002000)
+#define DSP ((volatile u16 *)0xCC005000)
 #endif
+
+/* the audio DMA of the game: DSP register 0xCC005036 (index 27), bit 15 plays */
+#define AUDIO_DMA 27
+#define AUDIO_PLAY 0x8000
+
+/* The game is stopped, so its audio DMA would play the last block over and over (the HOME noise of Killer7). */
+static void silence(void)
+{
+	if (DSP[AUDIO_DMA] & AUDIO_PLAY)
+		DSP[AUDIO_DMA] &= (u16)~AUDIO_PLAY;
+}
 
 static u32 now(void)
 {
@@ -381,7 +395,9 @@ static void wait_released(void)
 	u32 i;
 	for (i = 0; i < 120; i++)
 	{
-		const u32 r = PADREAD(1);
+		u32 r;
+		silence();
+		r = PADREAD(1);
 		if (!(r & 0x80000000) && !buttons())
 			return;
 		wait_ms(16);
@@ -393,6 +409,8 @@ u32 HomeMenu(void)
 	int sel = HOME_ITEM_EXIT, choice = -1, shown_sel = -1;
 	u32 prev = 0, home_prev = 1; /* HOME is down: the press that opened the menu */
 	u32 shown_tfbl = 0, dimmed_tfbl = 0, frames = 0;
+	const u32 playing = DSP[AUDIO_DMA] & AUDIO_PLAY;
+	silence();
 	ask_kernel(NIN_STATUS_ASPECT_SCREEN); /* the menu is 16:9 whatever the game asks for */
 	{
 		const u32 r = PADREAD(1);
@@ -401,6 +419,7 @@ u32 HomeMenu(void)
 	}
 	while (choice < 0)
 	{
+		silence(); /* the audio interrupt of the game may start a block again */
 		const u32 r = PADREAD(1);
 		const u32 b = buttons();
 		const u32 home = r >> 31;
@@ -448,6 +467,8 @@ u32 HomeMenu(void)
 	}
 	wait_released();
 	neutral_pads();
+	if (playing && choice != HOME_ITEM_EXIT)
+		DSP[AUDIO_DMA] |= AUDIO_PLAY;
 	return (choice == HOME_ITEM_EXIT) ? HOME_EXIT : HOME_CONTINUE;
 }
 #endif

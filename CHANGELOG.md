@@ -22,6 +22,9 @@ All notable changes of this fork are listed here. The fork follows
 - Evolution Worlds: cuts the vertical black bar on the right. The video interface now reads 624 of the 640 columns of its picture and stretches them over the 688 shown (the frame buffer stride is unchanged), which removes a bar of up to 16 columns left by the game. Verified by running the game's `VIConfigure` in a PPC emulator; how wide the bar is has not been measured, and nothing is confirmed on a console yet.
 - Resident Evil Code: Veronica X: cuts the light vertical bar on the right the same way as Evolution Worlds (624 columns read, both discs match). Not measured; not yet confirmed on a console.
 
+### Added
+- Settings of Geist for the card, `teconmoon/GITE.ini`: 16:9 with Force Widescreen (the game has the SDK function Nintendont widens, C_MTXPerspective, at 0x8030D114), progressive. Copy it to `/teconmoon/`. Host test: `scripts/test_geist_ini.sh`.
+
 ## [6.511] - 2026-12-01
 
 ### Changed

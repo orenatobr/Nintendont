@@ -226,6 +226,13 @@ static inline int NinIsMetalGearSolid(const NIN_CFG *cfg)
 	return (cfg->GameID >> 8) == 0x474753;
 }
 
+/* Games that build a 448 line mode with a letterbox at run time and size their frame buffer after VIConfigure: the hook
+ * at VIConfigure fills the height (kernel/asm/VIWidthHook.S). titleId is the game ID without its region letter. */
+static inline int NinRuntimeFill(unsigned int titleId)
+{
+	return titleId == 0x475757;	/* GWW Wario World */
+}
+
 static inline int NinWantsVerticalFill(const NIN_CFG *cfg)
 {
 	return (cfg->Config & NIN_CFG_FORCE_WIDE) != 0 || NinIsResidentEvil4(cfg) || NinIsMetalGearSolid(cfg);

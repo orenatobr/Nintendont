@@ -2278,7 +2278,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 				if( BufAt0 == 0x3C608000 && (BufAt4 & 0xFC1FFFFF) == 0x800300CC && (read32( (u32)Buffer + i + 8 ) >> 24) == 0x54 )
 				{
 					printpatchfound("VIConfigure", NULL, (u32)Buffer + GotoFuncStart(i, (u32)Buffer));
-					if(ConfigGetVideoScale() != 0 || ConfigGetConfig(NIN_CFG_XFB_SCAN))
+					if(ConfigGetVideoScale() != 0 || ConfigGetConfig(NIN_CFG_XFB_SCAN) || NinRuntimeFill(TITLE_ID))
 					{	//Teconmoon: at the start of VIConfigure, log the mode the game uses and set the width of a mode built at run time
 						u32 func = (u32)Buffer + GotoFuncStart(i, (u32)Buffer), first = read32(func);
 						if((first & 0xFFFF0000) == 0x94210000 || first == 0x7C0802A6)	//stwu r1,x(r1) or mflr r0
@@ -2291,14 +2291,16 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 							write32(hook, first);
 							if(ConfigGetVideoScale() != 0)
 							{
-								write32(hook + 13 * 4, 0x38800000 | width);	//li r4,width
-								write32(hook + 15 * 4, 0x38800000 | xorig);	//li r4,xorig
+								write32(hook + 16 * 4, 0x38800000 | width);	//li r4,width
+								write32(hook + 18 * 4, 0x38800000 | xorig);	//li r4,xorig
 							}
 							else
 							{	//no width wanted (only the log): the two stores become nops
-								write32(hook + 14 * 4, 0x60000000);
-								write32(hook + 16 * 4, 0x60000000);
+								write32(hook + 17 * 4, 0x60000000);
+								write32(hook + 19 * 4, 0x60000000);
 							}
+							if(!NinRuntimeFill(TITLE_ID))
+								PatchB(hook + 36 * 4, hook + 20 * 4);	//no vertical fill
 							PatchB(hook, func);
 							PatchB(func + 4, hook + VIWidthHook_size - 4);
 							dbgprintf("Patch:[VIConfigure hook] 0x%08X width %d origin %d\r\n", func, ConfigGetVideoScale() != 0 ? width : 0, ConfigGetVideoScale() != 0 ? xorig : 0);

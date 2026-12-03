@@ -39,6 +39,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "FPad.h"
 #include "menu.h"
 #include "MemCard.h"
+#include "../../common/include/MemCardChoice.h"
 #include "Patches.h"
 #include "kernel_zip.h"
 #include "kernelboot_bin.h"
@@ -561,6 +562,40 @@ extern vu32 FoundVersion;
 extern void _jmp813();
 /* Set when the game's own settings file asks for Force Progressive or Patch PAL50: the PAL guard then leaves that option alone. */
 static bool gsKeepProg = false, gsKeepPal50 = false, gsKeepVideo = false;
+
+/* Teconmoon: a card of its own for a game that cannot save on the shared one (see MemCardChoice.h), for this start only. */
+static void ChooseMemoryCard(u32 BI2region)
+{
+	const u32 shared = NIN_CFG_MEMCARDEMU | NIN_CFG_MC_MULTI;
+	static u8 sys[0x8000] ATTRIBUTE_ALIGN(32); //directory, its copy, block table, its copy
+	char id[5], path[40];
+	FIL f;
+	UINT read = 0;
+	if((ncfg->Config & shared) != shared || (BI2region != BI2_REGION_USA && BI2region != BI2_REGION_PAL))
+		return;
+	memcpy(id, &ncfg->GameID, 4);
+	id[4] = 0;
+	snprintf(path, sizeof(path), "%s:/saves/ninmem.raw", GetRootDevice());
+	if(f_open_char(&f, path, FA_READ|FA_OPEN_EXISTING) != FR_OK)
+		return;
+	FRESULT res = f_lseek(&f, 0x2000);
+	if(res == FR_OK)
+		res = f_read(&f, sys, sizeof(sys), &read);
+	f_close(&f);
+	if(res != FR_OK || read != sizeof(sys))
+		return;
+	const u8 *dir = NinNewerCopy(sys, sys + 0x2000, 0x1FFA);
+	const u8 *bat = NinNewerCopy(sys + 0x4000, sys + 0x6000, 4);
+	snprintf(path, sizeof(path), "%s:/saves/%s.raw", GetRootDevice(), id);
+	const int own = f_open_char(&f, path, FA_READ|FA_OPEN_EXISTING) == FR_OK;
+	if(own)
+		f_close(&f);
+	if(NinUseOwnCard(id, NinCardHasGame(dir, (const u8*)id), own, NinCardFreeBlocks(bat)))
+	{
+		ncfg->Config &= ~NIN_CFG_MC_MULTI;
+		gprintf("Memory card: %s gets its own card (shared card: %u blocks free)\r\n", id, NinCardFreeBlocks(bat));
+	}
+}
 
 /* Teconmoon: /teconmoon/<game id>.ini overrides a few options for this start only, nincfg.bin is not changed (see GameSettings.h). */
 static void ApplyGameSettings(void)
@@ -1172,6 +1207,7 @@ int main(int argc, char **argv)
 	//Teconmoon: per game settings. The game id is final, the card is still open and nincfg.bin is already
 	//written (so nothing here is saved), and everything that reads these options comes after this.
 	ApplyGameSettings();
+	ChooseMemoryCard(BI2region);
 	LoadingTick();
 
 	// Save the ISO shift value for multi-game discs.

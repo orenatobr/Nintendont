@@ -75,7 +75,7 @@ bool wiiVCInternal = false;
 bool isWidescreen = false;
 
 /* Teconmoon: the aspect of the game waits until the game is loaded, so the Loading screen of the loader stays 16:9 (see WiiUAspect.h) */
-static u32 screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0;
+static u32 screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0, menuOpen = 0;
 
 static void WriteAspect(u32 value)
 {
@@ -88,7 +88,7 @@ static void WriteAspect(u32 value)
 /* Applies the aspect of the game half a second after it is loaded (the video is black then), or after a minute in any case. */
 static void ApplyGameAspect(u32 kernelStart)
 {
-	if(!aspectPending)
+	if(!aspectPending || menuOpen)
 		return;
 	if((aspectLoaded && TimerDiffTicks(aspectTimer) > 949219) || TimerDiffSeconds(kernelStart) > 60)
 	{
@@ -686,6 +686,16 @@ int _main( int argc, char *argv[] )
 			SetIPL();
 			PatchGame();
 			GameLoaded();
+		}
+		if(reset_status == NIN_STATUS_ASPECT_SCREEN || reset_status == NIN_STATUS_ASPECT_GAME)
+		{	//Teconmoon: the HOME menu is 16:9 while it is open, the game gets its aspect back
+			menuOpen = (reset_status == NIN_STATUS_ASPECT_SCREEN);
+			if(IsWiiU())
+				WriteAspect(menuOpen ? screenAspect : gameAspect);
+			if(!menuOpen)
+				aspectPending = 0;
+			write32(RESET_STATUS, 0);
+			sync_after_write((void*)RESET_STATUS, 0x20);
 		}
 		ApplyGameAspect(kernelStart);
 		if(reset_status == 0x6DEA)

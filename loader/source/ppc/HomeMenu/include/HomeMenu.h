@@ -43,6 +43,9 @@ typedef unsigned long hm_addr;
 #define HOME_CLOSE_W 158
 #define HOME_CLOSE_H 48
 
+/* The menu itself, run in the context of the game: returns HOME_CONTINUE or HOME_EXIT. */
+unsigned HomeMenu(void);
+
 /* Scale of the layout for a `width` x `height` picture, in 8.8 fixed point (256 is 640 pixels wide). 0 when it does not fit. */
 int HomeMenuScale(int width, int height);
 

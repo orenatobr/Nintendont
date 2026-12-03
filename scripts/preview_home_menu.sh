@@ -4,5 +4,5 @@ set -e
 cd "$(dirname "$0")/.."
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-cc -Wall -Wextra -DHOME_MENU_HOST_TEST -Iloader/source/ppc/HomeMenu/include -o "$OUT/preview" scripts/preview_home_menu.c loader/source/ppc/HomeMenu/source/HomeMenu.c
+cc -Wall -Wextra -DHOME_MENU_HOST_TEST -Iloader/source/ppc/HomeMenu/include -Icommon/include -o "$OUT/preview" scripts/preview_home_menu.c loader/source/ppc/HomeMenu/source/HomeMenu.c
 "$OUT/preview" "$@"

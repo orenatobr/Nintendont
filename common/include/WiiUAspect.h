@@ -9,6 +9,10 @@
 #define NIN_ASPECT_16_9 0x30000004
 #define NIN_ASPECT_4_3 0x30000002
 
+/* words the HOME menu leaves in the status word the kernel polls (0xD3003420); the kernel writes the aspect and clears it */
+#define NIN_STATUS_ASPECT_SCREEN 0x8DEA	/* a screen of Nintendont is on */
+#define NIN_STATUS_ASPECT_GAME 0x9DEA	/* back to the game */
+
 /* the value for the screens of Nintendont */
 static inline unsigned NinScreenAspect(int consoleWide, unsigned boot)
 {

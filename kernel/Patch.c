@@ -30,6 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "asm/VIOverscanKeepHook.h"
 #include "../common/include/AdjustOverscan.h"
 #include "../common/include/CheatRevision.h"
+#include "../common/include/CropRight.h"
 #include "../common/include/Sunshine480.h"
 #include "../common/include/LetterboxTables.h"
 #include "../common/include/Re4Mode.h"
@@ -1949,6 +1950,11 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 	{	//Teconmoon: Resident Evil 4 USA gets a whole 640 by 480 mode (see Re4Mode.h); the table fill below only runs with it
 		Re4ModePatched = NinPatchRe4Mode((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[RE4 640x480 mode] %d place(s) changed in 0x%08X\r\n", Re4ModePatched, (u32)Buffer);
+	}
+	if(NinPanWidth(TITLE_ID))
+	{	//Teconmoon: cut the bar in the last columns of the picture (see CropRight.h)
+		u32 cut = NinCropRight((volatile unsigned*)Buffer, Length / 4, NinPanWidth(TITLE_ID));
+		dbgprintf("Patch:[right edge] %d place(s), %d columns read, in 0x%08X\r\n", cut, NinPanWidth(TITLE_ID), (u32)Buffer);
 	}
 	if(TITLE_ID == 0x474745)
 	{	//Teconmoon: Beyond Good & Evil USA draws its 16:9 picture inside the 4:3 frame; the GX copy takes the picture only (see BgeMode.h)

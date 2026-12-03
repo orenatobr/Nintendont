@@ -69,6 +69,11 @@ int main(void)
 	/* Baten Kaitos (GKB) draws a fixed 448 lines: it keeps its render height, Tales of Symphonia does not */
 	assert(NinKeepRenderHeight(0x474B42));
 	assert(NinKeepRenderHeight(0x474B34));
+	/* Final Fantasy Crystal Chronicles allocates from a heap of 0xD6000 bytes ((fb width) x render height x 2 + 0x46000):
+	   it fits for 449 render lines and not for 480 (black screen) */
+	assert(NinKeepRenderHeight(0x474343));
+	assert(640u * 449 * 2 + 0x46000 <= 0xD6000);
+	assert(640u * 480 * 2 + 0x46000 > 0xD6000);
 	assert(!NinKeepRenderHeight(0x475153));
 
 	return 0;

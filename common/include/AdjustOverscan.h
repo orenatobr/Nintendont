@@ -50,4 +50,16 @@ static inline unsigned NinFindOverscanFuncs(const volatile unsigned *w, unsigned
 	return found;
 }
 
+/*
+ * Setting ver to 0 also grows the render height (efbHeight) of the mode from 448 to 480 lines. Games that draw a
+ * fixed 448 lines then leave a black line at the bottom (Baten Kaitos), and games that size a heap for 448 lines run
+ * out of memory. For these the render height stays as the game asks and only the video output gets its lines back
+ * (kernel/asm/VIOverscanKeepHook.S): the game copies its 448 lines to a 480 line frame buffer with the copy scale
+ * it computes from xfbHeight / efbHeight. titleId is the game ID without its region letter.
+ */
+static inline int NinKeepRenderHeight(unsigned titleId)
+{
+	return titleId == 0x474B42;	/* GKB Baten Kaitos */
+}
+
 #endif

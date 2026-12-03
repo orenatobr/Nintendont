@@ -66,5 +66,9 @@ int main(void)
 		assert(NinFindOverscanFuncs(two, a + b - 1, starts, 4, 7) == 2);
 	}
 	puts("test_adjust_overscan: OK");
+	/* Baten Kaitos (GKB) draws a fixed 448 lines: it keeps its render height, Tales of Symphonia does not */
+	assert(NinKeepRenderHeight(0x474B42));
+	assert(!NinKeepRenderHeight(0x475153));
+
 	return 0;
 }

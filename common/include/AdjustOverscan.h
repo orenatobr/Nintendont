@@ -60,7 +60,8 @@ static inline unsigned NinFindOverscanFuncs(const volatile unsigned *w, unsigned
 static inline int NinKeepRenderHeight(unsigned titleId)
 {
 	return titleId == 0x474B42	/* GKB Baten Kaitos: Eternal Wings and the Lost Ocean */
-		|| titleId == 0x474B34;	/* GK4 Baten Kaitos Origins */
+		|| titleId == 0x474B34	/* GK4 Baten Kaitos Origins */
+		|| titleId == 0x474343;	/* GCC Final Fantasy Crystal Chronicles: its heap has no room for 480 render lines */
 }
 
 #endif

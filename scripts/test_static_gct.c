@@ -1,6 +1,6 @@
 /*
  * Host test of common/include/StaticGct.h with the widescreen file of Phantasy Star Online Episode I & II on the card
- * (GPOE8P.gct): applied at load time, without the code handler, whose memory the game uses.
+ * (GPOE8P.gct): applied at load time, without the code handler.
  */
 #include <assert.h>
 #include <stdio.h>

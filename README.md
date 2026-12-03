@@ -30,7 +30,7 @@ and on the [Releases](../../releases) page.
   leaving for the Wii U at once; it is drawn by Nintendont, because a GameCube game has no HOME menu of the vWii to
   call. A `/codes/<game id>.gct` file on the card is loaded without ticking Cheats; for Metroid Prime on a disc of a
   revision above 0 it must be named `/codes/<game id>r<revision>.gct` or start with a Gecko conditional. Phantasy Star
-  Online I & II gets the constant writes of its file when it is loaded, without the code handler, whose memory it uses.
+  Online I & II gets the constant writes of its file when it is loaded, without the code handler.
 * **PAL discs stay at 50 Hz** unless the game's own settings say otherwise, because 60 Hz delays the audio.
 * **Diagnostics.** The settings menu has XFB Scan (off by default): it logs the black bars of the picture to
   `ndebug.log`, and the log lists each video mode table of the game, before and after patching.

@@ -2,10 +2,10 @@
 #define __STATIC_GCT_H__
 
 /*
- * Phantasy Star Online Episode I & II uses the low memory where the Gecko code handler and its codes live
- * (0x80001600, 0x80001800 and 0x80002000 in PsoV3.dol): with a cheat file loaded the handler is overwritten. Its cheat
- * file holds only constant writes behind one condition, so on an automatic load they are written into the game when it
- * is loaded, and the handler is not installed. titleId is the game ID without its region letter.
+ * Phantasy Star Online Episode I & II shows a black screen on a Virtual Console launch with its widescreen cheat file on
+ * the card. Whether the Gecko code handler causes it is not established. The file holds only constant writes behind one
+ * condition, so on an automatic load they are written into the game when it is loaded and the handler is left out of
+ * the picture. titleId is the game ID without its region letter.
  */
 static inline int NinGctWithoutHandler(unsigned titleId)
 {

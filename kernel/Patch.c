@@ -31,6 +31,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../common/include/AdjustOverscan.h"
 #include "../common/include/CheatRevision.h"
 #include "../common/include/CropRight.h"
+#include "../common/include/StaticGct.h"
+static void ApplyCheatsWithoutHandler();
 #include "../common/include/Sunshine480.h"
 #include "../common/include/LetterboxTables.h"
 #include "../common/include/Re4Mode.h"
@@ -1849,7 +1851,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 	u32 cheatsWanted = 0, debuggerWanted = 0;
 	if(ConfigGetConfig(NIN_CFG_CHEATS))
 		cheatsWanted = 1;
-	else if(strcmp(ConfigGetGamePath(), "di") == 0 && Check_Cheats() == 0)
+	else if(strcmp(ConfigGetGamePath(), "di") == 0 && !NinGctWithoutHandler(TITLE_ID) && Check_Cheats() == 0)
 	{	//Teconmoon: a Wii U (WUP) game cannot tick Cheats, so a /codes/<game id>.gct on the card is enough
 		dbgprintf("Patch:Cheats on for a Wii U disc game, found %s\r\n", cheatPath);
 		cheatsWanted = 1;
@@ -4150,6 +4152,8 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 			PatchWideMulti(MTXLightPerspectiveOffset + 0x24, 27);
 		}
 	}
+	if(strcmp(ConfigGetGamePath(), "di") == 0 && !ConfigGetConfig(NIN_CFG_CHEATS) && NinGctWithoutHandler(TITLE_ID))
+		ApplyCheatsWithoutHandler();
 	if(cheatsWanted || debuggerWanted)
 	{
 		//setup jump to codehandler stub
@@ -5009,6 +5013,37 @@ void PatchGame()
 
 static s32 FindCheats();
 
+static unsigned CheatRead(unsigned phys)
+{
+	sync_before_read((void*)phys, 4);
+	return read32(phys);
+}
+
+static void CheatWrite(unsigned phys, unsigned value)
+{
+	write32(phys, value);
+	sync_after_write((void*)phys, 4);
+}
+
+/* Teconmoon: writes the cheat file of the card into the game without the code handler (see StaticGct.h) */
+static void ApplyCheatsWithoutHandler()
+{
+	FIL f;
+	UINT got = 0;
+	if(Check_Cheats() != 0 || f_open_char(&f, cheatPath, FA_OPEN_EXISTING|FA_READ) != FR_OK)
+		return;
+	u32 size = f.obj.objsize;
+	if(size >= 16 && size <= 0x1000 && (size & 7) == 0)
+	{
+		u32 *words = (u32*)malloca(size, 0x20);
+		if(f_read(&f, words, size, &got) == FR_OK && got == size)
+			dbgprintf("Patch:Cheats of %s written without the code handler: %d word(s)\r\n", cheatPath,
+				NinApplyStaticGct((const unsigned*)words, size / 4, CheatRead, CheatWrite));
+		free(words);
+	}
+	f_close(&f);
+}
+
 /* Teconmoon: Cheats not ticked (a WUP) and a disc of a revision above 0: use /codes/<id6>r<revision>.gct, or a file that
    guards itself (see CheatRevision.h). Returns 0 when cheatPath may be used. */
 static s32 CheckCheatRevision()
@@ -5026,6 +5061,8 @@ static s32 CheckCheatRevision()
 	if(fileExist(cheatPath))
 		return 0;
 	memcpy(cheatPath, found, 255);
+	if(!NinGuardsRevision(TITLE_ID))
+		return 0;
 	FIL f;
 	if(f_open_char(&f, cheatPath, FA_OPEN_EXISTING|FA_READ) != FR_OK)
 		return -1;

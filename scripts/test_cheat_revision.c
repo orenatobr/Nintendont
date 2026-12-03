@@ -16,6 +16,10 @@ int main(void)
 	assert(!NinGctGuarded(pso, 2));
 	assert(!NinGctGuarded(notGct, 4));
 
+	/* only the games whose card file is known to be of another revision are guarded: Metroid Prime */
+	assert(NinGuardsRevision(0x474D38));
+	assert(!NinGuardsRevision(0x474541));
+
 	puts("cheat revision: ok");
 	return 0;
 }

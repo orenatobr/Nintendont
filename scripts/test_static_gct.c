@@ -1,0 +1,39 @@
+/*
+ * Host test of common/include/StaticGct.h with the widescreen file of Phantasy Star Online Episode I & II on the card
+ * (GPOE8P.gct): applied at load time, without the code handler, whose memory the game uses.
+ */
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "StaticGct.h"
+
+static const unsigned pso[] = {
+	0x00D0C0DE, 0x00D0C0DE, 0x203D684C, 0xFC200818, 0x06000088, 0x00000010, 0xC0421138, 0xEFBD00B2,
+	0xFC40E890, 0x483D67C0, 0x043D6850, 0x4BC29838, 0xE2000001, 0x80008000, 0xF0000000, 0x00000000 };
+
+static unsigned mem[0x400000 / 4], writes;
+
+static unsigned rd(unsigned phys) { return mem[phys / 4]; }
+static void wr(unsigned phys, unsigned value) { mem[phys / 4] = value; writes++; }
+
+int main(void)
+{
+	/* the main executable of the game is loaded: its word at 0x803D684C matches, the codes are applied */
+	mem[0x3D684C / 4] = 0xFC200818;
+	assert(NinApplyStaticGct(pso, sizeof(pso) / 4, rd, wr) == 5);
+	assert(mem[0x88 / 4] == 0xC0421138 && mem[0x94 / 4] == 0x483D67C0 && mem[0x3D6850 / 4] == 0x4BC29838);
+	/* another executable (the switcher): nothing is written */
+	memset(mem, 0, sizeof(mem));
+	writes = 0;
+	assert(NinApplyStaticGct(pso, sizeof(pso) / 4, rd, wr) == 0 && writes == 0);
+	/* a file with a hook (C2) needs the code handler: refused, nothing written */
+	const unsigned hook[] = { 0x00D0C0DE, 0x00D0C0DE, 0x04000100, 0x1, 0xC2000200, 0x1, 0x60000000, 0, 0xF0000000, 0 };
+	assert(NinApplyStaticGct(hook, sizeof(hook) / 4, rd, wr) == -1 && writes == 0);
+	/* writes after an else are refused too */
+	const unsigned other[] = { 0x00D0C0DE, 0x00D0C0DE, 0x20000100, 0x0, 0xE2000001, 0, 0x04000100, 0x2, 0xF0000000, 0 };
+	assert(NinApplyStaticGct(other, sizeof(other) / 4, rd, wr) == -1 && writes == 0);
+
+	assert(NinGctWithoutHandler(0x47504F) && !NinGctWithoutHandler(0x474643));
+	puts("static gct: ok");
+	return 0;
+}

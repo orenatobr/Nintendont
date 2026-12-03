@@ -27,6 +27,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "PatchWidescreen.h"
 #include "asm/VIWidthHook.h"
 #include "asm/VIAdjustHook.h"
+#include "asm/VIOverscanKeepHook.h"
 #include "../common/include/AdjustOverscan.h"
 #include "../common/include/Sunshine480.h"
 #include "../common/include/LetterboxTables.h"
@@ -1964,7 +1965,17 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 		if(n == 1)
 		{
 			u32 func = (u32)Buffer + starts[0] * 4, first = read32(func), op = first >> 26;
-			if(op != 18 && op != 16 && op != 19)	//not a branch: it can be copied into the hook
+			if(op == 18 || op == 16 || op == 19)	//a branch cannot be copied into the hook
+				dbgprintf("Patch:[GXAdjustForOverscan] 0x%08X starts with a branch, skipped\r\n", func);
+			else if(NinKeepRenderHeight(TITLE_ID))
+			{
+				u32 hook = PatchCopy(VIOverscanKeepHook, VIOverscanKeepHook_size);
+				write32(hook + VIOverscanKeepHook_size - 8, first);
+				PatchB(hook, func);
+				PatchB(func + 4, hook + VIOverscanKeepHook_size - 4);
+				dbgprintf("Patch:[GXAdjustForOverscan] 0x%08X video output only, render height kept\r\n", func);
+			}
+			else
 			{
 				u32 hook = PatchCopy(VIAdjustHook, VIAdjustHook_size);
 				write32(hook, first);
@@ -1972,8 +1983,6 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 				PatchB(func + 4, hook + VIAdjustHook_size - 4);
 				dbgprintf("Patch:[GXAdjustForOverscan] 0x%08X ver is 0 now\r\n", func);
 			}
-			else
-				dbgprintf("Patch:[GXAdjustForOverscan] 0x%08X starts with a branch, skipped\r\n", func);
 		}
 		else
 		{	//no single match: list the near misses (5 of the 7 fields) so the shape can be corrected from the log

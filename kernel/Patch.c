@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "asm/VIAdjustHook.h"
 #include "asm/VIOverscanKeepHook.h"
 #include "../common/include/AdjustOverscan.h"
+#include "../common/include/CheatRevision.h"
 #include "../common/include/Sunshine480.h"
 #include "../common/include/LetterboxTables.h"
 #include "../common/include/Re4Mode.h"
@@ -4996,7 +4997,49 @@ void PatchGame()
 	useipl = 0;
 }
 
+static s32 FindCheats();
+
+/* Teconmoon: Cheats not ticked (a WUP) and a disc of a revision above 0: use /codes/<id6>r<revision>.gct, or a file that
+   guards itself (see CheatRevision.h). Returns 0 when cheatPath may be used. */
+static s32 CheckCheatRevision()
+{
+	u32 revision;
+	if(ConfigGetConfig(NIN_CFG_CHEATS))
+		return 0;
+	sync_before_read((void*)0x0, 0x20);
+	revision = read32(0x4) & 0xFF;	//disc version, header byte 7
+	if(revision == 0 || revision > 9)
+		return 0;
+	char found[255];
+	memcpy(found, cheatPath, 255);
+	_sprintf(cheatPath, "/codes/%.6sr%d.gct", (char*)0x0, revision);
+	if(fileExist(cheatPath))
+		return 0;
+	memcpy(cheatPath, found, 255);
+	FIL f;
+	if(f_open_char(&f, cheatPath, FA_OPEN_EXISTING|FA_READ) != FR_OK)
+		return -1;
+	u32 *words = (u32*)malloca(0x20, 0x20);
+	UINT got = 0;
+	FRESULT res = f_read(&f, words, 16, &got);
+	f_close(&f);
+	s32 ret = (res == FR_OK && NinGctGuarded(words, got / 4)) ? 0 : -1;
+	free(words);
+	if(ret != 0)
+		dbgprintf("Patch:Cheats of %s skipped: disc revision %d, name them /codes/<id6>r%d.gct\r\n", cheatPath, revision, revision);
+	return ret;
+}
+
 s32 Check_Cheats()
+{
+#ifdef CHEATS
+	if(FindCheats() == 0)
+		return CheckCheatRevision();
+#endif
+	return -1;
+}
+
+static s32 FindCheats()
 {
 #ifdef CHEATS
 	if( ConfigGetConfig(NIN_CFG_CHEAT_PATH) )

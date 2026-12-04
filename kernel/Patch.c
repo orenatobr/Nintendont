@@ -28,11 +28,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "asm/VIWidthHook.h"
 #include "asm/VIAdjustHook.h"
 #include "asm/VIOverscanKeepHook.h"
+#include "asm/PsoEntryFlush.h"
 #include "../common/include/AdjustOverscan.h"
 #include "../common/include/CheatRevision.h"
 #include "../common/include/CropRight.h"
 #include "../common/include/StaticGct.h"
 static void ApplyCheatsWithoutHandler();
+static u32 StaticGctWanted();
 #include "../common/include/Sunshine480.h"
 #include "../common/include/LetterboxTables.h"
 #include "../common/include/Re4Mode.h"
@@ -3552,7 +3554,13 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 							if ((read32(OrigAddr - 8) == 0x4C00012C) && (read32(OrigAddr) == 0x4E800021))  // isync and blrl
 							{
 								printpatchfound(CurPatterns[j].Name, CurPatterns[j].Type, OrigAddr);
-								PatchBL(PATCH_OFFSET_ENTRY, OrigAddr);
+								u32 Entry = PATCH_OFFSET_ENTRY;
+								if(StaticGctWanted())
+								{	//Teconmoon: the low memory the switcher just cleared must not hide the cheat code (PsoEntryFlush.S)
+									Entry = PatchCopy(PsoEntryFlush, PsoEntryFlush_size);
+									PatchB(PATCH_OFFSET_ENTRY, Entry + PsoEntryFlush_size - 4);
+								}
+								PatchBL(Entry, OrigAddr);
 							}
 							else
 								CurPatterns[j].Found = 0;
@@ -4152,7 +4160,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 			PatchWideMulti(MTXLightPerspectiveOffset + 0x24, 27);
 		}
 	}
-	if(strcmp(ConfigGetGamePath(), "di") == 0 && !ConfigGetConfig(NIN_CFG_CHEATS) && NinGctWithoutHandler(TITLE_ID))
+	if(StaticGctWanted())
 		ApplyCheatsWithoutHandler();
 	if(cheatsWanted || debuggerWanted)
 	{
@@ -5023,6 +5031,12 @@ static void CheatWrite(unsigned phys, unsigned value)
 {
 	write32(phys, value);
 	sync_after_write((void*)phys, 4);
+}
+
+/* Teconmoon: a Wii U disc game whose cheat file is written into the game at load, without Cheats ticked */
+static u32 StaticGctWanted()
+{
+	return strcmp(ConfigGetGamePath(), "di") == 0 && !ConfigGetConfig(NIN_CFG_CHEATS) && NinGctWithoutHandler(TITLE_ID);
 }
 
 /* Teconmoon: writes the cheat file of the card into the game without the code handler (see StaticGct.h) */

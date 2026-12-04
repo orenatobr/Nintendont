@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Fixed
+- Phantasy Star Online Episode I & II, black screen of 6.513: the widescreen routine of `/codes/GPOE8P.gct` lives at `0x80000088`. The switcher clears `0x80000040`-`0xCB` through the data cache right before it jumps to the main executable, and the entry stub does not flush low memory, so the routine the kernel wrote there stayed hidden and was then overwritten by zeros, while the branch to it was in place. A flush of `0x80000000`-`0xFF` now runs before the kernel patches (this launch only). Reproduced and fixed in an emulation of the real executables with a model of the data cache; not yet confirmed on a console. The black screen after confirming the date and time reported before 6.513 still has no established cause.
+
 ## [6.513] - 2026-12-03
 
 Follow-up of 6.512 for Phantasy Star Online and the cheat files of other discs; nothing in this version has run on a console yet.

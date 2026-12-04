@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../common/include/AdjustOverscan.h"
 #include "../common/include/CheatRevision.h"
 #include "../common/include/CropRight.h"
+#include "../common/include/PsoCalendar.h"
 #include "../common/include/StaticGct.h"
 static void ApplyCheatsWithoutHandler();
 static u32 StaticGctWanted();
@@ -1954,6 +1955,12 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 	{	//Teconmoon: Resident Evil 4 USA gets a whole 640 by 480 mode (see Re4Mode.h); the table fill below only runs with it
 		Re4ModePatched = NinPatchRe4Mode((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[RE4 640x480 mode] %d place(s) changed in 0x%08X\r\n", Re4ModePatched, (u32)Buffer);
+	}
+	if(TITLE_ID == 0x47504F)
+	{	//Teconmoon: Phantasy Star Online, there is no GameCube calendar screen to leave for (see PsoCalendar.h)
+		u32 calendar = NinPsoCalendar((volatile unsigned*)Buffer, Length / 4);
+		if(calendar)
+			dbgprintf("Patch:[PSO calendar] %d prompt(s), YES goes on with the game, in 0x%08X\r\n", calendar, (u32)Buffer);
 	}
 	if(NinPanWidth(TITLE_ID))
 	{	//Teconmoon: cut the bar in the last columns of the picture (see CropRight.h)

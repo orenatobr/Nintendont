@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.517] - 2026-12-07
+
+After the console runs of 6.515, where Phantasy Star Online (without its cheat file), Metroid Prime, Baten Kaitos 1 and The Hobbit worked and Code Veronica still showed its bar and a broken HOME menu. Not tried on a console when this entry was written.
+
 ### Fixed
 - HOME menu broken (every line shifted) in Code Veronica and Evolution Worlds: since 6.512 these two read 624 of their 640 columns, and the menu took the pixels read per line as the length of a line. It now uses the stride, and only treats a picture as two fields when the output is interlaced and the stride says so (a single field picture of 240 lines is no longer drawn as 480). Register values taken from running the VIConfigure of Code Veronica; host test: `scripts/test_home_menu.sh`. Not yet confirmed on a console.
 

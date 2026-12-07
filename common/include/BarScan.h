@@ -46,6 +46,19 @@ static inline int NinColIsBlack(const unsigned char *xfb, unsigned height, unsig
 	return count * 100 >= height * NIN_BAR_PERCENT;
 }
 
+/* Mean Y of each of the count columns from first on: a light bar is not "black", this shows it. */
+static inline void NinColumnLuma(const unsigned char *xfb, unsigned height, unsigned stride, unsigned first,
+	unsigned count, unsigned char *mean)
+{
+	unsigned x, y, sum;
+	for(x = 0; x < count; x++)
+	{
+		for(sum = 0, y = 0; y < height; y++)
+			sum += xfb[y * stride + 2 * (first + x)];
+		mean[x] = (unsigned char)(height ? sum / height : 0);
+	}
+}
+
 static inline NinBars NinScanBars(const unsigned char *xfb, unsigned width, unsigned height, unsigned stride)
 {
 	NinBars bars = {0, 0, 0, 0, 0};

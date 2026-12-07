@@ -69,6 +69,18 @@ int main(void)
 		b = NinScanBars(padded, W, H, (W + 16) * 2);
 		assert(b.left == 50 && b.right == 0);
 	}
+	/* a light bar is not black: the mean Y of each column of the right edge shows it, with the stride honored */
+	{
+		static unsigned char padded[(W + 16) * 2 * H];
+		unsigned char mean[48];
+		unsigned x, y;
+		memset(padded, 0x40, sizeof(padded));
+		for(y = 0; y < H; y++)
+			for(x = W - 12; x < W; x++)
+				padded[y * (W + 16) * 2 + 2 * x] = (y & 1) ? 0xE0 : 0xC0;
+		NinColumnLuma(padded, H, (W + 16) * 2, W - 48, 48, mean);
+		assert(mean[0] == 0x40 && mean[35] == 0x40 && mean[36] == 0xD0 && mean[47] == 0xD0);
+	}
 	puts("test_bar_scan: OK");
 	return 0;
 }

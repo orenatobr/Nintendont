@@ -55,6 +55,11 @@ int HomeMenuMove(int sel, unsigned edges);
 /* What the edges decide: -1 nothing yet, A takes the selected button, B closes the menu (HOME_ITEM_CLOSE). */
 int HomeMenuChoice(int sel, unsigned edges);
 
+/* The picture in the frame buffer, from the horizontal step register of the video interface (HSW, offset 0x48: pixels read
+ * per line / 16 in the high byte, stride in 32 byte units in the low one), whether the output is interlaced, and the lines
+ * the interface shows per field. */
+void HomeMenuPicture(unsigned hsw, int interlaced, int field_lines, int *width, int *height, unsigned *pitch);
+
 /* Dims the game between the two bars, with a scan line look (once: it darkens what it finds). Returns 0 when it does not fit. */
 int HomeMenuDim(hm_addr base, unsigned pitch, int width, int height);
 

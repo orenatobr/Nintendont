@@ -183,6 +183,25 @@ int main(void)
 			assert(fb[i] == 0xC880C880u);
 		free(mem);
 	}
+	{ /* The line length comes from the stride of the video interface, not from the pixels it reads (Code Veronica and
+	     Evolution Worlds read 624 of 640). HSW values from their VIConfigure, then two shapes that are not double field. */
+		static const struct { unsigned hsw; int interlaced, width, field_lines; unsigned pitch; int height; } c[] = {
+			{ 0x2828, 0, 640, 480, 1280, 480 },	/* progressive */
+			{ 0x2728, 0, 624, 480, 1280, 480 },	/* progressive, right edge cut */
+			{ 0x2850, 1, 640, 240, 1280, 480 },	/* interlaced, double field frame buffer */
+			{ 0x2750, 1, 624, 240, 1280, 480 },	/* the same, right edge cut */
+			{ 0x2828, 1, 640, 240, 1280, 240 },	/* interlaced, single field: the buffer has 240 lines only */
+			{ 0x1428, 0, 320, 480, 1280, 480 },	/* progressive, half the line shown: not double field */
+		};
+		unsigned k;
+		for (k = 0; k < sizeof(c) / sizeof(c[0]); k++)
+		{
+			unsigned pitch = 0;
+			int width = 0, height = 0;
+			HomeMenuPicture(c[k].hsw, c[k].interlaced, c[k].field_lines, &width, &height, &pitch);
+			assert(width == c[k].width && height == c[k].height && pitch == c[k].pitch);
+		}
+	}
 	puts("test_home_menu: OK");
 	return 0;
 }

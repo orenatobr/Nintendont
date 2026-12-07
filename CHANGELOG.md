@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Fixed
+- Sphinx and the Cursed Mummy, green screen at "Manage Memory Card": the button asks for the memory card screen of the GameCube menu (`OPSTATE_GOTO_IPL_START`, then `OSResetSystem` with the menu flag), which Nintendont does not have. It now does what Retry does. Found in the executable and reproduced by running its button dispatch in an emulator; not confirmed on a console. Host test: `scripts/test_sphinx_card.sh`.
+
 ## [6.515] - 2026-12-07
 
 Second Phantasy Star Online fix after the console run of 6.514, which got past the loading screen and into the game; not tried on a console when this entry was written. Still open from that run: white glitches on screen, not seen before. The widescreen cheat file matches the executable (it widens the aspect, the saved aspect and what is derived from it together), so nothing found offline explains them.

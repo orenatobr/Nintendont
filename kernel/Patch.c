@@ -33,6 +33,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../common/include/CheatRevision.h"
 #include "../common/include/CropRight.h"
 #include "../common/include/PsoCalendar.h"
+#include "../common/include/SphinxCard.h"
 #include "../common/include/StaticGct.h"
 static void ApplyCheatsWithoutHandler();
 static u32 StaticGctWanted();
@@ -1961,6 +1962,12 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 		u32 calendar = NinPsoCalendar((volatile unsigned*)Buffer, Length / 4);
 		if(calendar)
 			dbgprintf("Patch:[PSO calendar] %d prompt(s), YES goes on with the game, in 0x%08X\r\n", calendar, (u32)Buffer);
+	}
+	if(TITLE_ID == 0x475850)
+	{	//Teconmoon: Sphinx, there is no GameCube memory card screen to leave for (see SphinxCard.h)
+		u32 manage = NinSphinxCard((volatile unsigned*)Buffer, Length / 4);
+		if(manage)
+			dbgprintf("Patch:[Sphinx card] %d dialog(s), Manage Memory Card retries, in 0x%08X\r\n", manage, (u32)Buffer);
 	}
 	if(NinPanWidth(TITLE_ID))
 	{	//Teconmoon: cut the bar in the last columns of the picture (see CropRight.h)

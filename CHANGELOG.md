@@ -7,8 +7,14 @@ All notable changes of this fork are listed here. The fork follows
 ## [Unreleased]
 
 ### Fixed
-- Phantasy Star Online Episode I & II, black screen at the date and time screen of the first start: the prompt asks "Would you like to return to the Calendar Screen?", and YES asks for the GameCube menu (`OSResetSystem` hot reset with the menu flag), which Nintendont does not have. Both answers now go on with the game; the date comes from the console clock. This fixes the black screen if the prompt was answered YES; the cursor starts on NO as far as the code shows, and which answer the console test used is not known. Found in the executable and reproduced by running its answer handlers in an emulator (without the patch YES leaves for the menu, with it the game goes on); the creation of the System file that follows is not emulated, and nothing is confirmed on a console. The "Manage Memory Card" choice of the full card screen leaves for the same menu and is not patched; the own card of the game keeps that screen away. Host test: `scripts/test_pso_calendar.sh`.
 - Sphinx and the Cursed Mummy, green screen at "Manage Memory Card": the button asks for the memory card screen of the GameCube menu (`OPSTATE_GOTO_IPL_START`, then `OSResetSystem` with the menu flag), which Nintendont does not have. It now does what Retry does. Found in the executable and reproduced by running its button dispatch in an emulator; not confirmed on a console. Host test: `scripts/test_sphinx_card.sh`.
+
+## [6.515] - 2026-12-07
+
+Second Phantasy Star Online fix after the console run of 6.514, which got past the loading screen and into the game; not tried on a console when this entry was written. Still open from that run: white glitches on screen, not seen before. The widescreen cheat file matches the executable (it widens the aspect, the saved aspect and what is derived from it together), so nothing found offline explains them.
+
+### Fixed
+- Phantasy Star Online Episode I & II, black screen at the date and time screen of the first start: the prompt asks "Would you like to return to the Calendar Screen?", and YES asks for the GameCube menu (`OSResetSystem` hot reset with the menu flag), which Nintendont does not have. Both answers now go on with the game; the date comes from the console clock. This fixes the black screen if the prompt was answered YES. The cursor starts on NO and which answer the console test used is not known, but the evidence points at YES: the screen went black (it did not freeze), the exit path of YES blanks the video before the reset, no direct call from the NO path reaches that or the reset, and the memory card of the game was never written. Found in the executable and reproduced by running its answer handlers in an emulator (without the patch YES leaves for the menu, with it the game goes on); the creation of the System file that follows is not emulated, and nothing is confirmed on a console. The "Manage Memory Card" choice of the full card screen leaves for the same menu and is not patched; the own card of the game keeps that screen away. Host test: `scripts/test_pso_calendar.sh`.
 
 ## [6.514] - 2026-12-04
 

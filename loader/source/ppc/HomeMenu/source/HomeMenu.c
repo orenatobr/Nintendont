@@ -41,6 +41,17 @@ static Col gradient(int t, int lit, const Col *stops)
 	return c;
 }
 
+void HomeMenuPicture(unsigned hsw, int interlaced, int field_lines, int *width, int *height, unsigned *pitch)
+{
+	const unsigned read = (hsw >> 8) & 0xFF, stride = hsw & 0xFF;
+	/* double field: an interlaced frame buffer with both fields, so the stride steps over the line of the other one. The
+	   pixels read can be fewer than the line holds (right edge cut, see CropRight.h), so they do not give its length. */
+	const int doubled = interlaced && stride >= 2 * read;
+	*width = (int)(read * 16);
+	*height = doubled ? 2 * field_lines : field_lines;
+	*pitch = (doubled ? stride / 2 : stride) * 32;
+}
+
 int HomeMenuScale(int width, int height)
 {
 	const int sc = (width * 256) / 640;
@@ -378,15 +389,9 @@ static int screen(hm_addr *base, u32 *pitch, int *width, int *height)
 	const u32 tfbl = VI[0x1C / 4];
 	const u32 phys = (tfbl & 0x10000000) ? ((tfbl & 0x00FFFFFF) << 5) : (tfbl & 0x00FFFFFF);
 	const u32 vtr_dcr = VI[0];
-	const u32 picconf = VI[0x48 / 4] >> 16; /* words per line << 8 | stride, in 32 byte units */
-	int h = (int)((vtr_dcr >> 20) & 0x3FF);
-	if (!(vtr_dcr & 4)) /* interlaced: the lines count is per field */
-		h *= 2;
-	*width = (int)(((picconf >> 8) & 0xFF) * 16);
-	*pitch = ((picconf >> 8) & 0xFF) * 32;
-	*height = h;
+	HomeMenuPicture(VI[0x48 / 4] >> 16, !(vtr_dcr & 4), (int)((vtr_dcr >> 20) & 0x3FF), width, height, pitch);
 	*base = 0xC0000000 + phys;
-	return *width && h && phys + *pitch * h <= 0x01800000;
+	return *width && *height && phys + *pitch * *height <= 0x01800000;
 }
 
 /* Returns when no button and no HOME is held, so the press that closed the menu does not reach the game. */

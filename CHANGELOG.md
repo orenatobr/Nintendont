@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.516] - 2026-12-07
+
+Sphinx green screen; not tried on a console when this entry was written.
+
 ### Fixed
 - Sphinx and the Cursed Mummy, green screen at "Manage Memory Card": the button asks for the memory card screen of the GameCube menu (`OPSTATE_GOTO_IPL_START`, then `OSResetSystem` with the menu flag), which Nintendont does not have. It now does what Retry does. Found in the executable and reproduced by running its button dispatch in an emulator; not confirmed on a console. Host test: `scripts/test_sphinx_card.sh`.
 

@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.515] - 2026-12-07
+
+Second Phantasy Star Online fix after the console run of 6.514, which got past the loading screen and into the game; not tried on a console when this entry was written.
+
 ### Fixed
 - Phantasy Star Online Episode I & II, black screen at the date and time screen of the first start: the prompt asks "Would you like to return to the Calendar Screen?", and YES asks for the GameCube menu (`OSResetSystem` hot reset with the menu flag), which Nintendont does not have. Both answers now go on with the game; the date comes from the console clock. This fixes the black screen if the prompt was answered YES; the cursor starts on NO as far as the code shows, and which answer the console test used is not known. Found in the executable and reproduced by running its answer handlers in an emulator (without the patch YES leaves for the menu, with it the game goes on); the creation of the System file that follows is not emulated, and nothing is confirmed on a console. The "Manage Memory Card" choice of the full card screen leaves for the same menu and is not patched; the own card of the game keeps that screen away. Host test: `scripts/test_pso_calendar.sh`.
 

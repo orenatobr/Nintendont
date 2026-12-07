@@ -231,6 +231,15 @@ static void XfbBarScan(void)
 	dbgprintf("XFB scan: xfb=%08x left=%d right=%d top=%d bottom=%d all_black=%d (VTR/DCR=%08x PICCONF/HSR=%08x TFBL=%08x)\r\n",
 		xfb, b.left, b.right, b.top, b.bottom, b.all_black,
 		read32(NIN_XFB_SCAN_MEM + 8), read32(NIN_XFB_SCAN_MEM + 12), read32(NIN_XFB_SCAN_MEM + 16));
+	{	//Teconmoon: how bright each column of the right edge is, for a bar that is not black (Code Veronica)
+		u8 edge[48];
+		char text[48 * 3 + 1];
+		u32 i;
+		NinColumnLuma((const unsigned char*)xfb, NIN_XFB_H, NIN_XFB_W * 2, NIN_XFB_W - 48, 48, edge);
+		for(i = 0; i < 48; i++)
+			_sprintf(text + 3 * i, "%02x ", edge[i]);
+		dbgprintf("XFB scan: Y of columns %d to %d: %s\r\n", NIN_XFB_W - 48, NIN_XFB_W - 1, text);
+	}
 }
 
 int _main( int argc, char *argv[] )

@@ -9,6 +9,9 @@ All notable changes of this fork are listed here. The fork follows
 ### Fixed
 - HOME menu broken (every line shifted) in Code Veronica and Evolution Worlds: since 6.512 these two read 624 of their 640 columns, and the menu took the pixels read per line as the length of a line. It now uses the stride, and only treats a picture as two fields when the output is interlaced and the stride says so (a single field picture of 240 lines is no longer drawn as 480). Register values taken from running the VIConfigure of Code Veronica; host test: `scripts/test_home_menu.sh`. Not yet confirmed on a console.
 
+### Added
+- XFB Scan also logs the mean brightness of the 48 right-most columns of the picture, to measure a bar that is light and not black (the one still seen in Code Veronica). Host test: `scripts/test_bar_scan.sh`.
+
 ## [6.516] - 2026-12-07
 
 Sphinx green screen; not tried on a console when this entry was written.

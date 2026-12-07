@@ -18,7 +18,7 @@ and on the [Releases](../../releases) page.
   "-" button no longer swaps A, B, X and Y. Version 6.512 adds fixes for Baten Kaitos 1 and 2, Final Fantasy Crystal
   Chronicles, The Hobbit, Metroid Prime, Metal Gear Solid, Wario World, Phantasy Star Online, Sphinx, Evolution
   Worlds and Code: Veronica X, 6.513 writes the Phantasy Star Online codes without the code handler, and 6.514 keeps the one in low
-  memory visible to the game; what each one does and what is still unconfirmed on a console is in the CHANGELOG.
+  memory visible to the game, and 6.515 lets the first start calendar prompt of Phantasy Star Online go on; what each one does and what is still unconfirmed on a console is in the CHANGELOG.
   Ready made card files are in `teconmoon/` (settings of Geist, cheat file of Star Fox Assault).
 * **Memory card.** With one shared card, a game with no save on it gets its own `/saves/<id4>.raw` when the shared
   card has less than 64 free blocks (Sphinx always). Saves that exist stay where they are.

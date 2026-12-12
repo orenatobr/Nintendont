@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Added
+- The `BtProbe = True` game setting also asks for a connection to the paired device (the Wii U GamePad, an emulated Wiimote of the firmware) and logs the answer (`BT probe: connect answer result 0 status 0`), then gives up after 8 seconds. Until now the stack only waited for the device to connect and the log never showed a connection. The firmware of the WUP (`fw.img`) forwards commands either to the TV or to the DRH (the GamePad side), `OHCI1: ERROR %x while forwarding command 0x%02x of size %d DRH.`, so a connection started from the console is the way to find out if the GamePad takes one and could take the rumble report of a Wiimote. Off unless a game ini asks for it.
+
 ## [6.526] - 2026-12-12
 
 Console run of 6.525 (Code Veronica): the game asked for rumble (`Rumble: the game asks 1 0 0 0` and back), but no controller took it and the Bluetooth probe found no device in 1.8 seconds (`inquiry done, result 0`), so the GamePad cannot be reached through Bluetooth. The picture showed every other line, which Sharp caused on interlaced modes; fixed here. Not tried on a console when this entry was written.

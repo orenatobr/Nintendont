@@ -691,6 +691,52 @@ static err_t BTProbeCB(void *arg, struct hci_pcb *pcb, struct hci_inq_res *ires,
 	return ERR_OK;
 }
 
+//Teconmoon: the pairing list has one device (the GamePad as an emulated Wiimote) but nothing ever connected, because the stack only waits for the device to
+//connect (l2cap_connect_ind). This asks for the connection itself on the HID control channel and logs the answer, so the log shows if the GamePad takes a
+//connection from the console at all. It gives up after 8 seconds.
+static volatile u32 BTConnDone = 0;
+static volatile u32 BTConnResult = 0xFFFF;
+static volatile u32 BTConnStatus = 0;
+
+static err_t BTProbeConnectCB(void *arg, struct l2cap_pcb *lpcb, u16_t result, u16_t status)
+{
+	BTConnResult = result;
+	BTConnStatus = status;
+	BTConnDone = 1;
+	dbgprintf("BT probe: connect answer result %d status %d\r\n", (int)result, (int)status);
+	return ERR_OK;
+}
+
+static void BTProbeConnect(void)
+{
+	struct bd_addr bdaddr;
+	struct l2cap_pcb *pcb;
+	u32 start;
+	err_t err;
+	if(BTDevices->num_registered == 0)
+		return;
+	BD_ADDR(&bdaddr, BTDevices->registered[0].bdaddr[5], BTDevices->registered[0].bdaddr[4], BTDevices->registered[0].bdaddr[3],
+		BTDevices->registered[0].bdaddr[2], BTDevices->registered[0].bdaddr[1], BTDevices->registered[0].bdaddr[0]);
+	pcb = l2cap_new();
+	if(pcb == NULL)
+	{
+		dbgprintf("BT probe: no memory for a connection\r\n");
+		return;
+	}
+	BTConnDone = 0;
+	dbgprintf("BT probe: asking paired[0] for a connection, it gives up after 8 seconds\r\n");
+	err = l2ca_connect_req(pcb, &bdaddr, HIDP_CONTROL_CHANNEL, 0, BTProbeConnectCB);
+	dbgprintf("BT probe: connect request returned %d\r\n", (int)err);
+	start = read32(HW_TIMER);
+	while(!BTConnDone && TimerDiffSeconds(start) < 8)
+	{
+		BTUpdateRegisters();
+		udelay(200);
+	}
+	if(!BTConnDone)
+		dbgprintf("BT probe: no answer to the connection in 8 seconds, giving up\r\n");
+}
+
 static void BTProbeInquiry(void)
 {
 	u32 start = read32(HW_TIMER);
@@ -787,7 +833,10 @@ void BTInit(void)
 	if(ConfigGetConfig(NIN_CFG_BT_PROBE))
 	{
 		if(BTReady)
+		{
 			BTProbeInquiry();
+			BTProbeConnect();
+		}
 		else
 			dbgprintf("BT probe: the stack was not ready after 1 second\r\n");
 	}

@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Fixed
+- Sharp (6.519 on) showed every other line of the picture in Code Veronica ("a line of image and a missing one"): the game runs in 480i, and its interlaced tables (`mode=00`, `04`, `08`, `14`) hold the deflicker filter `8 8 10 12 10 8 8`, which hides the twitter of the lines; Sharp replaced it. Sharp now leaves every interlaced mode as the game has it and only sharpens the double strike and progressive ones (the tables with `0 0 21 22 21 0 0`, or the interlaced ones turned progressive by Force Progressive), and it runs after the video mode of the table is final. The 6.525 log of that run shows the `Patch:[sharp]` line on all 7 tables. Host test: `scripts/test_sharp_filter.sh`.
+
 ## [6.525] - 2026-12-12
 
 Fixes the freeze of 6.524 on the Loading screen of Code Veronica, caused by the Bluetooth probe of `/teconmoon/GCDE.ini`. Not tried on a console when this entry was written.

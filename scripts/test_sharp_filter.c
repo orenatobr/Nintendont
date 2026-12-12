@@ -32,6 +32,19 @@ int main(void)
 	assert(NinSharpFilter(t) == 0 && memcmp(t + 0x32, aa, 7) == 0);
 	make(t, deflicker, 1);				/* anti-aliasing on: the filter blends the samples */
 	assert(NinSharpFilter(t) == 0 && memcmp(t + 0x32, deflicker, 7) == 0);
+	/* interlaced modes (tv mode low bits 0) keep their filter, double strike and progressive ones are sharpened */
+	make(t, deflicker, 0);
+	t[3] = 0;
+	assert(NinSharpFilter(t) == 0 && memcmp(t + 0x32, deflicker, 7) == 0);
+	make(t, plain, 0);
+	t[3] = 0x14;				/* EURGB60 interlaced */
+	assert(NinSharpFilter(t) == 0 && memcmp(t + 0x32, plain, 7) == 0);
+	make(t, plain, 0);
+	t[3] = 1;				/* NTSC double strike */
+	assert(NinSharpFilter(t) == 1 && memcmp(t + 0x32, sharp, 7) == 0);
+	make(t, deflicker, 0);
+	t[3] = 0x16;				/* EURGB60 progressive (Force Progressive of a PAL60 table) */
+	assert(NinSharpFilter(t) == 1 && memcmp(t + 0x32, sharp, 7) == 0);
 	for(k = 0; k < 7; k++)
 	{
 		assert(sharp[k] < 64);				/* 6 bits */

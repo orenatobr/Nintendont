@@ -9,7 +9,9 @@
  *
  * Layout of a GXRModeObj: tv mode (4), fbWidth, efbHeight, xfbHeight, viXOrigin, viYOrigin, viWidth, viHeight (2 each),
  * xfbMode (4), field_rendering (1) at 0x18, aa (1) at 0x19, sample_pattern (24), vfilter (7) at 0x32.
- * Modes with aa on use their filter to blend the samples and are left as they are.
+ * Modes with aa on use their filter to blend the samples and are left as they are. So are the interlaced modes (the low two bits of the tv mode are 0,
+ * 1 is a double strike and 2 a progressive one): there the deflicker filter hides the twitter of the lines, and without it every other line of the picture
+ * shows (found on a console with 6.525, Code Veronica, whose game runs in 480i).
  */
 #define NIN_VFILTER_OFFSET	(0x32)
 #define NIN_VFILTER_AA		(0x19)
@@ -22,7 +24,7 @@ static inline unsigned NinSharpFilter(unsigned char *table)
 	static const unsigned char sharp[7] = { 0, 0, 1, 62, 1, 0, 0 };
 	unsigned char *f = table + NIN_VFILTER_OFFSET;
 	unsigned k, isDeflicker = 1, isPlain = 1;
-	if(table[NIN_VFILTER_AA] != 0)
+	if(table[NIN_VFILTER_AA] != 0 || (table[3] & 3) == 0)
 		return 0;
 	for(k = 0; k < 7; k++)
 	{

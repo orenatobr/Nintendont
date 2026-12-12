@@ -2546,8 +2546,6 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 								memcpy(Buffer+i+0x32, GXDeflickerOff, sizeof(GXDeflickerOff));
 						}
 					}
-					if(!ConfigGetConfig(NIN_CFG_NO_SHARP) && NinSharpFilter((unsigned char*)Buffer+i))
-						dbgprintf("Patch:[sharp] vertical filter of the table 0x%08X is now 00 00 01 3E 01 00 00\r\n", (u32)Buffer+i);
 					if( ConfigGetConfig(NIN_CFG_FORCE_PROG) )
 					{
 						switch(read32((u32)Buffer+i))
@@ -2648,6 +2646,9 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 								break;
 						}
 					}
+					//Teconmoon: after the video mode is final. An interlaced mode keeps the deflicker filter of the game, without it every other line shows
+					if(!ConfigGetConfig(NIN_CFG_NO_SHARP) && NinSharpFilter((unsigned char*)Buffer+i))
+						dbgprintf("Patch:[sharp] vertical filter of the table 0x%08X is now 00 00 01 3E 01 00 00\r\n", (u32)Buffer+i);
 					if(ConfigGetVideoScale() >= 40 && ConfigGetVideoScale() <= 120)
 					{
 						W16((u32)Buffer+i+0xE, ConfigGetVideoScale() + 600);

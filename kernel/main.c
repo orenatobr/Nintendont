@@ -240,6 +240,19 @@ static void XfbBarScan(void)
 			_sprintf(text + 3 * i, "%02x ", edge[i]);
 		dbgprintf("XFB scan: Y of columns %d to %d: %s\r\n", NIN_XFB_W - 48, NIN_XFB_W - 1, text);
 	}
+	{	//Teconmoon: the same for the whole width, 10 columns per value, to find a bar that is not at the edge
+		char text[64 * 3 + 1];
+		u8 part[10];
+		u32 i, k, sum;
+		for(i = 0; i < 64; i++)
+		{
+			NinColumnLuma((const unsigned char*)xfb, NIN_XFB_H, NIN_XFB_W * 2, i * 10, 10, part);
+			for(sum = 0, k = 0; k < 10; k++)
+				sum += part[k];
+			_sprintf(text + 3 * i, "%02x ", sum / 10);
+		}
+		dbgprintf("XFB scan: Y per 10 columns from 0: %s\r\n", text);
+	}
 }
 
 int _main( int argc, char *argv[] )

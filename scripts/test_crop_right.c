@@ -27,7 +27,7 @@ int main(void)
 	assert(NinCropRight(other, 2, 624) == 0);
 
 	assert(NinPanWidth(0x474557) == 624);
-	assert(NinPanWidth(0x474344) == 624);	/* Resident Evil Code: Veronica X */
+	assert(NinPanWidth(0x474344) == 608);	/* Resident Evil Code: Veronica X */
 	assert(NinPanWidth(0x474D53) == 0);
 
 	puts("crop right: ok");

@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../common/include/AdjustOverscan.h"
 #include "../common/include/CheatRevision.h"
 #include "../common/include/CropRight.h"
+#include "../common/include/SharpFilter.h"
 #include "../common/include/PsoCalendar.h"
 #include "../common/include/SphinxCard.h"
 #include "../common/include/StaticGct.h"
@@ -2531,6 +2532,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 				{
 					//Teconmoon: log the game's video mode table as found (mode, fbWidth, efbHeight, xfbHeight, viXOrigin, viYOrigin, viWidth, viHeight)
 					dbgprintf("Patch:VI table 0x%08X before: mode=%02X fb=%d efb=%d xfb=%d xorig=%d yorig=%d w=%d h=%d\r\n", (u32)Buffer+i, read32((u32)Buffer+i), R16((u32)Buffer+i+4), R16((u32)Buffer+i+6), R16((u32)Buffer+i+8), R16((u32)Buffer+i+0xA), R16((u32)Buffer+i+0xC), R16((u32)Buffer+i+0xE), R16((u32)Buffer+i+0x10));
+					dbgprintf("Patch:VI table 0x%08X vertical filter %02X %02X %02X %02X %02X %02X %02X, aa=%d\r\n", (u32)Buffer+i, (u8)Buffer[i+0x32], (u8)Buffer[i+0x33], (u8)Buffer[i+0x34], (u8)Buffer[i+0x35], (u8)Buffer[i+0x36], (u8)Buffer[i+0x37], (u8)Buffer[i+0x38], (u8)Buffer[i+0x19]);
 					if(ConfigGetVideoMode() & NIN_VID_FORCE)
 					{
 						if(ConfigGetVideoMode() & NIN_VID_FORCE_DF)
@@ -2544,6 +2546,8 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 								memcpy(Buffer+i+0x32, GXDeflickerOff, sizeof(GXDeflickerOff));
 						}
 					}
+					if(ConfigGetConfig(NIN_CFG_SHARP) && NinSharpFilter((unsigned char*)Buffer+i))
+						dbgprintf("Patch:[sharp] vertical filter of the table 0x%08X is now 00 00 01 3E 01 00 00\r\n", (u32)Buffer+i);
 					if( ConfigGetConfig(NIN_CFG_FORCE_PROG) )
 					{
 						switch(read32((u32)Buffer+i))

@@ -17,6 +17,8 @@
  *                                           0 or Auto undoes a Video Width set in the menu, so Force Widescreen fills the screen (688 pixels) and the game keeps its own 640 pixel table
  *   VideoOffset     = -20 to 20             moves the picture left (negative) or right (Teconmoon key; the menu's Video Offset)
  *   XfbScan         = True or False         the experimental XFB Scan: logs the black bars of the picture to ndebug.log (Teconmoon key)
+ *   Sharp           = True or False         sharper picture: the vertical filter of the copy to the frame buffer keeps 62 of 64 parts of the line
+ *                                           (3 or 7 lines blurred before), for the games whose video mode table has one (Teconmoon key)
  *
  * ProgressiveScan = True, PatchPAL50 = True and a forced VideoMode other than Auto also switch off the PAL guard of this loader for that
  * game: it is the user's choice. VideoMode = PAL50 keeps a PAL game at 50 Hz, so with Deflicker = False it only turns the filter off.
@@ -33,6 +35,7 @@ enum GameSetting
 	GS_VIDEO_SCALE,		/* 40 to 120 as is, 0 for Auto */
 	GS_VIDEO_OFFSET,	/* -20 to 20, stored as the value + 64 */
 	GS_XFB_SCAN,		/* True or False: the experimental XFB Scan (bar detection log) */
+	GS_SHARP,		/* True or False: sharp vertical filter */
 	GS_COUNT
 };
 

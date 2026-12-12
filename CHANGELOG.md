@@ -6,6 +6,13 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Fixed
+- Resident Evil Code: Veronica X, light bar on the right: the 624 columns of 6.512 did not hide it (the log of 6.515 shows the cut applied, 1 place, and the bar still there), so the picture now reads 608 of its 640 columns. A guess: the real position of the bar is not known until the new XFB Scan lines are read. Host tests: `scripts/test_crop_right.sh`, `scripts/test_home_menu.sh` (HOME menu at 608 columns).
+
+### Added
+- Rumble with the Wii U GamePad as player 1: the GamePad has no motor in Wii VC mode (nothing can change that), so the rumble the game asks for its player now also goes to the first other controller (Pro Controller, Wiimote, USB pad) when that controller's own player asks for none. Host test: `scripts/test_pad_rumble.sh`. Not yet tried on a console.
+- XFB Scan logs the brightness of the whole picture width, 10 columns per value ("Y per 10 columns from 0"), to find a bar that is not at the edge.
+
 ## [6.517] - 2026-12-07
 
 After the console runs of 6.515, where Phantasy Star Online (without its cheat file), Metroid Prime, Baten Kaitos 1 and The Hobbit worked and Code Veronica still showed its bar and a broken HOME menu. Not tried on a console when this entry was written.

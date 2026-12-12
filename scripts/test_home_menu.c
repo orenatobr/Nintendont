@@ -190,6 +190,8 @@ int main(void)
 			{ 0x2728, 0, 624, 480, 1280, 480 },	/* progressive, right edge cut */
 			{ 0x2850, 1, 640, 240, 1280, 480 },	/* interlaced, double field frame buffer */
 			{ 0x2750, 1, 624, 240, 1280, 480 },	/* the same, right edge cut */
+			{ 0x2628, 0, 608, 480, 1280, 480 },	/* progressive, 608 columns (Code Veronica) */
+			{ 0x2650, 1, 608, 240, 1280, 480 },	/* the same, double field */
 			{ 0x2828, 1, 640, 240, 1280, 240 },	/* interlaced, single field: the buffer has 240 lines only */
 			{ 0x1428, 0, 320, 480, 1280, 480 },	/* progressive, half the line shown: not double field */
 		};

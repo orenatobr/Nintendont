@@ -4,6 +4,7 @@
 #include "hidmem.h"
 #include "wiidrc.h"
 #include "../../HomeMenu/include/HomeMenu.h"
+#include "../../../../../common/include/PadRumble.h"
 #define PAD_CHAN0_BIT				0x80000000
 
 //from our asm
@@ -153,7 +154,8 @@ u32 PADRead(u32 calledByGame)
 			{
 				HIDChan = 1;
 			}
-			*HIDMotor = (MotorCommand[HIDChan]&0x3);
+			//Teconmoon: the GamePad has no motor in Wii VC, so the rumble of its player goes to the first other controller
+			*HIDMotor = (HIDChan != WiiUGamepadSlot) ? NinRumbleOf(MotorCommand[HIDChan], MotorCommand[WiiUGamepadSlot]) : (MotorCommand[HIDChan]&0x3);
 			HIDPad = HIDChan;
 		}
 		memInvalidate = *drcAddressAligned; //pre-aligned to 0x20 grid
@@ -850,6 +852,8 @@ u32 PADRead(u32 calledByGame)
 	if(MaxPads == 0) //wiiu
 		MaxPads = 4;
 
+	//Teconmoon: same for the bluetooth controllers, the first one that is not the GamePad gets the rumble of its player
+	u32 GamePadRumble = (calledByGame && *drcAddress && WiiUGamepadSlot != NIN_CFG_MAXPAD) ? WiiUGamepadSlot : NIN_CFG_MAXPAD;
 	for(chan = 0; chan < MaxPads; ++chan)	//bluetooth controller loop
 	{
 		if(used & (1<<chan))
@@ -868,7 +872,8 @@ u32 PADRead(u32 calledByGame)
 		used |= (1<<chan);
 
 		Rumble |= ((1<<31)>>chan);
-		BTMotor[chan] = MotorCommand[chan]&0x3;
+		BTMotor[chan] = (GamePadRumble != NIN_CFG_MAXPAD) ? NinRumbleOf(MotorCommand[chan], MotorCommand[GamePadRumble]) : (MotorCommand[chan]&0x3);
+		GamePadRumble = NIN_CFG_MAXPAD;
 
 		s8 tmp_stick = 0;
 		//Normal Stick

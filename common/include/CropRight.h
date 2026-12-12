@@ -18,8 +18,8 @@ static inline unsigned NinPanWidth(unsigned titleId)
 {
 	if(titleId == 0x474557)	/* GEW Evolution Worlds: black bar on the right */
 		return 624;
-	if(titleId == 0x474344)	/* GCD Resident Evil Code: Veronica X: light bar on the right */
-		return 624;
+	if(titleId == 0x474344)	/* GCD Resident Evil Code: Veronica X: light bar on the right, 624 columns did not hide it */
+		return 608;
 	return 0;
 }
 

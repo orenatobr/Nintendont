@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.525] - 2026-12-12
+
+Fixes the freeze of 6.524 on the Loading screen of Code Veronica, caused by the Bluetooth probe of `/teconmoon/GCDE.ini`. Not tried on a console when this entry was written.
+
 ### Fixed
 - `BtProbe = True` (6.524) left Code Veronica on its Loading screen: the inquiry it asked of the Bluetooth stack never finished on a Wii U, and `bte_inquiry_ex` waits for ever, so the kernel stopped at `BT probe: inquiry starts` (found in the log). The probe now sends the inquiry itself and gives up after 8 seconds, logging `BT probe: no answer in 8 seconds` or the devices that answer. It stays off unless a game ini asks for it. That the inquiry never completes is itself a finding: the Bluetooth stack of the vWii does not take part in a normal device search, which makes the GamePad (an emulated Wiimote of the firmware) hard to reach this way.
 

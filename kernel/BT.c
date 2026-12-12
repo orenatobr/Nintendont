@@ -674,17 +674,38 @@ static int RegisterBTPad(struct BTPadStat *stat, struct bd_addr *_bdaddr)
 static u32 BTReady = 0;
 
 //Teconmoon: asks the stack what it can see (BtProbe = True in the game ini). The Wii U GamePad is an emulated Wiimote to the Wii firmware, this shows if
-//it answers a Bluetooth inquiry and with which address and class, which tells if a Wiimote rumble report can be sent to it.
+//it answers a Bluetooth inquiry and with which address and class, which tells if a Wiimote rumble report can be sent to it. The first version used
+//bte_inquiry_ex, which waits for ever: the inquiry never finished on a Wii U and the game stayed on its Loading screen (6.524). This one gives up after 8 seconds.
+static volatile u32 BTProbeDone = 0;
+static volatile s32 BTProbeResult = 0;
+
+static err_t BTProbeCB(void *arg, struct hci_pcb *pcb, struct hci_inq_res *ires, u16_t result)
+{
+	struct hci_inq_res *r;
+	u32 n = 0;
+	for(r = ires; r != NULL && n < 8; r = r->next, n++)
+		dbgprintf("BT probe: found[%d] %02X:%02X:%02X:%02X:%02X:%02X class %02X%02X%02X\r\n", (int)n, r->bdaddr.addr[5], r->bdaddr.addr[4], r->bdaddr.addr[3],
+			r->bdaddr.addr[2], r->bdaddr.addr[1], r->bdaddr.addr[0], r->cod[0], r->cod[1], r->cod[2]);
+	BTProbeResult = (s32)result;
+	BTProbeDone = 1;
+	return ERR_OK;
+}
+
 static void BTProbeInquiry(void)
 {
-	struct inquiry_info_ex found[8];
-	s32 n, i;
-	dbgprintf("BT probe: inquiry starts\r\n");
-	n = bte_inquiry_ex(found, 8, 1);
-	dbgprintf("BT probe: inquiry result %d\r\n", (int)n);
-	for(i = 0; i < n && i < 8; i++)
-		dbgprintf("BT probe: found[%d] %02X:%02X:%02X:%02X:%02X:%02X class %02X%02X%02X\r\n", (int)i, found[i].bdaddr.addr[5], found[i].bdaddr.addr[4],
-			found[i].bdaddr.addr[3], found[i].bdaddr.addr[2], found[i].bdaddr.addr[1], found[i].bdaddr.addr[0], found[i].cod[0], found[i].cod[1], found[i].cod[2]);
+	u32 start = read32(HW_TIMER);
+	BTProbeDone = 0;
+	dbgprintf("BT probe: inquiry starts, it gives up after 8 seconds\r\n");
+	hci_inquiry(0x009E8B33, 0x03, 8, BTProbeCB);
+	while(!BTProbeDone && TimerDiffSeconds(start) < 8)
+	{
+		BTUpdateRegisters();
+		udelay(200);
+	}
+	if(BTProbeDone)
+		dbgprintf("BT probe: inquiry done, result %d\r\n", (int)BTProbeResult);
+	else
+		dbgprintf("BT probe: no answer in 8 seconds, giving up\r\n");
 }
 
 static s32 BTCompleteCB(s32 result,void *usrdata)

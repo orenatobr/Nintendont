@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.519] - 2026-12-12
+
+Sharper picture for every game. Not tried on a console when this entry was written.
+
 ### Added
 - Sharper picture for every game (global, on by default). The vertical filter of the copy to the frame buffer (GXSetCopyFilter) in the video mode tables of the game blurs 3 lines (`0 0 21 22 21 0 0`, also what Force without deflicker leaves) or 7 lines (deflicker on, `8 8 10 12 10 8 8`); it now becomes `0 0 1 62 1 0 0` (the weights are 6 bits, so 64 does not fit; the sum stays 64 and nothing gets darker). Tables that use anti-aliasing are left alone. Games that call GXSetCopyFilter with a filter of their own, and not from a table, are not changed. Interlaced games may flicker more. `Sharp = False` in `/teconmoon/<game id>.ini` turns it off for one game. The log shows the filter of each table (`Patch:VI table ... vertical filter`) and `Patch:[sharp]` for each one changed. Host tests: `scripts/test_sharp_filter.sh`, `scripts/test_gamesettings.sh`. Not yet tried on a console.
 

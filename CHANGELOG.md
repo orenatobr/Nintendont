@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.523] - 2026-12-12
+
+The cause of Rumble not switching on in Code Veronica with the GamePad. Not tried on a console when this entry was written.
+
 ### Fixed
 - Rumble could not be switched on in Code Veronica (and games that do the same) when the Wii U GamePad is the player: the value `PADRead` returns is the mask of the controllers that have a motor, the game keeps it (`GCDE08` stores it at `r13-30128` and tests it before it starts a vibration effect) and only lets Rumble be switched on for those. The GamePad branch of the PPC hook never marked its player in that mask, so the game saw a controller with no motor whatever else was connected; it does now. The log of 6.522 (Code Veronica) had no `Rumble:` line because the game never asked. The GamePad itself still has no motor in this mode: the request goes to the first other controller (6.518). This also corrects the entry of 6.522 that said the game does not check the controller there.
 

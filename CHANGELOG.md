@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.526] - 2026-12-12
+
+Console run of 6.525 (Code Veronica): the game asked for rumble (`Rumble: the game asks 1 0 0 0` and back), but no controller took it and the Bluetooth probe found no device in 1.8 seconds (`inquiry done, result 0`), so the GamePad cannot be reached through Bluetooth. The picture showed every other line, which Sharp caused on interlaced modes; fixed here. Not tried on a console when this entry was written.
+
 ### Fixed
 - Sharp (6.519 on) showed every other line of the picture in Code Veronica ("a line of image and a missing one"): the game runs in 480i, and its interlaced tables (`mode=00`, `04`, `08`, `14`) hold the deflicker filter `8 8 10 12 10 8 8`, which hides the twitter of the lines; Sharp replaced it. Sharp now leaves every interlaced mode as the game has it and only sharpens the double strike and progressive ones (the tables with `0 0 21 22 21 0 0`, or the interlaced ones turned progressive by Force Progressive), and it runs after the video mode of the table is final. The 6.525 log of that run shows the `Patch:[sharp]` line on all 7 tables. Host test: `scripts/test_sharp_filter.sh`.
 

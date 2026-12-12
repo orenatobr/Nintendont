@@ -146,6 +146,9 @@ u32 PADRead(u32 calledByGame)
 	if(calledByGame && *drcAddress && WiiUGamepadSlot != NIN_CFG_MAXPAD)
 	{
 		used |= (1<<WiiUGamepadSlot);
+		//Teconmoon: the value PADRead returns is the mask of the controllers that have a motor, and a game like Code Veronica only lets
+		//Rumble be switched on for those. The GamePad was left out, so its player never had a motor, whatever else was connected.
+		Rumble |= ((1<<31)>>WiiUGamepadSlot);
 		if(HIDPad == HID_PAD_NOT_SET)
 		{
 			u32 HIDChan = 0;

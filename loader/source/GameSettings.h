@@ -20,7 +20,7 @@
  *   BtProbe         = True or False         the experimental Bluetooth probe: an inquiry at start, logged to ndebug.log (Teconmoon key)
  *   Sharp           = True or False         sharper picture, on for every game unless this says False: the vertical filter of the copy to the
  *                                           frame buffer keeps 62 of 64 parts of the line (3 or 7 lines blurred before), for the games whose
- *                                           video mode table has one (Teconmoon key)
+ *                                           video mode table has one and is not interlaced (an interlaced mode keeps its deflicker filter) (Teconmoon key)
  *
  * ProgressiveScan = True, PatchPAL50 = True and a forced VideoMode other than Auto also switch off the PAL guard of this loader for that
  * game: it is the user's choice. VideoMode = PAL50 keeps a PAL game at 50 Hz, so with Deflicker = False it only turns the filter off.

@@ -582,6 +582,9 @@ static s32 BTHandleConnect(void *arg,struct bte_pcb *pcb,u8 err)
 	sync_before_read(arg, sizeof(struct BTPadStat));
 	struct BTPadStat *stat = (struct BTPadStat*)arg;
 
+	//Teconmoon: whether the paired devices (the Wii U GamePad shows up as one, a Wiimote Plus) really connect
+	dbgprintf("BT: connect %02X:%02X:%02X:%02X:%02X:%02X err %d type 0x%02X channels %d\r\n", stat->bdaddr.addr[5], stat->bdaddr.addr[4], stat->bdaddr.addr[3],
+		stat->bdaddr.addr[2], stat->bdaddr.addr[1], stat->bdaddr.addr[0], (int)err, (unsigned)stat->transfertype, (int)BTChannelsUsed);
 	if(BTChannelsUsed >= 4)
 	{
 		bte_disconnect(stat->sock);
@@ -625,7 +628,7 @@ static s32 BTHandleConnect(void *arg,struct bte_pcb *pcb,u8 err)
 
 static s32 BTHandleDisconnect(void *arg,struct bte_pcb *pcb,u8 err)
 {
-	//dbgprintf("Controller disconnected\n");
+	dbgprintf("BT: disconnect err %d\r\n", (int)err);
 	if(BTChannelsUsed) BTChannelsUsed--;
 	u32 i;
 	for(i = 0; i < 4; ++i)
@@ -815,6 +818,7 @@ void BTUpdateRegisters(void)
 			}
 			BTPadConnected[i]->channel = CurChan;
 			BTPadConnected[i]->rumble = CurRumble;
+			dbgprintf("BT: pad %d channel %d rumble %d\r\n", (int)i, (int)CurChan, (int)CurRumble);
 			if(BTPadConnected[i]->transfertype == 0x3D || BTPadConnected[i]->controller & (C_RUMBLE_WM | C_NUN) || ConfigGetConfig(NIN_CFG_CC_RUMBLE))
 				BTSetControllerState(BTPadConnected[i]->sock, LEDState[CurChan] | CurRumble);
 			else //classic controller doesnt have rumble, can be forced to wiimote if wanted

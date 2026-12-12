@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Added
+- The log lists the paired Bluetooth devices the kernel will connect to (`BT: paired[0] 00:11:22:33:44:55 name '...'`). The Wii U GamePad is a Bluetooth Wiimote to the Wii firmware (`emuWiimote.c` in `fw.img`, found in the package of a WUP), so if it shows up in this list the normal Wiimote rumble report could reach it; the next console run tells if it does.
+
 ## [6.519] - 2026-12-12
 
 Sharper picture for every game. Not tried on a console when this entry was written.

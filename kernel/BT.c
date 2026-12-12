@@ -673,6 +673,13 @@ static s32 BTCompleteCB(s32 result,void *usrdata)
 	u32 i;
 	struct bd_addr bdaddr;
 
+	//Teconmoon: the paired devices the stack will connect to. The Wii U GamePad is a Bluetooth Wiimote to the Wii firmware (emuWiimote.c in fw.img),
+	//so if it is in this list it can be told to rumble like any Wiimote; this shows if it is.
+	dbgprintf("BT: init result %d, %d paired device(s)\r\n", (int)result, (int)BTDevices->num_registered);
+	for(i = 0; i < BTDevices->num_registered && i < CONF_PAD_MAX_REGISTERED; i++)
+		dbgprintf("BT: paired[%d] %02X:%02X:%02X:%02X:%02X:%02X name '%s'\r\n", (int)i, BTDevices->registered[i].bdaddr[0], BTDevices->registered[i].bdaddr[1],
+			BTDevices->registered[i].bdaddr[2], BTDevices->registered[i].bdaddr[3], BTDevices->registered[i].bdaddr[4], BTDevices->registered[i].bdaddr[5],
+			BTDevices->registered[i].name);
 	if(result == ERR_OK)
 	{
 		for(i = 0; i <BTDevices->num_registered; i++)

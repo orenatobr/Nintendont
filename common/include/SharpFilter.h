@@ -1,0 +1,41 @@
+#ifndef __SHARP_FILTER_H__
+#define __SHARP_FILTER_H__
+
+/*
+ * The vertical filter of the copy from the render buffer to the frame buffer (GXSetCopyFilter) blurs the picture:
+ * the video mode tables of the games hold {8,8,10,12,10,8,8} (deflicker on, 7 lines) or {0,0,21,22,21,0,0} (deflicker "off",
+ * still 3 lines). The weights are in 1/64 and each one has 6 bits, so 64 for the middle line does not fit; {0,0,1,62,1,0,0}
+ * is the sharpest set that keeps the sum at 64 (nothing gets darker).
+ *
+ * Layout of a GXRModeObj: tv mode (4), fbWidth, efbHeight, xfbHeight, viXOrigin, viYOrigin, viWidth, viHeight (2 each),
+ * xfbMode (4), field_rendering (1) at 0x18, aa (1) at 0x19, sample_pattern (24), vfilter (7) at 0x32.
+ * Modes with aa on use their filter to blend the samples and are left as they are.
+ */
+#define NIN_VFILTER_OFFSET	(0x32)
+#define NIN_VFILTER_AA		(0x19)
+
+/* Sets the sharp filter in a video mode table when it holds one of the two blurring filters. Returns 1 when it changed it. */
+static inline unsigned NinSharpFilter(unsigned char *table)
+{
+	static const unsigned char deflicker[7] = { 8, 8, 10, 12, 10, 8, 8 };
+	static const unsigned char plain[7] = { 0, 0, 21, 22, 21, 0, 0 };
+	static const unsigned char sharp[7] = { 0, 0, 1, 62, 1, 0, 0 };
+	unsigned char *f = table + NIN_VFILTER_OFFSET;
+	unsigned k, isDeflicker = 1, isPlain = 1;
+	if(table[NIN_VFILTER_AA] != 0)
+		return 0;
+	for(k = 0; k < 7; k++)
+	{
+		if(f[k] != deflicker[k])
+			isDeflicker = 0;
+		if(f[k] != plain[k])
+			isPlain = 0;
+	}
+	if(!isDeflicker && !isPlain)
+		return 0;
+	for(k = 0; k < 7; k++)
+		f[k] = sharp[k];
+	return 1;
+}
+
+#endif

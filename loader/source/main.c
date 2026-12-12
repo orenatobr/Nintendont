@@ -679,6 +679,14 @@ static void ApplyGameSettings(void)
 			ncfg->Config &= ~NIN_CFG_XFB_SCAN;
 		gprintf("Game settings: XFB Scan %s\r\n", set[GS_XFB_SCAN] ? "on" : "off");
 	}
+	if (set[GS_SHARP] >= 0)
+	{
+		if (set[GS_SHARP])
+			ncfg->Config |= NIN_CFG_SHARP;
+		else
+			ncfg->Config &= ~NIN_CFG_SHARP;
+		gprintf("Game settings: Sharp %s\r\n", set[GS_SHARP] ? "on" : "off");
+	}
 	gsKeepProg = set[GS_FORCE_PROG] == 1;
 	gsKeepPal50 = set[GS_PATCH_PAL50] == 1;
 	gsKeepVideo = set[GS_VIDEO_MODE] > 0;

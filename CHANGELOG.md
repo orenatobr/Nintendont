@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.518] - 2026-12-12
+
+Code Veronica bar and rumble. Not tried on a console when this entry was written.
+
 ### Fixed
 - Resident Evil Code: Veronica X, light bar on the right: the 624 columns of 6.512 did not hide it (the log of 6.515 shows the cut applied, 1 place, and the bar still there), so the picture now reads 608 of its 640 columns. A guess: the real position of the bar is not known until the new XFB Scan lines are read. Host tests: `scripts/test_crop_right.sh`, `scripts/test_home_menu.sh` (HOME menu at 608 columns).
 

@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.520] - 2026-12-12
+
+Console run of 6.519: Code Veronica looked right (the log shows the light bar starting exactly at column 608 of the picture, so the 608 column cut hides it) and the Sharp filter was applied to all 7 video mode tables. This one only adds a log line.
+
 ### Added
 - The log lists the paired Bluetooth devices the kernel will connect to (`BT: paired[0] 00:11:22:33:44:55 name '...'`). The Wii U GamePad is a Bluetooth Wiimote to the Wii firmware (`emuWiimote.c` in `fw.img`, found in the package of a WUP), so if it shows up in this list the normal Wiimote rumble report could reach it; the next console run tells if it does.
 

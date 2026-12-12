@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.522] - 2026-12-12
+
+Log only, for the GamePad rumble investigation. The log of 6.521 has no `BT: connect` line, so the paired device (`Nintendo RVL-CNT-01-TR`) never connected: the Bluetooth route does not reach the GamePad. Not tried on a console when this entry was written.
+
 ### Added
 - The log shows every change of what the game asks the motors of the 4 controllers (`Rumble: the game asks 1 0 0 0 (pads 1 to 4)`; 0 off, 1 on, 2 stop at once), and the PPC hook writes that request back to memory so the kernel sees it. The 6.521 log (Code Veronica) had no way to tell a game that never asks for rumble from one whose request is lost on the way. The user could not even switch Rumble on in the options of Code Veronica; the game code (`GCDE08`) drives the motor only through `PADControlMotor` from its effect updater, with no check of the controller type there.
 

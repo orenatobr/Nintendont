@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Added
+- The log also shows when a paired Bluetooth device connects or disconnects and each change of its rumble (`BT: connect`, `BT: disconnect`, `BT: pad ... rumble`). The log of 6.520 (Code Veronica) lists one paired device, `18:2A:7B:35:20:13` named `Nintendo RVL-CNT-01-TR` (a Wiimote Plus), probably the Wii U GamePad that the Wii firmware shows as an emulated Wiimote. If it connects, the rumble that 6.518 sends to the first other controller reaches the GamePad itself.
+
 ## [6.520] - 2026-12-12
 
 Console run of 6.519: Code Veronica looked right (the log shows the light bar starting exactly at column 608 of the picture, so the 608 column cut hides it) and the Sharp filter was applied to all 7 video mode tables. This one only adds a log line.

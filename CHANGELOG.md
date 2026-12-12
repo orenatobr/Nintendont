@@ -6,6 +6,10 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.527] - 2026-12-12
+
+Console run of 6.526 (Code Veronica): the lines of every other row were already there and come from the 480i of the game, not from Sharp (the game calls `GXSetCopyFilter` with the vertical filter off, so the filter of the table is not used). Force Progressive in the game ini turns it into 480p. Not tried on a console when this entry was written.
+
 ### Added
 - The `BtProbe = True` game setting also asks for a connection to the paired device (the Wii U GamePad, an emulated Wiimote of the firmware) and logs the answer (`BT probe: connect answer result 0 status 0`), then gives up after 8 seconds. Until now the stack only waited for the device to connect and the log never showed a connection. The firmware of the WUP (`fw.img`) forwards commands either to the TV or to the DRH (the GamePad side), `OHCI1: ERROR %x while forwarding command 0x%02x of size %d DRH.`, so a connection started from the console is the way to find out if the GamePad takes one and could take the rumble report of a Wiimote. Off unless a game ini asks for it.
 

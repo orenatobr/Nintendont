@@ -1579,6 +1579,9 @@ u32 PADRead(u32 calledByGame)
 	}
 	*PadUsed = (*SIInited ? used : 0);
 
+	//Teconmoon: what the game asked the motors of the 4 controllers, written back too so the kernel can log it
+	memFlush = (u32)MotorCommand;
+	asm volatile("dcbf 0,%0" : : "b"(memFlush) : "memory");
 	memFlush = (u32)HIDMotor;
 	asm volatile("dcbf 0,%0" : : "b"(memFlush) : "memory");
 	memFlush = (u32)BTMotor;

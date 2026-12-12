@@ -459,6 +459,7 @@ int _main( int argc, char *argv[] )
 	u32 ResetTimer = Now;
 	u32 InterruptTimer = Now;
 	u32 XfbScanTimer = Now;
+	u32 RumbleLogTimer = Now;
 	if(ConfigGetConfig(NIN_CFG_XFB_SCAN))
 	{	//clear what the PPC hook reports, the memory can hold old data
 		memset((void*)NIN_XFB_SCAN_MEM, 0, 0x40);
@@ -547,6 +548,24 @@ int _main( int argc, char *argv[] )
 		{
 			XfbBarScan();
 			XfbScanTimer = read32(HW_TIMER);
+		}
+		//Teconmoon: log every change of what the game asks the motors of the 4 controllers (0 off, 1 on, 2 stop at once), so the log
+		//tells if a game asks for rumble at all (6.521 could not tell a game that never asks from one whose request is lost)
+		if(TimerDiffTicks(RumbleLogTimer) > 94922) //about 20 times a second
+		{
+			static u32 lastAsk[4];
+			u32 ask[4], k, changed = 0;
+			sync_before_read((void*)0x13003010, 0x10);
+			for(k = 0; k < 4; k++)
+			{
+				ask[k] = read32(0x13003010 + 4 * k) & 3;
+				if(ask[k] != lastAsk[k])
+					changed = 1;
+				lastAsk[k] = ask[k];
+			}
+			if(changed)
+				dbgprintf("Rumble: the game asks %d %d %d %d (pads 1 to 4)\r\n", (int)ask[0], (int)ask[1], (int)ask[2], (int)ask[3]);
+			RumbleLogTimer = read32(HW_TIMER);
 		}
 		//Does interrupts again if needed
 		if(TimerDiffTicks(InterruptTimer) > 15820) //about 120 times a second

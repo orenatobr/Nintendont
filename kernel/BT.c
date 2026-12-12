@@ -671,10 +671,29 @@ static int RegisterBTPad(struct BTPadStat *stat, struct bd_addr *_bdaddr)
 	return ERR_OK;
 }
 
+static u32 BTReady = 0;
+
+//Teconmoon: asks the stack what it can see (BtProbe = True in the game ini). The Wii U GamePad is an emulated Wiimote to the Wii firmware, this shows if
+//it answers a Bluetooth inquiry and with which address and class, which tells if a Wiimote rumble report can be sent to it.
+static void BTProbeInquiry(void)
+{
+	struct inquiry_info_ex found[8];
+	s32 n, i;
+	dbgprintf("BT probe: inquiry starts\r\n");
+	n = bte_inquiry_ex(found, 8, 1);
+	dbgprintf("BT probe: inquiry result %d\r\n", (int)n);
+	for(i = 0; i < n && i < 8; i++)
+		dbgprintf("BT probe: found[%d] %02X:%02X:%02X:%02X:%02X:%02X class %02X%02X%02X\r\n", (int)i, found[i].bdaddr.addr[5], found[i].bdaddr.addr[4],
+			found[i].bdaddr.addr[3], found[i].bdaddr.addr[2], found[i].bdaddr.addr[1], found[i].bdaddr.addr[0], found[i].cod[0], found[i].cod[1], found[i].cod[2]);
+}
+
 static s32 BTCompleteCB(s32 result,void *usrdata)
 {
 	u32 i;
 	struct bd_addr bdaddr;
+
+	if(result == ERR_OK)
+		BTReady = 1;
 
 	//Teconmoon: the paired devices the stack will connect to. The Wii U GamePad is a Bluetooth Wiimote to the Wii firmware (emuWiimote.c in fw.img),
 	//so if it is in this list it can be told to rumble like any Wiimote; this shows if it is.
@@ -743,6 +762,13 @@ void BTInit(void)
 	{
 		BTUpdateRegisters();
 		udelay(200);
+	}
+	if(ConfigGetConfig(NIN_CFG_BT_PROBE))
+	{
+		if(BTReady)
+			BTProbeInquiry();
+		else
+			dbgprintf("BT probe: the stack was not ready after 1 second\r\n");
 	}
 }
 

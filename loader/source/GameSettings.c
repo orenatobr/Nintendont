@@ -76,6 +76,8 @@ int GameSettingsParse(char *text, signed char out[GS_COUNT])
 			which = GS_XFB_SCAN, v = Bool(val);
 		else if (!strcasecmp(key, "Sharp"))
 			which = GS_SHARP, v = Bool(val);
+		else if (!strcasecmp(key, "BtProbe"))
+			which = GS_BT_PROBE, v = Bool(val);
 		else if (!strcasecmp(key, "VideoMode"))
 		{
 			which = GS_VIDEO_MODE;

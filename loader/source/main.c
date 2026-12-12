@@ -679,6 +679,14 @@ static void ApplyGameSettings(void)
 			ncfg->Config &= ~NIN_CFG_XFB_SCAN;
 		gprintf("Game settings: XFB Scan %s\r\n", set[GS_XFB_SCAN] ? "on" : "off");
 	}
+	if (set[GS_BT_PROBE] >= 0)
+	{
+		if (set[GS_BT_PROBE])
+			ncfg->Config |= NIN_CFG_BT_PROBE;
+		else
+			ncfg->Config &= ~NIN_CFG_BT_PROBE;
+		gprintf("Game settings: Bluetooth probe %s\r\n", set[GS_BT_PROBE] ? "on" : "off");
+	}
 	if (set[GS_SHARP] >= 0)
 	{
 		if (set[GS_SHARP])

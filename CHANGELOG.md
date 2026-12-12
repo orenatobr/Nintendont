@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Added
+- `BtProbe = True` in `/teconmoon/<game id>.ini` (experimental, off by default): at start the kernel asks the Bluetooth stack for an inquiry and logs what answers (`BT probe: found[0] 18:2A:7B:... class 002504`). The Wii U GamePad is an emulated Wiimote to the Wii firmware, but the paired device of the log never connected (no `BT: connect` line), so this checks whether it can be reached through Bluetooth at all and with which address and class. Found while looking for a way to vibrate the GamePad: after `CMD_LAUNCH_EXEC` the Wii U side app (`frisbiiU.rpx` of the WUP, only a launcher with `CMD_LAUNCH_PREPARE`, `CMD_COMPANION_CREATE`) is gone, so only the firmware in `fw.img` talks to the GamePad while a game runs, and its Wiimote output report handler drops the report ids 0x10 to 0x1A, rumble included. Host test: `scripts/test_gamesettings.sh`.
+
 ## [6.523] - 2026-12-12
 
 The cause of Rumble not switching on in Code Veronica with the GamePad. Not tried on a console when this entry was written.

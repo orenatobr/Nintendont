@@ -17,6 +17,7 @@
  *                                           0 or Auto undoes a Video Width set in the menu, so Force Widescreen fills the screen (688 pixels) and the game keeps its own 640 pixel table
  *   VideoOffset     = -20 to 20             moves the picture left (negative) or right (Teconmoon key; the menu's Video Offset)
  *   XfbScan         = True or False         the experimental XFB Scan: logs the black bars of the picture to ndebug.log (Teconmoon key)
+ *   BtProbe         = True or False         the experimental Bluetooth probe: an inquiry at start, logged to ndebug.log (Teconmoon key)
  *   Sharp           = True or False         sharper picture, on for every game unless this says False: the vertical filter of the copy to the
  *                                           frame buffer keeps 62 of 64 parts of the line (3 or 7 lines blurred before), for the games whose
  *                                           video mode table has one (Teconmoon key)
@@ -37,6 +38,7 @@ enum GameSetting
 	GS_VIDEO_OFFSET,	/* -20 to 20, stored as the value + 64 */
 	GS_XFB_SCAN,		/* True or False: the experimental XFB Scan (bar detection log) */
 	GS_SHARP,		/* True or False: sharp vertical filter (on unless False) */
+	GS_BT_PROBE,		/* True or False: the experimental Bluetooth inquiry probe */
 	GS_COUNT
 };
 

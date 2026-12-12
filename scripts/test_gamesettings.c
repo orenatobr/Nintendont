@@ -29,6 +29,10 @@ int main(void)
 	assert(parse("[Teconmoon]\nSharp = True\n", s) == 1 && s[GS_SHARP] == 1);
 	assert(parse("Sharp = False\n", s) == 1 && s[GS_SHARP] == 0);
 	assert(parse("XfbScan = True\n", s) == 1 && s[GS_SHARP] == -1);
+	/* BtProbe switches the experimental Bluetooth inquiry on or off for this game; missing means leave it */
+	assert(parse("BtProbe = True\n", s) == 1 && s[GS_BT_PROBE] == 1);
+	assert(parse("BtProbe = False\n", s) == 1 && s[GS_BT_PROBE] == 0);
+	assert(parse("Sharp = False\n", s) == 1 && s[GS_BT_PROBE] == -1);
 	/* VideoScale = 0 or Auto is a mentioned value (0), so it can undo a width set in the menu; 39 and 121 are not */
 	assert(parse("VideoScale = 0\n", s) == 1 && s[GS_VIDEO_SCALE] == 0);
 	assert(parse("VideoScale = Auto\n", s) == 1 && s[GS_VIDEO_SCALE] == 0);

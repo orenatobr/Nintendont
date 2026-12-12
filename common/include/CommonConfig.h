@@ -54,7 +54,7 @@ enum ninconfigbitpos
 	NIN_CFG_BIT_BBA_EMU		= (19),
 	NIN_CFG_BIT_HYBRID_EXI	= (20),
 	NIN_CFG_BIT_XFB_SCAN	= (21),	// Experimental: log black bars of the picture
-	NIN_CFG_BIT_SHARP	= (22),	// Sharp vertical filter in the video mode tables of the game (see SharpFilter.h)
+	NIN_CFG_BIT_NO_SHARP	= (22),	// Leave the vertical filter of the video mode tables of the game as it is (the sharp one is the default, see SharpFilter.h)
 
 	// Internal kernel settings.
 	NIN_CFG_BIT_MC_SLOTB	= (31),	// Slot B image is loaded
@@ -86,7 +86,7 @@ enum ninconfig
 	NIN_CFG_BBA_EMU		= (1<<NIN_CFG_BIT_BBA_EMU),
 	NIN_CFG_HYBRID_EXI	= (1<<NIN_CFG_BIT_HYBRID_EXI),
 	NIN_CFG_XFB_SCAN	= (1<<NIN_CFG_BIT_XFB_SCAN),
-	NIN_CFG_SHARP		= (1<<NIN_CFG_BIT_SHARP),
+	NIN_CFG_NO_SHARP	= (1<<NIN_CFG_BIT_NO_SHARP),
 
 	NIN_CFG_MC_SLOTB	= (1<<NIN_CFG_BIT_MC_SLOTB),
 };

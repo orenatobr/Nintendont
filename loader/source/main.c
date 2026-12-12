@@ -682,9 +682,9 @@ static void ApplyGameSettings(void)
 	if (set[GS_SHARP] >= 0)
 	{
 		if (set[GS_SHARP])
-			ncfg->Config |= NIN_CFG_SHARP;
+			ncfg->Config &= ~NIN_CFG_NO_SHARP;
 		else
-			ncfg->Config &= ~NIN_CFG_SHARP;
+			ncfg->Config |= NIN_CFG_NO_SHARP;
 		gprintf("Game settings: Sharp %s\r\n", set[GS_SHARP] ? "on" : "off");
 	}
 	gsKeepProg = set[GS_FORCE_PROG] == 1;

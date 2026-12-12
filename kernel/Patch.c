@@ -2546,7 +2546,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 								memcpy(Buffer+i+0x32, GXDeflickerOff, sizeof(GXDeflickerOff));
 						}
 					}
-					if(ConfigGetConfig(NIN_CFG_SHARP) && NinSharpFilter((unsigned char*)Buffer+i))
+					if(!ConfigGetConfig(NIN_CFG_NO_SHARP) && NinSharpFilter((unsigned char*)Buffer+i))
 						dbgprintf("Patch:[sharp] vertical filter of the table 0x%08X is now 00 00 01 3E 01 00 00\r\n", (u32)Buffer+i);
 					if( ConfigGetConfig(NIN_CFG_FORCE_PROG) )
 					{

@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Added
+- Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
+
 ## [6.529] - 2026-12-13
 
 Console run of 6.528 with the NinRumble plugin (Code Veronica): black screen right after the Loading screen, two sessions, no `Rumble:` line. Cause: the signature of 6.528 was written at `0x13003068` and `0x1300306C`, which hold `PADForceConnected` and `drcAddress` (set in `kernel/Patch.c`, read by `PADReadGC.c`); the kernel rewrote them about 20 times a second, so `drcAddress` became `0x4D424C31` and the GamePad code read from that address. Not tried on a console when this entry was written.

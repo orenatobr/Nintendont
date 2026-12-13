@@ -6,6 +6,14 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.528] - 2026-12-13
+
+Console run of 6.527 (Code Veronica): the game asks for rumble correctly (`Rumble: the game asks 1 0 0 0`), but the GamePad has no motor path inside vWii: the Bluetooth probe finds no device and the vWii firmware only forwards video I2C to the GamePad. The Wii U side can reach the motor (VPADControlMotor), so this version starts a bridge: the kernel leaves a signature next to the motor words and the new Aroma plugin `wiiu-plugin/ninrumble` (v0.2.0, not on a console yet) finds them in the physical memory and drives the GamePad. Not tried on a console when this entry was written.
+
+### Added
+- The kernel writes the signature `NINRMBL1` at `0x13003068`, rewritten about 20 times a second, so the Wii U side plugin can find the base of the vWii MEM2 and read the four motor words at `0x13003010`.
+- `wiiu-plugin/ninrumble` v0.2.0: scans the physical memory for the signature with `Mocha_IOSUMemoryRead`, then follows the motor word of player 1 and calls `VPADControlMotor` or `VPADStopMotor`. It logs to `wiiu/ninrumble.log` and buzzes the GamePad shortly every 10 seconds until it finds the signature (a test behaviour).
+
 ## [6.527] - 2026-12-12
 
 Console run of 6.526 (Code Veronica): the lines of every other row were already there and come from the 480i of the game, not from Sharp (the game calls `GXSetCopyFilter` with the vertical filter off, so the filter of the table is not used). Force Progressive in the game ini turns it into 480p. Not tried on a console when this entry was written.

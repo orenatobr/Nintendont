@@ -1,14 +1,21 @@
-# NinRumble (probe)
+# NinRumble
 
-Aroma (WUPS) plugin that explores GamePad rumble for Nintendont in vWii. This is probe 1, a test build, not the final feature.
+Aroma (WUPS) plugin that makes the Wii U GamePad vibrate for Nintendont running in vWii. Version 0.2.0, not yet confirmed on a console.
 
-## What it does
-It hooks `MCP_CompatLoadAVFile` (the call the OS makes while it prepares vWii, the same point evWii and WiiScreenOff use), starts a thread, and from then on:
-- buzzes the GamePad motor every 4 seconds with `VPADControlMotor` (this is intrusive on purpose, it is how you see that the thread is alive inside a Wii game);
-- appends one line per buzz, with the return value of `VPADControlMotor`, to `wiiu/ninrumble.log` on the SD card.
+## Why a plugin
+Inside vWii there is no path from the Nintendont kernel to the GamePad motor: Bluetooth cannot reach it and the vWii firmware only forwards video I2C to it. The Wii U side can reach the motor with `VPADControlMotor`, so the plugin bridges the two.
+
+## How it works
+- The Nintendont kernel (6.528 on) keeps the four motor words of the pads at `0x13003010` of the vWii MEM2 (0 off, 1 on, 2 stop at once) and a signature `NINRMBL1` at `0x13003068`.
+- The plugin hooks `MCP_CompatLoadAVFile` (the call the OS makes while it prepares vWii, the same point evWii and WiiScreenOff use) and starts a thread there.
+- The thread scans the physical memory for the signature with `Mocha_IOSUMemoryRead` (1 MiB steps first, then 64 KiB, then 4 KiB), logs the base it finds (one long buzz), and from then on follows the motor word of player 1 about 60 times a second, calling `VPADControlMotor` while it is 1 and `VPADStopMotor` otherwise.
+- If the signature disappears (another game), it scans again.
+
+## Test behaviour
+Until it finds the signature the plugin buzzes the GamePad shortly every 10 seconds, on purpose, so you can tell that the thread is alive inside a Wii game. Everything it does goes to `wiiu/ninrumble.log` on the SD card, one line per step, including the return value of every `VPADControlMotor` call that starts the motor.
 
 ## Install
-Copy `ninrumble.wps` to `wiiu/environments/aroma/plugins/` and reboot the console.
+Copy `ninrumble.wps` to `wiiu/environments/aroma/plugins/` and reboot the console. Use Nintendont 6.528 or newer.
 
 ## Remove
 Delete `ninrumble.wps` from that folder (and `wiiu/ninrumble.log` if you want). Nothing else is written to the console.
@@ -18,8 +25,7 @@ Delete `ninrumble.wps` from that folder (and `wiiu/ninrumble.log` if you want). 
 docker build . -t ninrumble_builder
 docker run --rm -v "$PWD":/project ninrumble_builder make
 ```
+Host test of the decision logic: `c++ -std=c++17 tests/logic_test.cpp -o /tmp/lt && /tmp/lt`.
 
-## Next steps
-1. Confirm the thread keeps running while a Wii game runs (buzz every 4 s, lines in the log).
-2. Find the physical base of the vWii memory with `Mocha_IOSUMemoryRead`, using a signature written by the Nintendont kernel.
-3. Poll the `MotorCommand` word the kernel keeps for player 1 and call `VPADControlMotor` on change.
+## Risks
+Reading physical memory through the IOSU can fault if the address is not mapped, which would hang the console until a power cycle (nothing is written to the NAND). The scan only visits MEM1 and the application memory area and logs its progress, so the last line of the log says where it stopped.

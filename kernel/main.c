@@ -563,6 +563,11 @@ int _main( int argc, char *argv[] )
 					changed = 1;
 				lastAsk[k] = ask[k];
 			}
+			//Teconmoon: signature for the Wii U side NinRumble plugin, it scans the physical memory for it to find the base of the vWii MEM2
+			//and then reads the 4 words above (0x13003010) to vibrate the GamePad. Rewritten here in case the PPC side cleared the page.
+			write32(0x13003068, 0x4E494E52); //NINR
+			write32(0x1300306C, 0x4D424C31); //MBL1
+			sync_after_write((void*)0x13003060, 0x20);
 			if(changed)
 				dbgprintf("Rumble: the game asks %d %d %d %d (pads 1 to 4)\r\n", (int)ask[0], (int)ask[1], (int)ask[2], (int)ask[3]);
 			RumbleLogTimer = read32(HW_TIMER);

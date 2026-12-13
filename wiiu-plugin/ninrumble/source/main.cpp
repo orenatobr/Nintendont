@@ -22,7 +22,7 @@
 
 WUPS_PLUGIN_NAME("NinRumble");
 WUPS_PLUGIN_DESCRIPTION("GamePad rumble for Nintendont in vWii");
-WUPS_PLUGIN_VERSION("v0.2.0");
+WUPS_PLUGIN_VERSION("v0.3.0");
 WUPS_PLUGIN_AUTHOR("orenatobr");
 WUPS_PLUGIN_LICENSE("GPLv2");
 
@@ -57,6 +57,11 @@ static void logLine(const char *fmt, ...)
 
 static int32_t buzz(uint8_t bytes)
 {
+    static bool inited = false;
+    if (!inited) {
+        VPADInit(); // refcounted, safe if the host process already did it
+        inited = true;
+    }
     memset(sPattern, 0xFF, sizeof(sPattern));
     return VPADControlMotor(VPAD_CHAN_0, sPattern, bytes);
 }
@@ -73,7 +78,6 @@ static uint32_t word(const uint8_t *p)
 
 static int threadMain(int, const char **)
 {
-    VPADInit();
     uint32_t level = 0, range = 0, addr = kRanges[0].begin, probes = 0;
     uint32_t base = 0;
     bool found = false, scanDone = false, motorOn = false;
@@ -83,7 +87,11 @@ static int threadMain(int, const char **)
     for (;;) {
         if (!found && !scanDone) {
             for (int i = 0; i < 64 && !found; i++) {
-                if (readMem(addr + kSigOffset, 8) && magicOk(sRead)) {
+                OSTime t0 = OSGetTime();
+                bool ok = readMem(addr + kSigOffset, 8);
+                if (probes < 12)
+                    logLine("probe %u at 0x%08X: read %s in %lld us", (unsigned) probes, (unsigned) (addr + kSigOffset), ok ? "ok" : "failed", (long long) OSTicksToMicroseconds(OSGetTime() - t0));
+                if (ok && magicOk(sRead)) {
                     base = addr;
                     found = true;
                     bad = 0;

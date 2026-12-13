@@ -24,7 +24,7 @@
 
 WUPS_PLUGIN_NAME("NinRumble");
 WUPS_PLUGIN_DESCRIPTION("GamePad rumble for Nintendont in vWii");
-WUPS_PLUGIN_VERSION("v0.4.0");
+WUPS_PLUGIN_VERSION("v0.4.1");
 WUPS_PLUGIN_AUTHOR("orenatobr");
 WUPS_PLUGIN_LICENSE("GPLv2");
 
@@ -32,6 +32,7 @@ static FSClient sFs;
 static FSCmdBlock sCmd;
 static bool sFsReady = false;
 static uint32_t sUpid = 0xFFFFFFFF; // process the state below belongs to: it is rebuilt when the process changes
+static volatile uint32_t sVwiiUpid = 0xFFFFFFFF; // process that called MCP_CompatLoadAVFile: the only one where the hooks do anything
 alignas(0x40) static uint8_t sRead[0x40];
 alignas(0x40) static uint8_t sPattern[16];
 
@@ -110,6 +111,10 @@ static void ensureProcess()
 // One slice of work, called from the hooks. Cheap when called more often than every 8 ms.
 static void pump()
 {
+    // VPADRead is called by every process of the console, system ones at boot included (v0.4.0 hung the start up by setting up
+    // FS and Mocha in all of them): act only in the process that loads the vWii firmware.
+    if (OSGetUPID() != sVwiiUpid)
+        return;
     ensureProcess();
     OSTime now = OSGetTime();
     if (now - sLastPump < (OSTime) OSMillisecondsToTicks(8))
@@ -186,6 +191,8 @@ static void pump()
 DECL_FUNCTION(int32_t, VPADRead, VPADChan chan, VPADStatus *buffers, uint32_t count, VPADReadError *outError)
 {
     int32_t res = real_VPADRead(chan, buffers, count, outError);
+    if (OSGetUPID() != sVwiiUpid)
+        return res;
     if (!sVpadCalls++)
         logLine("first VPADRead call (UPID %u)", (unsigned) OSGetUPID());
     pump();
@@ -194,6 +201,7 @@ DECL_FUNCTION(int32_t, VPADRead, VPADChan chan, VPADStatus *buffers, uint32_t co
 
 DECL_FUNCTION(MCPError, MCP_CompatLoadAVFile, int32_t handle, void *ptr, uint32_t *size, MCPCompatAVFile file)
 {
+    sVwiiUpid = OSGetUPID();
     ensureProcess();
     logLine("loader hook call %u, file %d", (unsigned) ++sMcpCalls, (int) file);
     return real_MCP_CompatLoadAVFile(handle, ptr, size, file);

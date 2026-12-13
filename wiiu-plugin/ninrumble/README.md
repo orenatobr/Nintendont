@@ -1,6 +1,6 @@
 # NinRumble
 
-Aroma (WUPS) plugin that makes the Wii U GamePad vibrate for Nintendont running in vWii. Version 0.4.0, not yet confirmed on a console. The 6.529 kernel side works (the Nintendont log shows `Rumble: the game asks 1 0 0 0`), but with v0.3.0 the plugin log stopped 0.3 s after the start: the thread or its process did not survive the switch to vWii. v0.4.0 has no thread.
+Aroma (WUPS) plugin that makes the Wii U GamePad vibrate for Nintendont running in vWii. Version 0.4.1, not yet confirmed on a console. The 6.529 kernel side works (the Nintendont log shows `Rumble: the game asks 1 0 0 0`), but with v0.3.0 the plugin log stopped 0.3 s after the start: the thread or its process did not survive the switch to vWii. v0.4.0 has no thread but hung the console start up because the hook ran in every process; v0.4.1 acts only in the process that calls `MCP_CompatLoadAVFile`.
 
 ## Why a plugin
 Inside vWii there is no path from the Nintendont kernel to the GamePad motor: Bluetooth cannot reach it and the vWii firmware only forwards video I2C to it. The Wii U side can reach the motor with `VPADControlMotor`, so the plugin bridges the two.

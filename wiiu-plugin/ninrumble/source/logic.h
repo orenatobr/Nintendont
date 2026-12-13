@@ -2,8 +2,8 @@
 // Decision logic of NinRumble, kept free of Wii U headers so a host test can run it.
 #include <cstdint>
 
-// The Nintendont kernel writes this signature at 0x13003068 of the vWii MEM2 (offset 0x3068 from its base).
-constexpr uint32_t kSigOffset = 0x3068;
+// The Nintendont kernel writes this signature at 0x130030A0 of the vWii MEM2 (offset 0x30A0 from its base, alone in its cache line).
+constexpr uint32_t kSigOffset = 0x30A0;
 // MotorCommand of the 4 pads, written by the PPC side hook of PADRead (0 off, 1 on, 2 stop at once).
 constexpr uint32_t kMotorOffset = 0x3010;
 

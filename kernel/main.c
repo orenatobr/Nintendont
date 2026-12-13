@@ -564,10 +564,17 @@ int _main( int argc, char *argv[] )
 				lastAsk[k] = ask[k];
 			}
 			//Teconmoon: signature for the Wii U side NinRumble plugin, it scans the physical memory for it to find the base of the vWii MEM2
-			//and then reads the 4 words above (0x13003010) to vibrate the GamePad. Rewritten here in case the PPC side cleared the page.
-			write32(0x13003068, 0x4E494E52); //NINR
-			write32(0x1300306C, 0x4D424C31); //MBL1
-			sync_after_write((void*)0x13003060, 0x20);
+			//and then reads the 4 words at 0x13003010 to vibrate the GamePad. Rewritten here in case the PPC side cleared the page.
+			//0x130030A0 is free: the page is shared with the PPC side (see mem_map.txt) and 6.528 wrote the signature at 0x13003068 and
+			//0x1300306C, which hold PADForceConnected and drcAddress, so the GamePad code read the address 0x4D424C31 (black screen).
+			//Layout of the page shared with the PPC side, kernel writes must stay out of the words the PPC side owns:
+			//0x13003010-0x1300301C pad motor commands (PPC writes), 0x13003020-0x13003024 HID motor and game setting (PPC),
+			//0x13003040-0x13003060 BT motor and channel free, 0x13003060-0x13003070 SIInited, PADSwitchRequired, PADForceConnected,
+			//drcAddress, drcAddressAligned (kernel writes them once in Patch.c, the PPC side reads them), 0x13003080 Triforce test menu,
+			//0x130030A0-0x130030A8 this signature (kernel only), 0x13003100 and up PadBuff and the rest (mem_map.txt).
+			write32(0x130030A0, 0x4E494E52); //NINR
+			write32(0x130030A4, 0x4D424C31); //MBL1
+			sync_after_write((void*)0x130030A0, 0x20);
 			if(changed)
 				dbgprintf("Rumble: the game asks %d %d %d %d (pads 1 to 4)\r\n", (int)ask[0], (int)ask[1], (int)ask[2], (int)ask[3]);
 			RumbleLogTimer = read32(HW_TIMER);

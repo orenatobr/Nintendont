@@ -6,6 +6,16 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+## [6.529] - 2026-12-13
+
+Console run of 6.528 with the NinRumble plugin (Code Veronica): black screen right after the Loading screen, two sessions, no `Rumble:` line. Cause: the signature of 6.528 was written at `0x13003068` and `0x1300306C`, which hold `PADForceConnected` and `drcAddress` (set in `kernel/Patch.c`, read by `PADReadGC.c`); the kernel rewrote them about 20 times a second, so `drcAddress` became `0x4D424C31` and the GamePad code read from that address. Not tried on a console when this entry was written.
+
+### Fixed
+- The signature moved to `0x130030A0`, a line of its own that nothing else uses; `mem_map.txt` now lists `PADForceConnected`, `drcAddress` and the signature.
+
+### Changed
+- `wiiu-plugin/ninrumble` v0.3.0 logs the time of each of the first probes of the scan and calls `VPADInit` only when it first buzzes.
+
 ## [6.528] - 2026-12-13
 
 Console run of 6.527 (Code Veronica): the game asks for rumble correctly (`Rumble: the game asks 1 0 0 0`), but the GamePad has no motor path inside vWii: the Bluetooth probe finds no device and the vWii firmware only forwards video I2C to the GamePad. The Wii U side can reach the motor (VPADControlMotor), so this version starts a bridge: the kernel leaves a signature next to the motor words and the new Aroma plugin `wiiu-plugin/ninrumble` (v0.2.0, not on a console yet) finds them in the physical memory and drives the GamePad. Not tried on a console when this entry was written.

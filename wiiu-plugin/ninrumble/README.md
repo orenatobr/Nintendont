@@ -1,12 +1,12 @@
 # NinRumble
 
-Aroma (WUPS) plugin that makes the Wii U GamePad vibrate for Nintendont running in vWii. Version 0.2.0, not yet confirmed on a console.
+Aroma (WUPS) plugin that makes the Wii U GamePad vibrate for Nintendont running in vWii. Version 0.3.0, not yet confirmed on a console (with Nintendont 6.528 the first run left Code Veronica on a black screen: the kernel signature overwrote `drcAddress`, fixed in 6.529).
 
 ## Why a plugin
 Inside vWii there is no path from the Nintendont kernel to the GamePad motor: Bluetooth cannot reach it and the vWii firmware only forwards video I2C to it. The Wii U side can reach the motor with `VPADControlMotor`, so the plugin bridges the two.
 
 ## How it works
-- The Nintendont kernel (6.528 on) keeps the four motor words of the pads at `0x13003010` of the vWii MEM2 (0 off, 1 on, 2 stop at once) and a signature `NINRMBL1` at `0x13003068`.
+- The Nintendont kernel (6.529 on) keeps the four motor words of the pads at `0x13003010` of the vWii MEM2 (0 off, 1 on, 2 stop at once) and a signature `NINRMBL1` at `0x130030A0`.
 - The plugin hooks `MCP_CompatLoadAVFile` (the call the OS makes while it prepares vWii, the same point evWii and WiiScreenOff use) and starts a thread there.
 - The thread scans the physical memory for the signature with `Mocha_IOSUMemoryRead` (1 MiB steps first, then 64 KiB, then 4 KiB), logs the base it finds (one long buzz), and from then on follows the motor word of player 1 about 60 times a second, calling `VPADControlMotor` while it is 1 and `VPADStopMotor` otherwise.
 - If the signature disappears (another game), it scans again.
@@ -15,7 +15,7 @@ Inside vWii there is no path from the Nintendont kernel to the GamePad motor: Bl
 Until it finds the signature the plugin buzzes the GamePad shortly every 10 seconds, on purpose, so you can tell that the thread is alive inside a Wii game. Everything it does goes to `wiiu/ninrumble.log` on the SD card, one line per step, including the return value of every `VPADControlMotor` call that starts the motor.
 
 ## Install
-Copy `ninrumble.wps` to `wiiu/environments/aroma/plugins/` and reboot the console. Use Nintendont 6.528 or newer.
+Copy `ninrumble.wps` to `wiiu/environments/aroma/plugins/` and reboot the console. Use Nintendont 6.529 or newer.
 
 ## Remove
 Delete `ninrumble.wps` from that folder (and `wiiu/ninrumble.log` if you want). Nothing else is written to the console.

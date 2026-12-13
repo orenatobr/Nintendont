@@ -31,7 +31,12 @@ MEM2
 0x93003040-0x93003050=padread bt motor
 0x93003050-0x93003060=padread bt channel free
 0x93003060-0x93003064=SIInited
+0x93003064=PADSwitchRequired
+0x93003068=PADForceConnected
+0x9300306C=drcAddress (GamePad shared memory)
+0x93003070=drcAddressAligned
 0x93003080-0x93003084=Triforce In Testmenu
+0x930030A0-0x930030A8=NINRMBL1 signature for the Wii U side NinRumble plugin (own cache line, only the kernel writes it)
 0x93003100-0x93003130=PadBuff
 
 0x93003130-0x93003190=pad barrel stuff

@@ -24,7 +24,7 @@
 
 WUPS_PLUGIN_NAME("NinRumble");
 WUPS_PLUGIN_DESCRIPTION("GamePad rumble research for Nintendont in vWii (IOSU dump)");
-WUPS_PLUGIN_VERSION("v0.5.0");
+WUPS_PLUGIN_VERSION("v0.5.1");
 WUPS_PLUGIN_AUTHOR("orenatobr");
 WUPS_PLUGIN_LICENSE("GPLv2");
 
@@ -33,7 +33,9 @@ struct Region {
 };
 // Physical IOSU ranges: MCP and its neighbours (0x05000000), MEM0 with the IOS kernel (0x08000000), the first 24 MiB of the DDR
 // where the IOS processes (FS at 0x10700000 and the others) are loaded.
-static const Region kRegions[] = {{0x05000000u, 0x00300000u}, {0x08000000u, 0x00300000u}, {0x10000000u, 0x01800000u}};
+// v0.5.0 hung on the first range (0x05000000) with a black screen, so the ranges are tried one per boot, the riskiest last.
+static const Region kRegions[] = {{0x10000000u, 0x01800000u}, {0x08000000u, 0x00300000u}, {0x05000000u, 0x00300000u}};
+constexpr uint32_t kRegionCount = sizeof(kRegions) / sizeof(kRegions[0]);
 constexpr uint32_t kFile = 0x100000u; // bytes per output file
 constexpr uint32_t kChunk = 0x8000u;  // bytes per Mocha read
 
@@ -84,6 +86,7 @@ static uint32_t dumpPiece(uint32_t addr, uint32_t size)
     }
     uint32_t failed = 0;
     for (uint32_t off = 0; off < size; off += kChunk) {
+        logLine("rd 0x%08X", (unsigned) (addr + off)); // the last line of the log says where a hang happened
         if (Mocha_IOSUMemoryRead(addr + off, sBuf, kChunk) != MOCHA_RESULT_SUCCESS) {
             failed++;
             memset(sBuf, 0, kChunk);
@@ -94,23 +97,54 @@ static uint32_t dumpPiece(uint32_t addr, uint32_t size)
     return failed;
 }
 
-static void dumpAll()
+static uint32_t readProgress()
+{
+    FSFileHandle fh;
+    if (FSOpenFile(&sFs, &sCmd, "/vol/external01/wiiu/iosu/progress", "r", &fh, FS_ERROR_FLAG_ALL) != FS_STATUS_OK)
+        return 0;
+    alignas(0x40) static uint8_t b[0x40];
+    uint32_t v = 0;
+    if (FSReadFile(&sFs, &sCmd, b, 1, 1, fh, 0, FS_ERROR_FLAG_ALL) == 1)
+        v = b[0];
+    FSCloseFile(&sFs, &sCmd, fh, FS_ERROR_FLAG_ALL);
+    return v;
+}
+
+static void writeProgress(uint32_t v)
+{
+    FSFileHandle fh;
+    if (FSOpenFile(&sFs, &sCmd, "/vol/external01/wiiu/iosu/progress", "w", &fh, FS_ERROR_FLAG_ALL) != FS_STATUS_OK)
+        return;
+    alignas(0x40) static uint8_t b[0x40];
+    b[0] = (uint8_t) v;
+    FSWriteFile(&sFs, &sCmd, b, 1, 1, fh, 0, FS_ERROR_FLAG_ALL);
+    FSCloseFile(&sFs, &sCmd, fh, FS_ERROR_FLAG_ALL);
+}
+
+// One range per boot: the index of the range is stored before the attempt, so a hang in range i is followed by range i+1 on
+// the next boot. The flag file stays until every range was tried.
+static void dumpNext()
 {
     FSMakeDir(&sFs, &sCmd, "/vol/external01/wiiu/iosu", FS_ERROR_FLAG_ALL); // fails if it exists, which is fine
-    OSTime t0 = OSGetTime();
-    uint32_t files = 0, bad = 0;
-    for (const Region &r : kRegions) {
-        for (uint32_t off = 0; off < r.size; off += kFile) {
-            uint32_t n = r.size - off < kFile ? r.size - off : kFile;
-            uint32_t f = dumpPiece(r.begin + off, n);
-            if (f == 0xFFFFFFFF)
-                return;
-            bad += f;
-            files++;
-            logLine("dumped 0x%08X (%u chunks refused)", (unsigned) (r.begin + off), (unsigned) f);
-        }
+    uint32_t idx = readProgress();
+    if (idx >= kRegionCount) {
+        FSRemove(&sFs, &sCmd, "/vol/external01/wiiu/iosudump.on", FS_ERROR_FLAG_ALL);
+        logLine("all %u ranges were tried, flag removed", (unsigned) kRegionCount);
+        return;
     }
-    logLine("dump done: %u files, %u refused chunks, %lld ms", (unsigned) files, (unsigned) bad, (long long) OSTicksToMilliseconds(OSGetTime() - t0));
+    writeProgress(idx + 1);
+    const Region &r = kRegions[idx];
+    logLine("range %u: 0x%08X, %u bytes", (unsigned) idx, (unsigned) r.begin, (unsigned) r.size);
+    OSTime t0 = OSGetTime();
+    uint32_t bad = 0;
+    for (uint32_t off = 0; off < r.size; off += kFile) {
+        uint32_t n = r.size - off < kFile ? r.size - off : kFile;
+        uint32_t f = dumpPiece(r.begin + off, n);
+        if (f == 0xFFFFFFFF)
+            return;
+        bad += f;
+    }
+    logLine("range %u done: %u refused chunks, %lld ms", (unsigned) idx, (unsigned) bad, (long long) OSTicksToMilliseconds(OSGetTime() - t0));
 }
 
 DECL_FUNCTION(MCPError, MCP_CompatLoadAVFile, int32_t handle, void *ptr, uint32_t *size, MCPCompatAVFile file)
@@ -125,9 +159,8 @@ DECL_FUNCTION(MCPError, MCP_CompatLoadAVFile, int32_t handle, void *ptr, uint32_
         sFsReady = true;
         logLine("---- UPID %u title %016llX: mocha init %d", (unsigned) OSGetUPID(), (unsigned long long) OSGetTitleID(), (int) mocha);
         if (mocha == MOCHA_RESULT_SUCCESS && flagPresent()) {
-            FSRemove(&sFs, &sCmd, "/vol/external01/wiiu/iosudump.on", FS_ERROR_FLAG_ALL); // run once
-            logLine("iosudump.on found, dumping the IOSU ranges");
-            dumpAll();
+            logLine("iosudump.on found");
+            dumpNext();
         }
     }
     logLine("loader hook call %u, file %d", (unsigned) sCalls, (int) file);

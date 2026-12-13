@@ -1,31 +1,26 @@
 # NinRumble
 
-Aroma (WUPS) plugin that makes the Wii U GamePad vibrate for Nintendont running in vWii. Version 0.4.1, not yet confirmed on a console. The 6.529 kernel side works (the Nintendont log shows `Rumble: the game asks 1 0 0 0`), but with v0.3.0 the plugin log stopped 0.3 s after the start: the thread or its process did not survive the switch to vWii. v0.4.0 has no thread but hung the console start up because the hook ran in every process; v0.4.1 acts only in the process that calls `MCP_CompatLoadAVFile`.
+Aroma (WUPS) plugin for the research on GamePad rumble of Nintendont in vWii. Version 0.5.0 is a read-only IOSU memory dumper; it does not vibrate anything yet.
 
-## Why a plugin
-Inside vWii there is no path from the Nintendont kernel to the GamePad motor: Bluetooth cannot reach it and the vWii firmware only forwards video I2C to it. The Wii U side can reach the motor with `VPADControlMotor`, so the plugin bridges the two.
+## What the console logs showed
+- The kernel side works: the Nintendont log has `Rumble: the game asks 1 0 0 0` and the kernel keeps the motor words and the `NINRMBL1` signature at `0x13003010` / `0x130030A0` of the vWii MEM2 (6.529).
+- v0.3.0 (thread) logged 12 probes and stopped 0.3 s after its start. v0.4.1 (hook of `VPADRead`) logged only the four calls of the loader hook (`MCP_CompatLoadAVFile`, UPID 15, title `0005000247434445`) and never saw a `VPADRead` call during minutes of play.
+- Reason: after `MCP_CompatLoadAVFile` returns, the Espresso cores are switched to vWii mode ([cafe2wii](https://wiiubrew.org/wiki/cafe2wii)), so no Cafe OS code (thread, `VPADRead`, `VPADControlMotor`) runs while a vWii game runs. Only the IOSU (the ARM side of the Wii U) stays alive, so the rumble needs code there.
 
-## How it works
-- The Nintendont kernel (6.529 on) keeps the four motor words of the pads at `0x13003010` of the vWii MEM2 (0 off, 1 on, 2 stop at once) and a signature `NINRMBL1` at `0x130030A0`.
-- The plugin hooks `VPADRead`, which the process that owns the GamePad calls every frame while vWii runs, and does a slice of work (at most every 8 ms) inside it. `MCP_CompatLoadAVFile` is hooked only to log.
-- The slice scans the physical memory for the signature with `Mocha_IOSUMemoryRead` (1 MiB steps first, then 64 KiB, then 4 KiB), logs the base it finds (one long buzz), and from then on follows the motor word of player 1 about 60 times a second, calling `VPADControlMotor` while it is 1 and `VPADStopMotor` otherwise.
-- If the signature disappears (another game), it scans again.
+## What v0.5.0 does
+When the file `wiiu/iosudump.on` exists on the SD card, the first call of the hook copies the IOSU physical ranges `0x05000000` (3 MiB), `0x08000000` (3 MiB) and `0x10000000` (24 MiB) to `wiiu/iosu/XXXXXXXX.bin` (1 MiB per file), deletes the flag file and logs to `wiiu/ninrumble.log`. Without the flag file it only logs the call. It reads physical memory through `Mocha_IOSUMemoryRead` and writes nothing to the console memory or the NAND. The dump is then searched offline for the IOSU module that handles the GamePad motor.
 
-## Test behaviour
-Everything goes to `wiiu/ninrumble.log` on the SD card, one line per step, including a heartbeat every 5 seconds (`alive: VPADRead calls N, loader hook calls M, ...`) that tells a hook that never ran from a scan that found nothing, and the return value of every `VPADControlMotor` call that starts the motor. FS and Mocha are set up again whenever the process id changes.
-
-## Install
-Copy `ninrumble.wps` to `wiiu/environments/aroma/plugins/` and reboot the console. Use Nintendont 6.529 or newer.
+## Use
+1. Copy `ninrumble.wps` to `wiiu/environments/aroma/plugins/`, create an empty file `wiiu/iosudump.on`, reboot.
+2. Launch any GameCube game once (the dump runs before vWii starts, so the launch takes a few seconds longer).
+3. Read `wiiu/ninrumble.log` and copy the `wiiu/iosu` folder to the computer.
 
 ## Remove
-Delete `ninrumble.wps` from that folder (and `wiiu/ninrumble.log` if you want). Nothing else is written to the console.
+Delete `ninrumble.wps` from that folder (and `wiiu/ninrumble.log`, `wiiu/iosu`).
 
 ## Build
 ```
 docker build . -t ninrumble_builder
 docker run --rm -v "$PWD":/project ninrumble_builder make
 ```
-Host test of the decision logic: `c++ -std=c++17 tests/logic_test.cpp -o /tmp/lt && /tmp/lt`.
-
-## Risks
-Reading physical memory through the IOSU can fault if the address is not mapped, which would hang the console until a power cycle (nothing is written to the NAND). The scan only visits MEM1 and the application memory area and logs its progress, so the last line of the log says where it stopped.
+`source/logic.h` and `tests/logic_test.cpp` hold the memory scan of the abandoned Cafe side bridge; the host test still runs: `c++ -std=c++17 tests/logic_test.cpp -o /tmp/lt && /tmp/lt`.

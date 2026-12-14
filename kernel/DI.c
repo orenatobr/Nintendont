@@ -50,6 +50,18 @@ extern u32 s_cnt;
 extern int dbgprintf( const char *fmt, ...);
 #endif
 
+/* Teconmoon: with XFB Scan on (a diagnostic setting) the first 200 disc reads of the game are logged, so a log of a game that
+   stops shows how far it loaded. The macro above silences the debug build lines, so this one goes to the real function by its symbol. */
+extern int DiDiag(const char *fmt, ...) __asm__("dbgprintf");
+static u32 DiDiagCount = 0;
+static inline void DiDiagRead(u32 Offset, u32 Length, u32 rawAddr)
+{
+	if(DiDiagCount >= 200 || !ConfigGetConfig(NIN_CFG_XFB_SCAN))
+		return;
+	DiDiagCount++;
+	DiDiag("DI read %d: offset 0x%08x length 0x%08x to 0x%08x\r\n", (int)DiDiagCount, Offset, Length, rawAddr);
+}
+
 struct ipcmessage DI_CallbackMsg;
 u32 DI_MessageQueue = 0xFFFFFFFF;
 static u8 *DI_MessageHeap = NULL;
@@ -743,6 +755,7 @@ void DIUpdateRegisters( void )
 				}
 
 				dbgprintf( "DIP:DVDReadA8( 0x%08x, 0x%08x, 0x%08x )\r\n", Offset, Length, rawAddr );
+				DiDiagRead(Offset, Length, rawAddr);
 
 				if( TRIGame && Offset >= 0x1F000000 )
 				{

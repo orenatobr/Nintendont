@@ -12,6 +12,13 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.532] - 2026-12-14
+
+Diagnostics for the two games with no verified cause, Wario World (dies on the progressive scan question) and Final Fantasy Crystal Chronicles (black screen).
+
+### Added
+- With `XfbScan = True` in the game ini the kernel also logs the first 200 disc reads of the game (`DI read N: offset 0x... length 0x... to 0x...`). A log of a game that stops now shows how far it loaded; together with the XFB scan lines (is the picture black, or does it show something) it tells whether the game is stuck loading, drawing or waiting. Nothing changes for a game without `XfbScan`.
+
 ## [6.531] - 2026-12-14
 
 Console run of 6.530 (Wii U). HOME: the game was shown stretched to 16:9 in the background and jumped back to 4:3 when the menu closed ("feio demais"); Sphinx: the picture is bright again with `Sharp = False` and the thin bars remain; Evolution Worlds: the bar remains; Wario World: crashes already at the progressive scan question; Final Fantasy Crystal Chronicles: still a black screen. Five offline analyses (the game executables run in a PPC emulator) are behind this version; Wario World and Crystal Chronicles have no verified cause yet.

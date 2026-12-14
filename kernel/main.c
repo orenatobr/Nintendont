@@ -528,9 +528,9 @@ int _main( int argc, char *argv[] )
 		//Teconmoon: log what is decided, the DMCU registers also matter to plugins that patch the GamePad display
 		dbgprintf("WiiU aspect: console 16:9=%d, Wii U Widescreen option=%d (Resident Evil 4 counts as on), DMCU register 0xd8006a0=%08x, config=%08x\r\n",
 			isWidescreen, ConfigGetWiiUWide(), ori_widesetting, ncfg->Config);
-		screenAspect = NinScreenAspect(isWidescreen, ori_widesetting);
 		gameAspect = NinGameAspect(ConfigGetWiiUWide(), isWidescreen, ori_widesetting);
-		//the Loading screen is up until the game is loaded: it is 16:9 whatever the game asks for
+		//the Loading screen and the HOME menu have the aspect of the game (its ini: 16:9 for a 16:9 game, 4:3 for a 4:3 one), from the start
+		screenAspect = gameAspect;
 		WriteAspect(screenAspect);
 		aspectPending = (gameAspect != screenAspect);
 		dbgprintf("WiiU aspect: screens=%08x game=%08x, the game value %s\r\n", screenAspect, gameAspect, aspectPending ? "waits for the game" : "is the same");

@@ -461,10 +461,9 @@ u32 HomeMenu(void)
 			wait_ms(33);
 	}
 	/* on exit the kernel restores the value of the console by itself */
-	if (choice != HOME_ITEM_EXIT)
-		ask_kernel(NIN_STATUS_ASPECT_GAME);
 	if (choice == HOME_ITEM_RESET)
 	{
+		ask_kernel(NIN_STATUS_ASPECT_GAME); /* the game restarts: nothing of the menu is left to hide */
 		/* the same status as the reset combo: the kernel raises the reset interrupt and sends the button */
 		*RESET_STATUS = 0x3DEA;
 		wait_ms(300);
@@ -474,6 +473,9 @@ u32 HomeMenu(void)
 	neutral_pads();
 	if (playing && choice != HOME_ITEM_EXIT)
 		DSP[AUDIO_DMA] |= AUDIO_PLAY;
+	/* last: the menu is still on screen until the game draws again, so the game aspect (applied a quarter of a second later by the kernel) must not come earlier */
+	if (choice != HOME_ITEM_EXIT && choice != HOME_ITEM_RESET)
+		ask_kernel(NIN_STATUS_ASPECT_GAME);
 	return (choice == HOME_ITEM_EXIT) ? HOME_EXIT : HOME_CONTINUE;
 }
 #endif

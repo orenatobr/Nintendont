@@ -437,6 +437,7 @@ u32 HomeMenu(void)
 	const u32 playing = DSP[AUDIO_DMA] & AUDIO_PLAY;
 	silence();
 	ask_kernel(NIN_STATUS_ASPECT_SCREEN); /* the menu is 16:9 whatever the game asks for */
+	wait_ms(HOME_ASPECT_SETTLE_MS); /* the Wii U needs a moment to change the aspect: nothing is drawn before, or the menu would show 4:3 first */
 	{
 		const u32 r = PADREAD(1);
 		prev = buttons();

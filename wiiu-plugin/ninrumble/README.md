@@ -1,22 +1,17 @@
-# NinRumble
+# NinRumble (archived)
 
-Aroma (WUPS) plugin for the research on GamePad rumble of Nintendont in vWii. Version 0.5.0 is a read-only IOSU memory dumper; it does not vibrate anything yet.
+Research on making the Wii U GamePad vibrate for Nintendont in vWii. **Archived: there is no working solution, and the experimental builds hung the console. Do not install a build with the IOSU dump.** Version 0.6.0 is inert (it only forwards `MCP_CompatLoadAVFile`); the dump is compiled in only with `-DNINRUMBLE_IOSU_DUMP`.
 
-## What the console logs showed
-- The kernel side works: the Nintendont log has `Rumble: the game asks 1 0 0 0` and the kernel keeps the motor words and the `NINRMBL1` signature at `0x13003010` / `0x130030A0` of the vWii MEM2 (6.529).
-- v0.3.0 (thread) logged 12 probes and stopped 0.3 s after its start. v0.4.1 (hook of `VPADRead`) logged only the four calls of the loader hook (`MCP_CompatLoadAVFile`, UPID 15, title `0005000247434445`) and never saw a `VPADRead` call during minutes of play.
-- Reason: after `MCP_CompatLoadAVFile` returns, the Espresso cores are switched to vWii mode ([cafe2wii](https://wiiubrew.org/wiki/cafe2wii)), so no Cafe OS code (thread, `VPADRead`, `VPADControlMotor`) runs while a vWii game runs. Only the IOSU (the ARM side of the Wii U) stays alive, so the rumble needs code there.
+## What works
+The Nintendont kernel side (6.529): the game asks for rumble (`Rumble: the game asks 1 0 0 0` in `ndebug.log`) and the kernel keeps the four motor words at `0x13003010` and the signature `NINRMBL1` at `0x130030A0` of the vWii MEM2. Pro Controller, Wiimote and GameCube pads vibrate through the normal paths.
 
-## What v0.5.0 does
-When the file `wiiu/iosudump.on` exists on the SD card, the first call of the hook copies the IOSU physical ranges `0x05000000` (3 MiB), `0x08000000` (3 MiB) and `0x10000000` (24 MiB) to `wiiu/iosu/XXXXXXXX.bin` (1 MiB per file), deletes the flag file and logs to `wiiu/ninrumble.log`. Without the flag file it only logs the call. It reads physical memory through `Mocha_IOSUMemoryRead` and writes nothing to the console memory or the NAND. The dump is then searched offline for the IOSU module that handles the GamePad motor.
+## Why the GamePad cannot be reached
+1. No Cafe OS code runs during a vWii game. The hook of `MCP_CompatLoadAVFile` runs once in the forwarder process (UPID 15, title `0005000247434445`); right after it returns the Espresso cores switch to vWii mode ([cafe2wii](https://wiiubrew.org/wiki/cafe2wii)). The thread of v0.3.0 stopped 0.3 s after its start (12 probes logged) and, with v0.4.1, `VPADRead` was never called again during minutes of play. So `VPADControlMotor` is not available.
+2. Bluetooth does not reach the GamePad, and the `fw.img` DRC module forwards only the video I2C writes (see `CHANGELOG.md`, 6.527).
+3. Only the IOSU stays alive. According to the [libdrc notes](https://garyodernichts.github.io/libdrc/docs/re/gpio.html) the motor is a GPIO of the GamePad itself (`GPIO4`, register `F0005114`), not a documented command of the wireless protocol; nothing documents which IOSU module sends it, so it would take reverse engineering of the IOSU firmware, which is not available here.
 
-## Use
-1. Copy `ninrumble.wps` to `wiiu/environments/aroma/plugins/`, create an empty file `wiiu/iosudump.on`, reboot.
-2. Launch any GameCube game once (the dump runs before vWii starts, so the launch takes a few seconds longer).
-3. Read `wiiu/ninrumble.log` and copy the `wiiu/iosu` folder to the computer.
-
-## Remove
-Delete `ninrumble.wps` from that folder (and `wiiu/ninrumble.log`, `wiiu/iosu`).
+## What went wrong with the dumper
+v0.5.0 and v0.5.1 copied IOSU physical ranges (`0x05000000`, `0x08000000`, `0x10000000`) to the SD card through `Mocha_IOSUMemoryRead`. The first run ended on a black screen with no file written; the second hung on the launch of a game and then at the boot. The SD card was clean (`fsck_msdos`). Removing the plugin and the flag file `wiiu/iosudump.on` is the recovery. Reads of 8 bytes at `0x50000000` and up were fine, reads of large ranges at the IOSU addresses were not.
 
 ## Build
 ```

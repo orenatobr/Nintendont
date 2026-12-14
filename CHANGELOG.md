@@ -6,6 +6,9 @@ All notable changes of this fork are listed here. The fork follows
 
 ## [Unreleased]
 
+### Notes
+- GamePad rumble in vWii: not possible with what we have. The plugin route (`wiiu-plugin/ninrumble`) is archived: no Cafe OS code runs while a vWii game runs, and reading IOSU memory to look for the motor path hung the console. Details in `wiiu-plugin/ninrumble/README.md`. The kernel keeps the rumble words for the other controllers.
+
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 

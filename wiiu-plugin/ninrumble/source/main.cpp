@@ -1,4 +1,9 @@
-// NinRumble v0.5.0: research step, IOSU memory dumper.
+// NinRumble v0.6.0: ARCHIVED. The IOSU memory dumper below is compiled out unless NINRUMBLE_IOSU_DUMP is defined: both console
+// runs with it (v0.5.0 and v0.5.1) ended with the console hung on the launch of a game and, after a power cycle, at the boot,
+// while the card was clean (fsck_msdos). Do not install a build with the dump. Without it the plugin only logs the hook calls.
+// Why the research stopped: see wiiu-plugin/ninrumble/README.md.
+//
+// (history) v0.5.0: research step, IOSU memory dumper.
 //
 // What the logs of v0.3.0 and v0.4.1 showed: the plugin hook of MCP_CompatLoadAVFile runs in the forwarder process of the game
 // (title 0005000247434445 for Code Veronica) and, right after it returns, the Espresso cores are switched to vWii mode (see
@@ -23,11 +28,12 @@
 #include <wups.h>
 
 WUPS_PLUGIN_NAME("NinRumble");
-WUPS_PLUGIN_DESCRIPTION("GamePad rumble research for Nintendont in vWii (IOSU dump)");
-WUPS_PLUGIN_VERSION("v0.5.1");
+WUPS_PLUGIN_DESCRIPTION("ARCHIVED research plugin, inert unless built with NINRUMBLE_IOSU_DUMP");
+WUPS_PLUGIN_VERSION("v0.6.0");
 WUPS_PLUGIN_AUTHOR("orenatobr");
 WUPS_PLUGIN_LICENSE("GPLv2");
 
+#ifdef NINRUMBLE_IOSU_DUMP
 struct Region {
     uint32_t begin, size;
 };
@@ -146,9 +152,11 @@ static void dumpNext()
     }
     logLine("range %u done: %u refused chunks, %lld ms", (unsigned) idx, (unsigned) bad, (long long) OSTicksToMilliseconds(OSGetTime() - t0));
 }
+#endif
 
 DECL_FUNCTION(MCPError, MCP_CompatLoadAVFile, int32_t handle, void *ptr, uint32_t *size, MCPCompatAVFile file)
 {
+#ifdef NINRUMBLE_IOSU_DUMP
     if (!sCalls++) {
         FSInit();
         FSAddClient(&sFs, FS_ERROR_FLAG_NONE);
@@ -164,6 +172,8 @@ DECL_FUNCTION(MCPError, MCP_CompatLoadAVFile, int32_t handle, void *ptr, uint32_
         }
     }
     logLine("loader hook call %u, file %d", (unsigned) sCalls, (int) file);
+#endif
+    // default build: no file system, no Mocha, nothing but the original call
     return real_MCP_CompatLoadAVFile(handle, ptr, size, file);
 }
 

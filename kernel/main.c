@@ -75,7 +75,11 @@ bool wiiVCInternal = false;
 bool isWidescreen = false;
 
 /* Teconmoon: the aspect of the game waits until the game is loaded, so the Loading screen of the loader stays 16:9 (see WiiUAspect.h) */
-static u32 screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0, menuOpen = 0;
+/* HW_TIMER ticks (1898437 a second): half a second after the game is loaded, a quarter of a second after the HOME menu is closed.
+   Both are guesses for how long the game needs to draw its own picture, to be tuned on a console. */
+#define ASPECT_DELAY_LOAD	949219
+#define ASPECT_DELAY_MENU	474609
+static u32 screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0, aspectDelay = ASPECT_DELAY_LOAD, menuOpen = 0;
 
 static void WriteAspect(u32 value)
 {
@@ -90,7 +94,7 @@ static void ApplyGameAspect(u32 kernelStart)
 {
 	if(!aspectPending || menuOpen)
 		return;
-	if((aspectLoaded && TimerDiffTicks(aspectTimer) > 949219) || TimerDiffSeconds(kernelStart) > 60)
+	if(aspectLoaded ? (TimerDiffTicks(aspectTimer) > aspectDelay) : (TimerDiffSeconds(kernelStart) > 60))
 	{
 		aspectPending = 0;
 		WriteAspect(gameAspect);
@@ -103,6 +107,7 @@ static void GameLoaded(void)
 	if(!aspectLoaded)
 	{
 		aspectLoaded = 1;
+		aspectDelay = ASPECT_DELAY_LOAD;
 		aspectTimer = read32(HW_TIMER);
 	}
 }
@@ -743,10 +748,23 @@ int _main( int argc, char *argv[] )
 		if(reset_status == NIN_STATUS_ASPECT_SCREEN || reset_status == NIN_STATUS_ASPECT_GAME)
 		{	//Teconmoon: the HOME menu is 16:9 while it is open, the game gets its aspect back
 			menuOpen = (reset_status == NIN_STATUS_ASPECT_SCREEN);
-			if(IsWiiU())
-				WriteAspect(menuOpen ? screenAspect : gameAspect);
-			if(!menuOpen)
-				aspectPending = 0;
+			if(menuOpen)
+			{
+				if(IsWiiU())
+					WriteAspect(screenAspect);
+			}
+			else if(IsWiiU() && gameAspect != screenAspect)
+			{
+				if(aspectLoaded)
+				{	//the menu is still on screen when it asks for the game: the game aspect waits a quarter of a second so the game draws its own picture first
+					aspectPending = 1;
+					aspectDelay = ASPECT_DELAY_MENU;
+					aspectTimer = read32(HW_TIMER);
+				}
+				else if(!aspectPending)	//never loaded and the 60 second fallback already wrote the game value, the menu replaced it
+					WriteAspect(gameAspect);
+				//else the menu closed during the Loading screen: the first start rule keeps going
+			}
 			write32(RESET_STATUS, 0);
 			sync_after_write((void*)RESET_STATUS, 0x20);
 		}

@@ -12,6 +12,13 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.530] - 2026-12-14
+
+Console run of 6.529 (Wii U), nine games. Confirmed by the user: Baten Kaitos 2, Geist (16:9), Killer 7 and Metal Gear Solid are right; the save of Sphinx works. Still open after that run: the HOME menu of a 4:3 game, Evolution Worlds, Final Fantasy Crystal Chronicles (black screen), Sphinx (dark picture, thin bars) and Wario World (crash on Yes at the progressive scan question).
+
+### Fixed
+- The HOME menu of a 4:3 game: when it was closed, the picture went to 4:3 while the menu was still on screen and only then did the game come back. The loader now asks the kernel for the game aspect as its last step, and the kernel applies it a quarter of a second after that request, so the game draws its own picture first. The Reset choice of the menu takes the same delayed path. The quarter of a second is a guess (named `ASPECT_DELAY_MENU` in `kernel/main.c`) and needs a console test. Not fixed here: a 4:3 game that "starts in 4:3 and quickly goes to 16:9" (the log of 6.529 shows the kernel writing 4:3 once at the start and the Loading screen 16:9, so the moment it happens is not known). The 60 second fallback only applies to the first start now (it would have applied the aspect at once on a menu closed late in a long game).
+
 ## [6.529] - 2026-12-13
 
 Console run of 6.528 with the NinRumble plugin (Code Veronica): black screen right after the Loading screen, two sessions, no `Rumble:` line. Cause: the signature of 6.528 was written at `0x13003068` and `0x1300306C`, which hold `PADForceConnected` and `drcAddress` (set in `kernel/Patch.c`, read by `PADReadGC.c`); the kernel rewrote them about 20 times a second, so `drcAddress` became `0x4D424C31` and the GamePad code read from that address. Not tried on a console when this entry was written.

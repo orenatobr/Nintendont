@@ -26,7 +26,7 @@ int main(void)
 	unsigned other[2] = { 0xA07D0102, 0xB09D010A };
 	assert(NinCropRight(other, 2, 624) == 0);
 
-	assert(NinPanWidth(0x474557) == 624);
+	assert(NinPanWidth(0x474557) == 0);	/* Evolution Worlds: no crop, the bar is in the 3D viewport (see EwViewport.h) */
 	assert(NinPanWidth(0x474344) == 608);	/* Resident Evil Code: Veronica X */
 	assert(NinPanWidth(0x474D53) == 0);
 

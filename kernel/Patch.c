@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../common/include/AdjustOverscan.h"
 #include "../common/include/CheatRevision.h"
 #include "../common/include/CropRight.h"
+#include "../common/include/EwViewport.h"
 #include "../common/include/SharpFilter.h"
 #include "../common/include/PsoCalendar.h"
 #include "../common/include/SphinxCard.h"
@@ -42,6 +43,7 @@ static u32 StaticGctWanted();
 #include "../common/include/LetterboxTables.h"
 #include "../common/include/Re4Mode.h"
 #include "../common/include/BgeMode.h"
+#include "../common/include/SphinxMode.h"
 #include "PatchTimers.h"
 #include "TRI.h"
 #include "Config.h"
@@ -1975,10 +1977,20 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 		u32 cut = NinCropRight((volatile unsigned*)Buffer, Length / 4, NinPanWidth(TITLE_ID));
 		dbgprintf("Patch:[right edge] %d place(s), %d columns read, in 0x%08X\r\n", cut, NinPanWidth(TITLE_ID), (u32)Buffer);
 	}
+	if(TITLE_ID == 0x474557)
+	{	//Teconmoon: the 3D viewport fills the width of the EFB, not the 4:3 window that the 688 wide video mode moves left (see EwViewport.h)
+		u32 view = NinEwViewport((volatile unsigned*)Buffer, Length / 4);
+		dbgprintf("Patch:[EW viewport] %d place(s) changed, the 3D fills the EFB width, in 0x%08X\r\n", view, (u32)Buffer);
+	}
 	if(TITLE_ID == 0x474745)
 	{	//Teconmoon: Beyond Good & Evil USA draws its 16:9 picture inside the 4:3 frame; the GX copy takes the picture only (see BgeMode.h)
 		u32 bge = NinPatchBgeMode((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[BGE 16:9 copy] %d place(s) changed in 0x%08X\r\n", bge, (u32)Buffer);
+	}
+	if(TITLE_ID == 0x475850)
+	{	//Teconmoon: Sphinx draws 448 lines in its 480 line frame; the copy takes the 448 lines (see SphinxMode.h)
+		u32 sphinx = NinPatchSphinxMode((volatile unsigned*)Buffer, Length / 4);
+		dbgprintf("Patch:[Sphinx 448 copy] %d place(s) changed in 0x%08X\r\n", sphinx, (u32)Buffer);
 	}
 	{	//Teconmoon: 448 line letterbox tables that the table scanner does not recognize (see LetterboxTables.h)
 		u32 tables = NinPatchLetterboxTables((volatile unsigned*)Buffer, Length / 4);
@@ -1993,6 +2005,8 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 			u32 func = (u32)Buffer + starts[0] * 4, first = read32(func), op = first >> 26;
 			if(op == 18 || op == 16 || op == 19)	//a branch cannot be copied into the hook
 				dbgprintf("Patch:[GXAdjustForOverscan] 0x%08X starts with a branch, skipped\r\n", func);
+			else if(NinSkipOverscanHook(TITLE_ID))
+				dbgprintf("Patch:[GXAdjustForOverscan] 0x%08X not hooked for this title, the game's own ver 16 is kept\r\n", func);
 			else if(NinKeepRenderHeight(TITLE_ID))
 			{
 				u32 hook = PatchCopy(VIOverscanKeepHook, VIOverscanKeepHook_size);
@@ -2647,7 +2661,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 						}
 					}
 					//Teconmoon: after the video mode is final. An interlaced mode keeps the deflicker filter of the game, without it every other line shows
-					if(!ConfigGetConfig(NIN_CFG_NO_SHARP) && NinSharpFilter((unsigned char*)Buffer+i))
+					if(!ConfigGetConfig(NIN_CFG_NO_SHARP) && NinSharpAllowed(TITLE_ID) && NinSharpFilter((unsigned char*)Buffer+i))
 						dbgprintf("Patch:[sharp] vertical filter of the table 0x%08X is now 00 00 01 3E 01 00 00\r\n", (u32)Buffer+i);
 					if(ConfigGetVideoScale() >= 40 && ConfigGetVideoScale() <= 120)
 					{

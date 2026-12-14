@@ -1,6 +1,5 @@
 #include "HomeMenu.h"
 #include "HomeMenuAssets.h"
-#include "WiiUAspect.h"
 
 typedef struct { int y, cb, cr; } Col;
 
@@ -324,8 +323,9 @@ extern volatile u16 fake_dsp[];
 #define DSP ((volatile u16 *)0xCC005000)
 #endif
 
-/* how long the game stays stopped after it asked for its aspect: the kernel writes it after 250 ms, the picture needs a moment to settle */
-#define HOME_ASPECT_SETTLE_MS 330
+/* The bit of the PADRead result that says "HOME is held" while the menu runs. It is not bit 31: that one is the rumble mask of player 1
+   (the GamePad since 6.523), always set, so HOME never looked pressed again and the menu did not close with it. */
+#define HOME_HELD 1u
 
 /* the audio DMA of the game: DSP register 0xCC005036 (index 27), bit 15 plays */
 #define AUDIO_DMA 27
@@ -357,17 +357,6 @@ static void wait_ms(u32 ms)
 		;
 }
 
-/* Leaves a request in the status word and waits (up to 100 ms) for the kernel to take it. */
-static void ask_kernel(u32 status)
-{
-	u32 i;
-	*RESET_STATUS = status;
-	for (i = 0; i < 100 && *RESET_STATUS == status; i++)
-		wait_ms(1);
-	if (*RESET_STATUS == status)
-		*RESET_STATUS = 0;
-}
-
 static u32 buttons(void)
 {
 	u32 b = 0;
@@ -397,23 +386,6 @@ static int screen(hm_addr *base, u32 *pitch, int *width, int *height)
 	return *width && *height && phys + *pitch * *height <= 0x01800000;
 }
 
-/* Paints the frame buffer the video interface scans black (YCbYCr: Y 16, Cb and Cr 128). The game is stopped, so nothing draws over it
-   until the game runs again. */
-static void black(void)
-{
-	hm_addr base;
-	u32 pitch;
-	int w, h, x, y;
-	if (!screen(&base, &pitch, &w, &h))
-		return;
-	for (y = 0; y < h; y++)
-	{
-		volatile u32 *p = (volatile u32 *)(base + (hm_addr)y * pitch);
-		for (x = 0; x < w / 2; x++)
-			p[x] = 0x10801080u;
-	}
-}
-
 /* Returns when no button and no HOME is held, so the press that closed the menu does not reach the game. */
 static void wait_released(void)
 {
@@ -423,7 +395,7 @@ static void wait_released(void)
 		u32 r;
 		silence();
 		r = PADREAD(1);
-		if (!(r & 0x80000000) && !buttons())
+		if (!(r & HOME_HELD) && !buttons())
 			return;
 		wait_ms(16);
 	}
@@ -436,19 +408,17 @@ u32 HomeMenu(void)
 	u32 shown_tfbl = 0, dimmed_tfbl = 0, frames = 0;
 	const u32 playing = DSP[AUDIO_DMA] & AUDIO_PLAY;
 	silence();
-	ask_kernel(NIN_STATUS_ASPECT_SCREEN); /* the menu is 16:9 whatever the game asks for */
-	wait_ms(HOME_ASPECT_SETTLE_MS); /* the Wii U needs a moment to change the aspect: nothing is drawn before, or the menu would show 4:3 first */
 	{
 		const u32 r = PADREAD(1);
 		prev = buttons();
-		home_prev = (r >> 31);
+		home_prev = (r & HOME_HELD);
 	}
 	while (choice < 0)
 	{
 		silence(); /* the audio interrupt of the game may start a block again */
 		const u32 r = PADREAD(1);
 		const u32 b = buttons();
-		const u32 home = r >> 31;
+		const u32 home = r & HOME_HELD;
 		const u32 edges = b & ~prev;
 		const u32 tfbl = VI[0x1C / 4];
 		prev = b;
@@ -481,10 +451,8 @@ u32 HomeMenu(void)
 		if (choice < 0)
 			wait_ms(33);
 	}
-	/* on exit the kernel restores the value of the console by itself */
 	if (choice == HOME_ITEM_RESET)
 	{
-		ask_kernel(NIN_STATUS_ASPECT_GAME); /* the game restarts: nothing of the menu is left to hide */
 		/* the same status as the reset combo: the kernel raises the reset interrupt and sends the button */
 		*RESET_STATUS = 0x3DEA;
 		wait_ms(300);
@@ -494,14 +462,6 @@ u32 HomeMenu(void)
 	neutral_pads();
 	if (playing && choice != HOME_ITEM_EXIT)
 		DSP[AUDIO_DMA] |= AUDIO_PLAY;
-	/* last: the picture goes black first, then the aspect of the game is asked for (the kernel writes it a quarter of a second later) and
-	   the game stays stopped until it is in place, so the stretched 16:9 picture of a 4:3 game never shows when the menu closes */
-	if (choice != HOME_ITEM_EXIT && choice != HOME_ITEM_RESET)
-	{
-		black();
-		ask_kernel(NIN_STATUS_ASPECT_GAME);
-		wait_ms(HOME_ASPECT_SETTLE_MS);
-	}
 	return (choice == HOME_ITEM_EXIT) ? HOME_EXIT : HOME_CONTINUE;
 }
 #endif

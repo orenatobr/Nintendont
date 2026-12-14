@@ -12,6 +12,21 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.533] - 2026-12-14
+
+Console run of 6.531 and 6.532 (Wii U). Worked: Final Fantasy Crystal Chronicles and Wario World with the ini lines below, and Sphinx without any black bar. Not right: the HOME menu "regressed absurdly" (the game was shown stretched while it closed, and a sound glitch on close), HOME did not close the menu, and the black bar of Evolution Worlds is still there (45 columns of 640 now, see `XFB scan` lines `right=45`).
+
+### Changed
+- The Loading screen and the HOME menu have the aspect of the game: 16:9 for a 16:9 game, 4:3 for a 4:3 one (the game ini `AspectRatio`, from the start of the kernel). This replaces the 16:9 screens of 6.5xx and all the aspect switches around the menu (the black frame, the 330 ms waits of 6.531 and 6.530's delayed switch are gone, and so is the sound glitch they caused: the audio of the game was switched on again before the waits).
+
+### Fixed
+- The HOME button closes the HOME menu (it did nothing). The menu read "HOME is held" from bit 31 of the PADRead result, which is also the rumble mask of player 1 and has been always set since 6.523 for a GamePad player, so HOME never looked pressed again; it is bit 0 now. The same bug made the wait after closing last up to two seconds. Host test `scripts/test_home_flow.sh` (bit 31 set all the time, HOME held, released, pressed).
+
+- Evolution Worlds: the 45 black columns that remained on the right after 6.531 (`XFB scan ... right=45`). They are the scissor of the 3D (0 to 595 = 640 * 640/688, the same fbWidth / viWidth scale as the viewport): one more instruction of the camera apply function (`fmuls f0,f2,f31` at 0x8018E178 becomes `fmr f0,f7`) puts the right edge of the scissor at the frame width. Emulated: scissor width 0x253 before, 0x280 after. The log has a second line, `Patch:[EW scissor] 1 place(s) changed`.
+
+### Added
+- `teconmoon/GCCE.ini` and `teconmoon/GWWE.ini` (Crystal Chronicles, Wario World): `ProgressiveScan = False`, `Sharp = False`, `VideoScale = 0`. Both games ran with these lines on a console (6.531), and not with the defaults. `teconmoon/codes/GCCE01.gct` and `GWWE01.gct` are their 16:9 Gecko files (they were off during that run: the next run has them on).
+
 ## [6.532] - 2026-12-14
 
 Diagnostics for the two games with no verified cause, Wario World (dies on the progressive scan question) and Final Fantasy Crystal Chronicles (black screen).

@@ -1978,9 +1978,11 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 		dbgprintf("Patch:[right edge] %d place(s), %d columns read, in 0x%08X\r\n", cut, NinPanWidth(TITLE_ID), (u32)Buffer);
 	}
 	if(TITLE_ID == 0x474557)
-	{	//Teconmoon: the 3D viewport fills the width of the EFB, not the 4:3 window that the 688 wide video mode moves left (see EwViewport.h)
+	{	//Teconmoon: the 3D viewport and scissor fill the width of the EFB, not the 4:3 window that the 688 wide video mode moves left (see EwViewport.h)
 		u32 view = NinEwViewport((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[EW viewport] %d place(s) changed, the 3D fills the EFB width, in 0x%08X\r\n", view, (u32)Buffer);
+		u32 scissor = NinEwScissor((volatile unsigned*)Buffer, Length / 4);
+		dbgprintf("Patch:[EW scissor] %d place(s) changed, the 3D scissor is the EFB width too, in 0x%08X\r\n", scissor, (u32)Buffer);
 	}
 	if(TITLE_ID == 0x474745)
 	{	//Teconmoon: Beyond Good & Evil USA draws its 16:9 picture inside the 4:3 frame; the GX copy takes the picture only (see BgeMode.h)

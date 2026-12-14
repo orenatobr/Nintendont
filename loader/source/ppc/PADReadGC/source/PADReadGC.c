@@ -1601,9 +1601,9 @@ u32 PADRead(u32 calledByGame)
 	return Rumble;
 
 DoHome:
-	/* called by the menu: only say that HOME is held (bit 31) */
+	/* called by the menu: only say that HOME is held (bit 0; bit 31 is the rumble mask of player 1, always set for the GamePad) */
 	if(HomeOpen)
-		return Rumble | 0x80000000;
+		return Rumble | 0x00000001;
 	/* the loader puts the menu in memory on a Wii U Virtual Console launch only, anywhere else HOME leaves as before */
 	if(calledByGame && *(vu32*)HOME_MENU_ADDR == HOME_MENU_MAGIC)
 	{

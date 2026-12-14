@@ -12,7 +12,7 @@
 volatile uint32_t fake_status, fake_vi[0x80];
 volatile uint16_t fake_dsp[0x40];
 volatile uint8_t fake_pads[48];
-static uint32_t ticks, calls, requests[16], nrequests, press, dsp_open[8], nopen;
+static uint32_t ticks, calls, requests[16], nrequests, press, dsp_open[8], nopen, game_asked;
 
 /* the kernel: takes every request it knows from the status word */
 static void kernel(void)
@@ -20,6 +20,8 @@ static void kernel(void)
 	if (fake_status == NIN_STATUS_ASPECT_SCREEN || fake_status == NIN_STATUS_ASPECT_GAME || fake_status == 0x3DEA)
 	{
 		requests[nrequests++] = fake_status;
+		if (fake_status == NIN_STATUS_ASPECT_GAME)
+			game_asked = ticks;
 		if (fake_status != 0x3DEA)
 			fake_status = 0;
 		else
@@ -64,6 +66,10 @@ int main(void)
 	fake_dsp[27] = 0x8123;
 	assert(run(HOME_BTN_B) == HOME_CONTINUE);
 	assert(nrequests == 2 && requests[0] == NIN_STATUS_ASPECT_SCREEN && requests[1] == NIN_STATUS_ASPECT_GAME);
+
+	/* the game stays stopped for at least 330 ms after it asked for its aspect (the kernel writes it after 250 ms), so the picture
+	   of the game never shows stretched while the aspect changes */
+	assert(ticks - game_asked >= 330u * 60750u);
 
 	/* the audio of the game is silent while the menu is open, also after the game starts a block again, and plays after it */
 	assert(nopen >= 3 && !(dsp_open[0] & 0x8000) && !(dsp_open[2] & 0x8000));

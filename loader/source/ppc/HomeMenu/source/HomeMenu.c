@@ -324,6 +324,9 @@ extern volatile u16 fake_dsp[];
 #define DSP ((volatile u16 *)0xCC005000)
 #endif
 
+/* how long the game stays stopped after it asked for its aspect: the kernel writes it after 250 ms, the picture needs a moment to settle */
+#define HOME_ASPECT_SETTLE_MS 330
+
 /* the audio DMA of the game: DSP register 0xCC005036 (index 27), bit 15 plays */
 #define AUDIO_DMA 27
 #define AUDIO_PLAY 0x8000
@@ -392,6 +395,23 @@ static int screen(hm_addr *base, u32 *pitch, int *width, int *height)
 	HomeMenuPicture(VI[0x48 / 4] >> 16, !(vtr_dcr & 4), (int)((vtr_dcr >> 20) & 0x3FF), width, height, pitch);
 	*base = 0xC0000000 + phys;
 	return *width && *height && phys + *pitch * *height <= 0x01800000;
+}
+
+/* Paints the frame buffer the video interface scans black (YCbYCr: Y 16, Cb and Cr 128). The game is stopped, so nothing draws over it
+   until the game runs again. */
+static void black(void)
+{
+	hm_addr base;
+	u32 pitch;
+	int w, h, x, y;
+	if (!screen(&base, &pitch, &w, &h))
+		return;
+	for (y = 0; y < h; y++)
+	{
+		volatile u32 *p = (volatile u32 *)(base + (hm_addr)y * pitch);
+		for (x = 0; x < w / 2; x++)
+			p[x] = 0x10801080u;
+	}
 }
 
 /* Returns when no button and no HOME is held, so the press that closed the menu does not reach the game. */
@@ -473,9 +493,14 @@ u32 HomeMenu(void)
 	neutral_pads();
 	if (playing && choice != HOME_ITEM_EXIT)
 		DSP[AUDIO_DMA] |= AUDIO_PLAY;
-	/* last: the menu is still on screen until the game draws again, so the game aspect (applied a quarter of a second later by the kernel) must not come earlier */
+	/* last: the picture goes black first, then the aspect of the game is asked for (the kernel writes it a quarter of a second later) and
+	   the game stays stopped until it is in place, so the stretched 16:9 picture of a 4:3 game never shows when the menu closes */
 	if (choice != HOME_ITEM_EXIT && choice != HOME_ITEM_RESET)
+	{
+		black();
 		ask_kernel(NIN_STATUS_ASPECT_GAME);
+		wait_ms(HOME_ASPECT_SETTLE_MS);
+	}
 	return (choice == HOME_ITEM_EXIT) ? HOME_EXIT : HOME_CONTINUE;
 }
 #endif

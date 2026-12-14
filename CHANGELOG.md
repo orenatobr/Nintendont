@@ -12,6 +12,13 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.534] - 2026-12-14
+
+Console run of 6.533 (Wii U). Evolution Worlds: the black bar on the right grew to more than half of the screen (`XFB scan ... right=400`). Crystal Chronicles and Wario World work but show vertical black borders (the game window of 640 pixels in the 720 of the video interface: `VideoScale = 0` in their ini). Star Fox Assault still flickers.
+
+### Fixed
+- Evolution Worlds: the scissor patch of 6.533 read the unscaled width from `f7`, which is not the frame width there: the call to `GXSetViewportJitter` before the scissor overwrites it (`fmuls f7,f4,f11` at 0x8020BE64, 480 * 0.5 = 240), so the 3D was clipped at 240 columns. It now reads `f2`, the `x1` of the camera rect that the original instruction already used (`fmr f0,f2`, 0xFC001090). Verified with the real callee bodies in the emulator: `f7` = 240 (as the console shows), `f2` = 640, scissor 0 to 640. The viewport patch stays: it is before that call, where `f7` is still the frame width.
+
 ## [6.533] - 2026-12-14
 
 Console run of 6.531 and 6.532 (Wii U). Worked: Final Fantasy Crystal Chronicles and Wario World with the ini lines below, and Sphinx without any black bar. Not right: the HOME menu "regressed absurdly" (the game was shown stretched while it closed, and a sound glitch on close), HOME did not close the menu, and the black bar of Evolution Worlds is still there (45 columns of 640 now, see `XFB scan` lines `right=45`).

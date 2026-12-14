@@ -61,9 +61,19 @@ static inline int NinKeepRenderHeight(unsigned titleId)
 {
 	return titleId == 0x474B42	/* GKB Baten Kaitos: Eternal Wings and the Lost Ocean */
 		|| titleId == 0x474B34	/* GK4 Baten Kaitos Origins */
-		|| titleId == 0x474343	/* GCC Final Fantasy Crystal Chronicles: its heap has no room for 480 render lines */
 		|| titleId == 0x474842	/* GHB The Hobbit: freezes on its first credits screen; the render height as a cause is a hypothesis */
 		|| titleId == 0x474D38;	/* GM8 Metroid Prime: draws 448 lines */
+}
+
+/*
+ * Final Fantasy Crystal Chronicles (GCC) gets no GXAdjustForOverscan hook at all: it keeps the mode its own call builds
+ * (ver 16, 448 lines, as on the last build before fork.15). Since fork.15 it was black on a console, with ver 0 and with
+ * the keep hook (kernel/asm/VIOverscanKeepHook.S, 6.529: XFB 480 lines, render 449, video 480). Its heap of 0xD6000
+ * bytes does hold the keep hook sizes (0xD2500), so the heap is not the cause shown by the 6.529 log.
+ */
+static inline int NinSkipOverscanHook(unsigned titleId)
+{
+	return titleId == 0x474343;	/* GCC Final Fantasy Crystal Chronicles */
 }
 
 #endif

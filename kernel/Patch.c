@@ -2005,6 +2005,8 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 			u32 func = (u32)Buffer + starts[0] * 4, first = read32(func), op = first >> 26;
 			if(op == 18 || op == 16 || op == 19)	//a branch cannot be copied into the hook
 				dbgprintf("Patch:[GXAdjustForOverscan] 0x%08X starts with a branch, skipped\r\n", func);
+			else if(NinSkipOverscanHook(TITLE_ID))
+				dbgprintf("Patch:[GXAdjustForOverscan] 0x%08X not hooked for this title, the game's own ver 16 is kept\r\n", func);
 			else if(NinKeepRenderHeight(TITLE_ID))
 			{
 				u32 hook = PatchCopy(VIOverscanKeepHook, VIOverscanKeepHook_size);

@@ -34,6 +34,15 @@ int main(void)
 	assert(NinApplyStaticGct(other, sizeof(other) / 4, rd, wr) == -1 && writes == 0);
 
 	assert(NinGctWithoutHandler(0x47504F) && !NinGctWithoutHandler(0x474643));
+
+	/* /codes/GCCE01.static.gct (Crystal Chronicles): one 32 bit write, lis r4,0x1b instead of lis r4,0x1a at 0x80019958, which makes the
+	   render heap of the game 0x1AC000 instead of 0x19C000 bytes: the taller frame buffer of KeepHeight needs 42240 bytes more, its slack is 16384 */
+	static const unsigned ffcc[] = { 0x00D0C0DE, 0x00D0C0DE, 0x04019958, 0x3C80001B, 0xF0000000, 0 };
+	memset(mem, 0, sizeof(mem));
+	writes = 0;
+	mem[0x19958 / 4] = 0x3C80001A;
+	assert(NinApplyStaticGct(ffcc, sizeof(ffcc) / 4, rd, wr) == 1 && mem[0x19958 / 4] == 0x3C80001B && writes == 1);
+	assert((0x1B0000 - 0x1A0000) - (2 * 640 * (480 - 448) + 2 * 640 * (449 - 448)) == 65536 - 42240);
 	puts("static gct: ok");
 	return 0;
 }

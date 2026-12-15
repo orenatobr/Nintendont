@@ -12,6 +12,15 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.542] - 2026-12-15
+
+Debug of the black screen of Final Fantasy Crystal Chronicles with `KeepHeight` (one `VI mode` line in the log, then silence), with a differential emulation of the real game code (state without the hook against the hook state).
+
+### Fixed
+- Root cause of the black screen (heap exhaustion, found by emulation, not yet seen on a console): the game builds its render heap with `HeapCreate(parent, 0x19C000)` and takes from it the frame buffer (2 x 640 x xfbHeight), the EFB buffer (2 x 640 x efbHeight) and the 512 KB GX FIFO, in this order, with 16 KB of slack at 448 lines. With the keep hook the frame buffer is 480 lines (+40960 bytes) and the EFB buffer 449 lines (+1280): 25856 bytes over, the FIFO request gets NULL and the GX FIFO is set at address 0, so the first frame never completes. The two refuted hypotheses (double call of the hook, interlaced mode) are in the 6.541 notes.
+- A game can now carry a fix that is data: `/codes/<id6>.static.gct` (constant 32 bit and string writes only, see `common/include/StaticGct.h`) is written into the game when it is loaded, for any game, with or without Cheats ticked, and the log says `Static codes of ... written into the game`. No title list and no code per game.
+- `teconmoon/codes/GCCE01.static.gct`: `lis r4,0x1b` at `0x80019958` (the heap becomes 0x1AC000 bytes, 64 KB more, which holds the taller frame buffer with 38 KB to spare). `teconmoon/GCCE.ini` turns `KeepHeight` on and the overscan hook skip off. Checked by `scripts/test_static_gct.sh` (the file applies, the room is enough) and by running the real render setup of the game in Unicorn with a capacity model of the heap: GX FIFO base 0x00000000 with the keep hook and the old size, 0x81022500 (valid) with the new size. Wario World (runtime fill) may be the same kind of failure (its XFB allocation has no NULL check) but its heap size is not a constant, so no file for it: not proven. If the game is still black, the log line `Static codes ... 1 word(s)` shows whether the patch was written; remove `KeepHeight` and copy `GCCE.ini` back (a `.bak` stays on the card of the user).
+
 ## [6.541] - 2026-12-15
 
 Console run of 6.540 (debug of the report "Killer 7 starts in 16:9 and goes to 4:3 after about two seconds").

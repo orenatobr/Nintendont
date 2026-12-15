@@ -598,17 +598,9 @@ static void ChooseMemoryCard(u32 BI2region)
 	}
 }
 
-/* Teconmoon: reads /teconmoon/<game id>.ini of the game in ncfg. Returns 0 when there is none (set[] is not filled) or its number of settings. */
-static int ReadGameSettings(signed char set[GS_COUNT], char *path, u32 pathSize)
+/* Teconmoon: reads one ini file into set[]. Returns -1 when there is none, else the number of settings. */
+static int ReadIni(const char *path, signed char set[GS_COUNT])
 {
-	char id[5];
-	memcpy(id, &ncfg->GameID, 4);
-	id[4] = 0;
-	int i;
-	for (i = 0; i < 4; i++)
-		if (!isalnum((unsigned char)id[i]))
-			return -1;
-	snprintf(path, pathSize, "%s:/teconmoon/%s.ini", GetRootDevice(), id);
 	static char text[4096];
 	FIL f;
 	UINT read = 0;
@@ -620,6 +612,35 @@ static int ReadGameSettings(signed char set[GS_COUNT], char *path, u32 pathSize)
 		return -1;
 	text[read] = 0;
 	return GameSettingsParse(text, set);
+}
+
+/* Teconmoon: the settings of the game in ncfg: /teconmoon/<id4>.ini over /teconmoon/<id3>_.ini (the family of the game, any region, which holds
+   what the game needs whatever its region). Returns -1 when there is neither, else the number of settings; path is the ini of the id4. */
+static int ReadGameSettings(signed char set[GS_COUNT], char *path, u32 pathSize)
+{
+	char id[5];
+	memcpy(id, &ncfg->GameID, 4);
+	id[4] = 0;
+	int i;
+	for (i = 0; i < 4; i++)
+		if (!isalnum((unsigned char)id[i]))
+			return -1;
+	signed char fam[GS_COUNT];
+	char famPath[40];
+	snprintf(famPath, sizeof(famPath), "%s:/teconmoon/%c%c%c_.ini", GetRootDevice(), id[0], id[1], id[2]);
+	snprintf(path, pathSize, "%s:/teconmoon/%s.ini", GetRootDevice(), id);
+	const int nFam = ReadIni(famPath, fam);
+	const int nId = ReadIni(path, set);
+	if (nFam < 0 && nId < 0)
+		return -1;
+	if (nFam >= 0)
+	{
+		if (nId < 0)
+			for (i = 0; i < GS_COUNT; i++)
+				set[i] = -1;
+		return GameSettingsMerge(set, fam);
+	}
+	return nId;
 }
 
 /* Teconmoon: the Loading screen has been on since the game was chosen, with the aspect of the console, and the kernel only gets the game

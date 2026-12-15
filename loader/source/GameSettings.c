@@ -104,3 +104,16 @@ int GameSettingsParse(char *text, signed char out[GS_COUNT])
 	}
 	return n;
 }
+
+int GameSettingsMerge(signed char dst[GS_COUNT], const signed char base[GS_COUNT])
+{
+	int i, n = 0;
+	for (i = 0; i < GS_COUNT; i++)
+	{
+		if (dst[i] < 0)
+			dst[i] = base[i];
+		if (dst[i] >= 0)
+			n++;
+	}
+	return n;
+}

@@ -54,4 +54,8 @@ enum GameSetting
 /* Reads the text (modified in place) and sets out[i] to 1 (on), 0 (off) or -1 (not mentioned). Returns how many are set. */
 int GameSettingsParse(char *text, signed char out[GS_COUNT]);
 
+/* Fills what `dst` does not mention (-1) from `base`. Returns how many settings `dst` has after that. The ini of a game id (GKBE.ini) goes
+ * over the ini of its family (GKB_.ini: the first three letters, any region), which holds what the game needs whatever its region. */
+int GameSettingsMerge(signed char dst[GS_COUNT], const signed char base[GS_COUNT]);
+
 #endif

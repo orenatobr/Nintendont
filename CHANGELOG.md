@@ -12,6 +12,12 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.538] - 2026-12-15
+
+### Added
+- The family ini of a game: `/teconmoon/<id3>_.ini` (the first three letters of the game id and an underscore, for instance `GKB_.ini`) holds what the game needs whatever its region, and the ini of the game id (`GKBE.ini`) goes over it with the settings it mentions (`GameSettingsMerge`). The loader reads both. This gives back the coverage of every region that the old lists of title ids had and 6.537 narrowed to the US ids. New: `GKB_`, `GK4_`, `GM8_`, `GHB_` (`KeepHeight`), `GCC_` (`NoOverscanHook`), `GCD_` (`CropRight = 608`), `GXP_` (`Sharp = False`); the compat keys left the id ini files of the repo (they keep the user preferences). The host test `scripts/test_game_inis.sh` reads the settings as the loader does (id ini over family ini) for the US, PAL and Japanese ids of every game the old lists named, so a family file that loses its key fails.
+- Not in this version, by decision: the `RuntimeFill`-only gate for Wario World (analysis `fix.patch`) waits for the console result of the card experiment (width 688 without the fill), which says which of the two kills the game on its progressive scan question.
+
 ## [6.537] - 2026-12-15
 
 The user asked for generic solutions: no more game after game reported, no tangle of hard coded titles. The five lists of title ids that the kernel carried are keys of the game ini now.

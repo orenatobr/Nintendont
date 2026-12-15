@@ -646,6 +646,15 @@ static int ReadGameSettings(signed char set[GS_COUNT], char *path, u32 pathSize)
 /* Teconmoon: the Loading screen has been on since the game was chosen, with the aspect of the console, and the kernel only gets the game
    at the end of the start. As soon as the game id is known the kernel is told the aspect of the game (the ini AspectRatio, else the menu
    option Wii U Widescreen) and writes it at once; it writes it again from the full config later, so this only has to be right most of the time. */
+static bool loadingStarted = false;
+static void StartAutobootLoading(void)
+{
+	if(loadingStarted)
+		return;
+	loadingStarted = true;
+	ReconfigVideo(rmode);
+	LoadingStart();
+}
 static bool earlyAspectSent = false;
 static void SendEarlyAspect(void)
 {
@@ -846,7 +855,9 @@ int main(int argc, char **argv)
 	Initialise(argsboot);
 	SnapVI(1);
 	//Teconmoon: a Virtual Console launch draws nothing for seconds, which looks like a crash. Show "Loading" with moving dots until the kernel starts to load the game.
-	if(argsboot)
+	//Teconmoon: on a Wii U the game aspect is only known after the disc is opened, and the DMCU register can only be written by the kernel: the Loading
+	//screen of a Virtual Console launch (the WUP games) waits for that (StartAutobootLoading) instead of starting in 16:9 and changing a few seconds later
+	if(argsboot && !IsWiiU())
 	{
 		//Teconmoon: draw the Loading screen at the width Nintendont gives the game (Video Width, or 688 pixels with Force Widescreen), not at the 640 of
 		//the loader mode. The video is still black here (nothing was flushed to turn it on), so the new timing is written together with the black state and
@@ -1174,6 +1185,8 @@ int main(int argc, char **argv)
 				SendEarlyAspect();
 			if(argsboot == false)
 				ShowLoadingScreen();
+			else if(IsWiiU())
+				StartAutobootLoading();
 		}
 		else
 		{
@@ -1254,7 +1267,11 @@ int main(int argc, char **argv)
 
 	// Teconmoon: tell the kernel the aspect of the game now, the Loading screen is on with the aspect of the console until the kernel has the game
 	if(IsWiiU())
+	{
 		SendEarlyAspect();	//a no-op when the Virtual Console path sent it already
+		if(argsboot)
+			StartAutobootLoading();	//a no-op when the Virtual Console path started it already
+	}
 
 	// Get multi-game and region code information.
 	u32 ISOShift = 0;	// NOTE: This is a 34-bit shifted offset.

@@ -61,6 +61,8 @@ enum ninconfigbitpos
 	NIN_CFG_BIT_NO_OVERSCAN_HOOK	= (26),	// Leave the GXAdjustForOverscan call of the game alone (no ver 0 hook, no keep hook)
 	NIN_CFG_BIT_CROP_LO	= (27),	// the two bits CROP_LO and CROP_HI: the columns the video interface reads, see NinCropColumns
 	NIN_CFG_BIT_CROP_HI	= (28),
+	NIN_CFG_BIT_FILL_WINDOW	= (29),	// RuntimeFill = Window: the fill changes only the video window (viYOrigin, viHeight), not the render and frame buffer heights
+	NIN_CFG_BIT_FILL_COPY	= (30),	// RuntimeFill = Copy: the fill changes only the render and frame buffer heights (efb, xfb), not the video window
 
 	// Internal kernel settings.
 	NIN_CFG_BIT_MC_SLOTB	= (31),	// Slot B image is loaded
@@ -98,6 +100,8 @@ enum ninconfig
 	NIN_CFG_RUNTIME_FILL	= (1<<NIN_CFG_BIT_RUNTIME_FILL),
 	NIN_CFG_NO_OVERSCAN_HOOK	= (1<<NIN_CFG_BIT_NO_OVERSCAN_HOOK),
 	NIN_CFG_CROP_MASK	= (3<<NIN_CFG_BIT_CROP_LO),
+	NIN_CFG_FILL_WINDOW	= (1<<NIN_CFG_BIT_FILL_WINDOW),
+	NIN_CFG_FILL_COPY	= (1<<NIN_CFG_BIT_FILL_COPY),
 
 	NIN_CFG_MC_SLOTB	= (1<<NIN_CFG_BIT_MC_SLOTB),
 };

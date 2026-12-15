@@ -12,6 +12,14 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.543] - 2026-12-15
+
+Console run of 6.542: Final Fantasy Crystal Chronicles has no black screen and no bars (confirmed). Wario World with `ProgressiveScan = True` and `RuntimeFill` still hangs at the progressive scan question, so the hang is not the interlaced mode, not a heap (the whole arena is one 23 MB heap), not the YScale search, not a division, and the emulation of the real boot could not reach the first `VIConfigure` (the OS and DVD layers that Nintendont replaces on a console are not modelled).
+
+### Added
+- `RuntimeFill = Window` and `RuntimeFill = Copy` (game ini): the fill of the mode of a game that builds a 448 line letterbox at run time (Wario World) changes only the video window (`viYOrigin` 0, `viHeight` 480) or only the render and frame buffer heights (`efbHeight` 449, `xfbHeight` 480). Two console runs tell which half the game does not take: the one that hangs holds the cause. The log says `Game settings: Runtime fill window only` or `copy only`. `True` is both, as before.
+- `teconmoon/GF7E.ini`: `KeepHeight = True` for Star Fox Assault. Emulation of the real code: the video output is 480 lines already, the thin bars come from the 448 line copy, and `KeepHeight` only lowers the render height from 480 to 449 (the frame buffer is 480 lines in both states, so no more memory is needed, unlike Crystal Chronicles). Not run on a console: if the picture is wrong, remove the line.
+
 ## [6.542] - 2026-12-15
 
 Debug of the black screen of Final Fantasy Crystal Chronicles with `KeepHeight` (one `VI mode` line in the log, then silence), with a differential emulation of the real game code (state without the hook against the hook state).

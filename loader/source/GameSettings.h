@@ -15,7 +15,8 @@
  *
  *   KeepHeight      = True or False         the game keeps its render height and the video output gets 480 lines (448 line letterbox games, Teconmoon key)
  *   NoOverscanHook  = True or False         leave the GXAdjustForOverscan call of the game alone (Teconmoon key; Final Fantasy Crystal Chronicles)
- *   RuntimeFill     = True or False         the game builds a 448 line letterbox mode at run time: fill its height at VIConfigure (Teconmoon key; Wario World)
+ *   RuntimeFill     = True, False, Window or Copy   the game builds a 448 line letterbox mode at run time: fill its height at VIConfigure (Teconmoon key; Wario World).
+ *                                           Window changes only the video window (origin 0, 480 lines), Copy only the render and frame buffer heights (449 and 480): to tell which part a game does not take
  *   CropRight       = 0, 624, 608 or 592    the columns the video interface reads, which cuts a bar at the right edge (Teconmoon key; Code Veronica X)
  *
  *   VideoScale      = 40 to 120 or 0/Auto   horizontal size of the picture: 640 + the value - 40 pixels of the 720 wide signal (Teconmoon key; the menu's Video Width).

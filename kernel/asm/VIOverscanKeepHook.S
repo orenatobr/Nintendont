@@ -7,6 +7,8 @@ the values of rmin: xfbHeight (+8), viYOrigin (+0xC) and viHeight (+0x10). The g
 taller frame buffer with the copy scale it computes from xfbHeight / efbHeight. rmin may be rmout (the
 values are saved before the call). The word before the last one is the original first instruction and the
 last one jumps back, both written by the patcher.
+A second call on the same mode (rmin == rmout, already filled by this hook: efb 449, xfb 480, origin 0, viHeight 480)
+starts again from the 480 lines of the game, so the SDK function does not take 2 * ver of the 449 lines a second time.
 */
 #include <asm.h>
 
@@ -14,6 +16,23 @@ VIOverscanKeepHook:
 	stwu	r1,	-0x20(r1)
 	mflr	r0
 	stw		r0,	0x24(r1)
+	cmpw	r3,	r4	#in place (rmin == rmout) and already filled by this hook (480 lines, 449 render, origin 0):
+	bne		save	#a second call on the same mode starts again from the 480 lines of the game, so the
+	lhz		r0,	0x06(r3)	#render height is not left at 449 - 2 * 16 * 449 / 480 = 420 by the SDK function
+	cmpwi	r0,	449
+	bne		save
+	lhz		r0,	0x08(r3)
+	cmpwi	r0,	480
+	bne		save
+	lhz		r0,	0x0C(r3)
+	cmpwi	r0,	0
+	bne		save
+	lhz		r0,	0x10(r3)
+	cmpwi	r0,	480
+	bne		save
+	li		r0,	480
+	sth		r0,	0x06(r3)
+save:
 	stw		r4,	0x08(r1)	#rmout
 	lhz		r0,	0x08(r3)	#xfbHeight of rmin
 	sth		r0,	0x0C(r1)

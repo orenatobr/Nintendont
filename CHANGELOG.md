@@ -12,6 +12,18 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.539] - 2026-12-15
+
+Console run of 6.538: Wario World and Final Fantasy Crystal Chronicles work (Wario with the video width of 688 and no `RuntimeFill`); both keep a thin black bar at the top and at the bottom. Killer 7 (4:3) still started its Loading screen in 16:9 and went to 4:3 about two seconds later.
+
+### Fixed
+- Loading screen of a 4:3 game on a Virtual Console launch (the games of the user's WUPs): the game id, and with it the aspect of the game (its ini `AspectRatio`), is only known after the loader has opened the disc, about two seconds after the launch, and the Loading screen was drawn before that, with the aspect of the console. The loader now draws the Loading screen after it has told the kernel the aspect (`SendEarlyAspect`, which also waits 400 ms for a 4:3 game, the time the Wii U takes to change), so the first picture is already in the aspect of the game. During those two seconds the screen is black, as it was for a launch with no Loading screen. The disc and SD paths are unchanged (their game id is known at once).
+- The kernel prints in its log, after the config is read, whether the loader had asked for the aspect (`the loader had asked: 4:3`), because the log of the SD card is not up yet in the selection loop where the request arrives (6.536 and 6.538 printed nothing there, so a log could not tell whether the request got through).
+- `teconmoon/GWWE.ini` is the state that worked: no `RuntimeFill`, no `VideoScale` line (688 wide video). Both Wario World runs that died on the progressive scan question had the fill of the 448 line mode; the width was innocent. `RuntimeFill` stays a setting; the host test checks that the Wario ini does not set it.
+
+### Not changed, by decision
+- The thin bars at the top and at the bottom of Wario World, Final Fantasy Crystal Chronicles and Star Fox Assault are the 16 line letterbox of the 448 line mode the game itself builds. Every way found to remove it rewrites the mode of the game (the fill for Wario World, the keep hook for Crystal Chronicles) and killed the game on a console. They stay.
+
 ## [6.538] - 2026-12-15
 
 ### Added

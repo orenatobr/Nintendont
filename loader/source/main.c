@@ -646,8 +646,12 @@ static int ReadGameSettings(signed char set[GS_COUNT], char *path, u32 pathSize)
 /* Teconmoon: the Loading screen has been on since the game was chosen, with the aspect of the console, and the kernel only gets the game
    at the end of the start. As soon as the game id is known the kernel is told the aspect of the game (the ini AspectRatio, else the menu
    option Wii U Widescreen) and writes it at once; it writes it again from the full config later, so this only has to be right most of the time. */
+static bool earlyAspectSent = false;
 static void SendEarlyAspect(void)
 {
+	if(earlyAspectSent)
+		return;
+	earlyAspectSent = true;
 	signed char set[GS_COUNT];
 	char path[40];
 	int wide = (ncfg->Config & NIN_CFG_WIIU_WIDE) != 0;
@@ -661,6 +665,9 @@ static void SendEarlyAspect(void)
 		DCInvalidateRange((void*)0xD3003420, 0x20);
 		usleep(1000);
 	}
+	//the Wii U needs a moment to change to 4:3: the Loading screen is drawn after it, not while it changes
+	if(!wide)
+		usleep(400000);
 }
 
 /* Teconmoon: /teconmoon/<game id>.ini overrides a few options for this start only, nincfg.bin is not changed (see GameSettings.h). */
@@ -1128,7 +1135,9 @@ int main(int argc, char **argv)
 	unsigned int CurDICMD = 0;
 	if( memcmp(ncfg->GamePath, "di", 3) == 0 )
 	{
-		if(argsboot == false)
+		//Teconmoon: on a Virtual Console launch the game id, and with it the aspect of the game, is only known after the disc is opened (about two
+		//seconds): the Loading screen comes after that, so it never shows with the aspect of the console first
+		if(argsboot == false && !isWiiVC)
 			ShowLoadingScreen();
 		if(isWiiVC)
 		{
@@ -1160,6 +1169,11 @@ int main(int argc, char **argv)
 			free(DIBuf);
 			WDVD_FST_Close();
 			wiiVCInternal = true;
+			//Teconmoon: the game id is known: tell the kernel the aspect of the game, then show the Loading screen (see above)
+			if(IsWiiU())
+				SendEarlyAspect();
+			if(argsboot == false)
+				ShowLoadingScreen();
 		}
 		else
 		{
@@ -1240,7 +1254,7 @@ int main(int argc, char **argv)
 
 	// Teconmoon: tell the kernel the aspect of the game now, the Loading screen is on with the aspect of the console until the kernel has the game
 	if(IsWiiU())
-		SendEarlyAspect();
+		SendEarlyAspect();	//a no-op when the Virtual Console path sent it already
 
 	// Get multi-game and region code information.
 	u32 ISOShift = 0;	// NOTE: This is a 34-bit shifted offset.

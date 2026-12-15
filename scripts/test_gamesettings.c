@@ -38,6 +38,7 @@ int main(void)
 	assert(parse("RuntimeFill = True\n", s) == 1 && s[GS_RUNTIME_FILL] == 1 && s[GS_KEEP_HEIGHT] == -1);
 	assert(parse("RuntimeFill = Window\n", s) == 1 && s[GS_RUNTIME_FILL] == 2);
 	assert(parse("RuntimeFill = copy\n", s) == 1 && s[GS_RUNTIME_FILL] == 3);
+	assert(parse("RuntimeFill = Xfb\n", s) == 1 && s[GS_RUNTIME_FILL] == 4);
 	assert(parse("RuntimeFill = False\n", s) == 1 && s[GS_RUNTIME_FILL] == 0);
 	assert(parse("CropRight = 608\n", s) == 1 && s[GS_CROP_RIGHT] == 2);
 	assert(parse("CropRight = 624\n", s) == 1 && s[GS_CROP_RIGHT] == 1);

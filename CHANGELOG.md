@@ -12,6 +12,13 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.544] - 2026-12-15
+
+Console run of 6.543 (Wario World, `RuntimeFill = Window`): the game did not hang. `VI mode: efb=448 xfb=448 yorig=0 h=480` in the interlaced and then in the progressive mode, the game read the disc and left with `Game Exit`. The video window is not what kills it: the cause is in the heights of the render and of the frame buffer (449 and 480).
+
+### Added
+- `RuntimeFill = Xfb` (game ini): only the frame buffer height becomes 480; the render height stays 448 (the copy scale then writes 479 lines, one black line at the bottom) and the video window is untouched. It tells whether the odd render height 449 is what Wario World does not take, against the 480 line frame buffer. The log says `Game settings: Runtime fill xfb only`.
+
 ## [6.543] - 2026-12-15
 
 Console run of 6.542: Final Fantasy Crystal Chronicles has no black screen and no bars (confirmed). Wario World with `ProgressiveScan = True` and `RuntimeFill` still hangs at the progressive scan question, so the hang is not the interlaced mode, not a heap (the whole arena is one 23 MB heap), not the YScale search, not a division, and the emulation of the real boot could not reach the first `VIConfigure` (the OS and DVD layers that Nintendont replaces on a console are not modelled).

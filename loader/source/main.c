@@ -773,7 +773,9 @@ static void ApplyGameSettings(void)
 			ncfg->Config |= NIN_CFG_FILL_WINDOW;
 		else if (set[GS_RUNTIME_FILL] == 3)
 			ncfg->Config |= NIN_CFG_FILL_COPY;
-		gprintf("Game settings: Runtime fill %s\r\n", set[GS_RUNTIME_FILL] == 2 ? "window only" : set[GS_RUNTIME_FILL] == 3 ? "copy only" : set[GS_RUNTIME_FILL] ? "on" : "off");
+		else if (set[GS_RUNTIME_FILL] == 4)
+			ncfg->Config |= NIN_CFG_FILL_WINDOW | NIN_CFG_FILL_COPY;	//both bits: only the frame buffer height (xfb 480), the render height stays 448
+		gprintf("Game settings: Runtime fill %s\r\n", set[GS_RUNTIME_FILL] == 2 ? "window only" : set[GS_RUNTIME_FILL] == 3 ? "copy only" : set[GS_RUNTIME_FILL] == 4 ? "xfb only" : set[GS_RUNTIME_FILL] ? "on" : "off");
 	}
 	if (set[GS_CROP_RIGHT] >= 0)
 	{

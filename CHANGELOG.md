@@ -12,6 +12,14 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.541] - 2026-12-15
+
+Console run of 6.540 (debug of the report "Killer 7 starts in 16:9 and goes to 4:3 after about two seconds").
+
+### Fixed
+- Loading screen of a Wii U Virtual Console launch (the WUP games). The 6.539 change did not reach it: a WUP launches Nintendont as an autoboot (`argsboot`), whose Loading screen was started at the very top of `main`, long before the game was known, and the aspect of the game can only be set after the loader opens the disc and the kernel (the only one that can write the DMCU register) takes `SendEarlyAspect`. The autoboot Loading screen on a Wii U now starts right after `SendEarlyAspect` (`StartAutobootLoading`), so the first picture is already in the aspect of the game. Until then the screen is black (a few seconds), as it was before the Loading screen existed. A console that is not a Wii U keeps the start at the top. `scripts/test_loading_order.sh` checks the order (and was seen to fail when the Loading screen is started before the aspect).
+- Not changed: Wario World and Crystal Chronicles keep the thin bars. The 6.540 log of Crystal Chronicles with `KeepHeight` shows one `VI mode` line with `tv=0` (480i, `xfbmode=1`, efb 449, xfb 480) and then silence, and the working games with the same hook (Baten Kaitos, Metroid Prime, Hobbit) all run with `ProgressiveScan = True` (`tv=2`, `xfbmode=0`). Hypothesis, not proven: the filled mode hangs in the interlaced double field mode only. The ini files of the user's card carry the test (`ProgressiveScan = True` with `KeepHeight` for Crystal Chronicles, with `RuntimeFill` for Wario World); the repository ini files are unchanged until a console run says so.
+
 ## [6.540] - 2026-12-15
 
 ### Fixed

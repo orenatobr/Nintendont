@@ -40,6 +40,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "menu.h"
 #include "MemCard.h"
 #include "../../common/include/MemCardChoice.h"
+#include "../../common/include/WiiUAspect.h"
 #include "Patches.h"
 #include "kernel_zip.h"
 #include "kernelboot_bin.h"
@@ -597,8 +598,8 @@ static void ChooseMemoryCard(u32 BI2region)
 	}
 }
 
-/* Teconmoon: /teconmoon/<game id>.ini overrides a few options for this start only, nincfg.bin is not changed (see GameSettings.h). */
-static void ApplyGameSettings(void)
+/* Teconmoon: reads /teconmoon/<game id>.ini of the game in ncfg. Returns 0 when there is none (set[] is not filled) or its number of settings. */
+static int ReadGameSettings(signed char set[GS_COUNT], char *path, u32 pathSize)
 {
 	char id[5];
 	memcpy(id, &ncfg->GameID, 4);
@@ -606,21 +607,50 @@ static void ApplyGameSettings(void)
 	int i;
 	for (i = 0; i < 4; i++)
 		if (!isalnum((unsigned char)id[i]))
-			return;
-	char path[40];
-	snprintf(path, sizeof(path), "%s:/teconmoon/%s.ini", GetRootDevice(), id);
+			return -1;
+	snprintf(path, pathSize, "%s:/teconmoon/%s.ini", GetRootDevice(), id);
 	static char text[4096];
 	FIL f;
 	UINT read = 0;
 	if (f_open_char(&f, path, FA_READ|FA_OPEN_EXISTING) != FR_OK)
-		return;
+		return -1;
 	FRESULT res = f_read(&f, text, sizeof(text) - 1, &read);
 	f_close(&f);
 	if (res != FR_OK)
-		return;
+		return -1;
 	text[read] = 0;
+	return GameSettingsParse(text, set);
+}
+
+/* Teconmoon: the Loading screen has been on since the game was chosen, with the aspect of the console, and the kernel only gets the game
+   at the end of the start. As soon as the game id is known the kernel is told the aspect of the game (the ini AspectRatio, else the menu
+   option Wii U Widescreen) and writes it at once; it writes it again from the full config later, so this only has to be right most of the time. */
+static void SendEarlyAspect(void)
+{
 	signed char set[GS_COUNT];
-	int n = GameSettingsParse(text, set);
+	char path[40];
+	int wide = (ncfg->Config & NIN_CFG_WIIU_WIDE) != 0;
+	if (ReadGameSettings(set, path, sizeof(path)) >= 0 && set[GS_WIIU_WIDE] >= 0)
+		wide = set[GS_WIIU_WIDE];
+	gprintf("Early aspect: Wii U Widescreen %s\r\n", wide ? "on" : "off");
+	*(vu32*)0xD3003420 = wide ? NIN_STATUS_EARLY_WIDE_ON : NIN_STATUS_EARLY_WIDE_OFF;
+	u32 i;
+	for (i = 0; i < 200 && *(vu32*)0xD3003420 != 0; i++) //the kernel clears it when it has taken it
+	{
+		DCInvalidateRange((void*)0xD3003420, 0x20);
+		usleep(1000);
+	}
+}
+
+/* Teconmoon: /teconmoon/<game id>.ini overrides a few options for this start only, nincfg.bin is not changed (see GameSettings.h). */
+static void ApplyGameSettings(void)
+{
+	signed char set[GS_COUNT];
+	char path[40];
+	int i;
+	int n = ReadGameSettings(set, path, sizeof(path));
+	if (n < 0)
+		return;
 	gprintf("Game settings: %s, %d setting(s)\r\n", path, n);
 	static const struct { u32 bit; const char *name; } map[GS_PATCH_PAL50] =
 	{
@@ -1165,6 +1195,10 @@ int main(int argc, char **argv)
 
 		FlushDevices();
 	}
+
+	// Teconmoon: tell the kernel the aspect of the game now, the Loading screen is on with the aspect of the console until the kernel has the game
+	if(IsWiiU())
+		SendEarlyAspect();
 
 	// Get multi-game and region code information.
 	u32 ISOShift = 0;	// NOTE: This is a 34-bit shifted offset.

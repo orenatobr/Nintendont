@@ -18,6 +18,13 @@ int main(void)
 	assert(NinGameAspect(1, 0, boot43) == NIN_ASPECT_16_9);
 	assert(NinGameAspect(0, 0, boot43) == boot43);
 
+	/* the words of the early aspect are not the other status words of the loader (0x0DEA to 0x9DEA) and are two different ones */
+	assert(NIN_STATUS_EARLY_WIDE_ON != NIN_STATUS_EARLY_WIDE_OFF);
+	assert(NIN_STATUS_EARLY_WIDE_ON != 0x0DEA && NIN_STATUS_EARLY_WIDE_ON != 0x1DEA && NIN_STATUS_EARLY_WIDE_ON != NIN_STATUS_ASPECT_SCREEN && NIN_STATUS_EARLY_WIDE_ON != NIN_STATUS_ASPECT_GAME);
+	assert(NIN_STATUS_EARLY_WIDE_OFF != 0x0DEA && NIN_STATUS_EARLY_WIDE_OFF != 0x1DEA && NIN_STATUS_EARLY_WIDE_OFF != NIN_STATUS_ASPECT_SCREEN && NIN_STATUS_EARLY_WIDE_OFF != NIN_STATUS_ASPECT_GAME);
+	/* the early value of a 4:3 game on a 16:9 console is the 4:3 one, of a widescreen game the console value */
+	assert(NinGameAspect(0, 1, boot169) == NIN_ASPECT_4_3 && NinGameAspect(1, 1, boot169) == boot169);
+
 	puts("wiiu aspect: ok");
 	return 0;
 }

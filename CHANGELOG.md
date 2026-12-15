@@ -12,6 +12,17 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.536] - 2026-12-15
+
+Console run of 6.535 (the user did not test everything): the Loading screen of a 4:3 game still starts in 16:9, Final Fantasy Crystal Chronicles goes black again after the Loading screen, Wario World still dies on the progressive scan question.
+
+### Changed
+- The aspect of the game goes to the kernel as soon as the loader knows the game (after the game id is read, before the multi-game and region check), by the status words `NIN_STATUS_EARLY_WIDE_ON` and `_OFF` (0xADEA, 0xBDEA in `common/include/WiiUAspect.h`): the loader reads the ini `AspectRatio` of the game (else the menu option Wii U Widescreen) and the kernel writes the DMCU register at once, in its game selection loop. In 6.535 the kernel only had the config at 0x0DEA, at the end of the loader's preparation, so the Loading screen spent that whole time with the aspect of the console. Generic: no game list. The kernel writes it again from the full config later (the Resident Evil 4 rule).
+
+### Removed
+- The Wario World hook that gave VIConfigure a copy of the mode (`VIWidthScratchHook.S`, 6.535): the game still died with the width 688 on the copy, so the cause is the video registers with that width, not a read of the mode by the game. The VI width hook is as in 6.534.
+- `KeepHeight = True` from the ini of Crystal Chronicles (the game went black with it: the keep hook of the overscan call is what blacked it in 6.529 too) and from the card ini of Star Fox Assault. The setting stays for games that want it.
+
 ## [6.535] - 2026-12-15
 
 Console run of 6.534 (Wii U). Evolution Worlds: 100%. HOME: 100%, but the Loading screen of a 4:3 game came in 16:9 and then went to 4:3. Final Fantasy Crystal Chronicles and Star Fox Assault: a thin black bar at the top and at the bottom (like the Sphinx one). Star Fox Assault: no flicker with `ProgressiveScan = False`. Wario World: dies on the progressive scan question again with the 688 wide video (it works with `VideoScale = 0`, with vertical borders).

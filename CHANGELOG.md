@@ -12,6 +12,11 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.546] - 2026-12-15
+
+### Added
+- With the XFB Scan on, Wario World logs the two frame buffer pointers and the heap it takes them from (`Wario XFB: xfb0=... xfb1=... heap=... alloc=...`, the words -0x7CC8, -0x7CC4, -0x7DF8 and -0x7DF0 of its small data area). The 480 line frame buffer hangs the game (`RuntimeFill = True` and `Xfb`) and the allocation has no NULL check: a pointer of 0 in the run with `RuntimeFill = Xfb`, against two real pointers in the run without it, shows that the allocation failed. It is a diagnostic: nothing else changes.
+
 ## [6.545] - 2026-12-15
 
 ### Fixed

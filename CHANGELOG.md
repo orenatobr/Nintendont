@@ -12,6 +12,12 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.540] - 2026-12-15
+
+### Fixed
+- The keep hook (`KeepHeight = True`) is idempotent. A game that calls `GXAdjustForOverscan` twice on the same mode object (Final Fantasy Crystal Chronicles switches back to its first mode table after the second one) made the SDK function take 2 x 16 of the 449 lines a second time: efbHeight 420 with the frame buffer at 480 lines, a copy scale nobody expects. The hook now starts again from the 480 lines when the mode already has the values it sets (efb 449, xfb 480, origin 0, viHeight 480), so every call gives 449 render lines. A mode the hook did not fill is not touched, so Baten Kaitos, Metroid Prime and The Hobbit (one call) behave as before. Verified by running the assembled hook inside the game's own `GXAdjustForOverscan` in Unicorn (the switch sequence gives efb 420 before and 449 after) and by `scripts/test_overscan_keep.sh`.
+- Not proven: that this double call is the cause of the black screen of Crystal Chronicles with `KeepHeight` (the clean run with `NoOverscanHook` shows 16 line bars, which argues against a switch back in that run). To settle it on a console: `KeepHeight = True` and `XfbScan = True` in `GCCE.ini`; the `VI mode:` lines print the efb of each mode the game passes to VIConfigure (`efb=420` means the double call happened; `efb=449` everywhere with a black screen means the cause is elsewhere).
+
 ## [6.539] - 2026-12-15
 
 Console run of 6.538: Wario World and Final Fantasy Crystal Chronicles work (Wario with the video width of 688 and no `RuntimeFill`); both keep a thin black bar at the top and at the bottom. Killer 7 (4:3) still started its Loading screen in 16:9 and went to 4:3 about two seconds later.

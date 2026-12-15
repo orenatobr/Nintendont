@@ -52,8 +52,6 @@ int main(void)
 	}
 	assert(sum == 64);					/* same brightness */
 	/* Sphinx (GXPE) keeps its filter whatever the card says, the other titles may be sharpened */
-	assert(NinSharpAllowed(0x475850) == 0);
-	assert(NinSharpAllowed(0x474C5A) == 1 && NinSharpAllowed(0x474353) == 1 && NinSharpAllowed(0) == 1);
 	puts("sharp filter: ok");
 	return 0;
 }

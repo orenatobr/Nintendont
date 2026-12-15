@@ -80,6 +80,15 @@ int GameSettingsParse(char *text, signed char out[GS_COUNT])
 			which = GS_BT_PROBE, v = Bool(val);
 		else if (!strcasecmp(key, "KeepHeight"))
 			which = GS_KEEP_HEIGHT, v = Bool(val);
+		else if (!strcasecmp(key, "NoOverscanHook"))
+			which = GS_NO_OVERSCAN_HOOK, v = Bool(val);
+		else if (!strcasecmp(key, "RuntimeFill"))
+			which = GS_RUNTIME_FILL, v = Bool(val);
+		else if (!strcasecmp(key, "CropRight"))
+		{
+			which = GS_CROP_RIGHT;
+			v = !strcmp(val, "0") ? 0 : !strcmp(val, "624") ? 1 : !strcmp(val, "608") ? 2 : !strcmp(val, "592") ? 3 : -1;
+		}
 		else if (!strcasecmp(key, "VideoMode"))
 		{
 			which = GS_VIDEO_MODE;

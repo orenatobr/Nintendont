@@ -5,6 +5,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include "CommonConfig.h"
 #include "CropRight.h"
 
 static const unsigned evolution[6] = { 0x807F0014, 0x907D0110, 0xA07D0102, 0xB07D010A, 0xA07D0104, 0xB07D010C };
@@ -26,9 +27,12 @@ int main(void)
 	unsigned other[2] = { 0xA07D0102, 0xB09D010A };
 	assert(NinCropRight(other, 2, 624) == 0);
 
-	assert(NinPanWidth(0x474557) == 0);	/* Evolution Worlds: no crop, the bar is in the 3D viewport (see EwViewport.h) */
-	assert(NinPanWidth(0x474344) == 608);	/* Resident Evil Code: Veronica X */
-	assert(NinPanWidth(0x474D53) == 0);
+	/* the columns come from two bits of the Config word (CropRight in the game ini) */
+	assert(NinCropColumns(0) == 0);
+	assert(NinCropColumns(1u << NIN_CFG_BIT_CROP_LO) == 624);
+	assert(NinCropColumns(2u << NIN_CFG_BIT_CROP_LO) == 608);
+	assert(NinCropColumns(3u << NIN_CFG_BIT_CROP_LO) == 592);
+	assert(NinCropColumns(~0u & ~NIN_CFG_CROP_MASK) == 0);
 
 	puts("crop right: ok");
 	return 0;

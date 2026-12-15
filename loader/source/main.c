@@ -717,6 +717,27 @@ static void ApplyGameSettings(void)
 			ncfg->Config &= ~NIN_CFG_BT_PROBE;
 		gprintf("Game settings: Bluetooth probe %s\r\n", set[GS_BT_PROBE] ? "on" : "off");
 	}
+	if (set[GS_NO_OVERSCAN_HOOK] >= 0)
+	{
+		if (set[GS_NO_OVERSCAN_HOOK])
+			ncfg->Config |= NIN_CFG_NO_OVERSCAN_HOOK;
+		else
+			ncfg->Config &= ~NIN_CFG_NO_OVERSCAN_HOOK;
+		gprintf("Game settings: No overscan hook %s\r\n", set[GS_NO_OVERSCAN_HOOK] ? "on" : "off");
+	}
+	if (set[GS_RUNTIME_FILL] >= 0)
+	{
+		if (set[GS_RUNTIME_FILL])
+			ncfg->Config |= NIN_CFG_RUNTIME_FILL;
+		else
+			ncfg->Config &= ~NIN_CFG_RUNTIME_FILL;
+		gprintf("Game settings: Runtime fill %s\r\n", set[GS_RUNTIME_FILL] ? "on" : "off");
+	}
+	if (set[GS_CROP_RIGHT] >= 0)
+	{
+		ncfg->Config = (ncfg->Config & ~NIN_CFG_CROP_MASK) | ((u32)set[GS_CROP_RIGHT] << NIN_CFG_BIT_CROP_LO);
+		gprintf("Game settings: Crop right %u columns\r\n", NinCropColumns(ncfg->Config));
+	}
 	if (set[GS_KEEP_HEIGHT] >= 0)
 	{
 		if (set[GS_KEEP_HEIGHT])

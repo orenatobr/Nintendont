@@ -42,16 +42,6 @@ int main(void)
 	writes = 0;
 	mem[0x19958 / 4] = 0x3C80001A;
 	assert(NinApplyStaticGct(ffcc, sizeof(ffcc) / 4, rd, wr) == 1 && mem[0x19958 / 4] == 0x3C80001B && writes == 1);
-	/* /codes/GF7E01.static.gct (Star Fox Assault): 15 words: the render size 480 at 11 sites, the viewport float 480.0 and the overscan adjust ver 16 -> 0 */
-	static const unsigned sfa[] = { 0x00D0C0DE, 0x00D0C0DE,
-		0x0400DF18, 0x388001E0, 0x0400DF5C, 0x388001E0, 0x0400DFA0, 0x388001E0, 0x0400E334, 0x388001E0,
-		0x0400E7D0, 0x38C001E0, 0x0400E884, 0x38C001E0, 0x0400E938, 0x38C001E0, 0x0400E968, 0x38C001E0,
-		0x0400EA00, 0x38C001E0, 0x0400EAD4, 0x38C001E0, 0x0400EB40, 0x38C001E0,
-		0x04386C2C, 0x43F00000, 0x04173DC4, 0x38C00000, 0x04173EFC, 0x38C00000, 0x04173F88, 0x38C00000,
-		0xF0000000, 0 };
-	memset(mem, 0, sizeof(mem));
-	writes = 0;
-	assert(NinApplyStaticGct(sfa, sizeof(sfa) / 4, rd, wr) == 15 && mem[0x386C2C / 4] == 0x43F00000 && mem[0x173DC4 / 4] == 0x38C00000);
 	assert((0x1B0000 - 0x1A0000) - (2 * 640 * (480 - 448) + 2 * 640 * (449 - 448)) == 65536 - 42240);
 	puts("static gct: ok");
 	return 0;

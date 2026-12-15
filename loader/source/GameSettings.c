@@ -83,7 +83,7 @@ int GameSettingsParse(char *text, signed char out[GS_COUNT])
 		else if (!strcasecmp(key, "NoOverscanHook"))
 			which = GS_NO_OVERSCAN_HOOK, v = Bool(val);
 		else if (!strcasecmp(key, "RuntimeFill"))
-			which = GS_RUNTIME_FILL, v = Bool(val);
+			which = GS_RUNTIME_FILL, v = !strcasecmp(val, "window") ? 2 : !strcasecmp(val, "copy") ? 3 : Bool(val);
 		else if (!strcasecmp(key, "CropRight"))
 		{
 			which = GS_CROP_RIGHT;

@@ -768,7 +768,12 @@ static void ApplyGameSettings(void)
 			ncfg->Config |= NIN_CFG_RUNTIME_FILL;
 		else
 			ncfg->Config &= ~NIN_CFG_RUNTIME_FILL;
-		gprintf("Game settings: Runtime fill %s\r\n", set[GS_RUNTIME_FILL] ? "on" : "off");
+		ncfg->Config &= ~(NIN_CFG_FILL_WINDOW | NIN_CFG_FILL_COPY);
+		if (set[GS_RUNTIME_FILL] == 2)
+			ncfg->Config |= NIN_CFG_FILL_WINDOW;
+		else if (set[GS_RUNTIME_FILL] == 3)
+			ncfg->Config |= NIN_CFG_FILL_COPY;
+		gprintf("Game settings: Runtime fill %s\r\n", set[GS_RUNTIME_FILL] == 2 ? "window only" : set[GS_RUNTIME_FILL] == 3 ? "copy only" : set[GS_RUNTIME_FILL] ? "on" : "off");
 	}
 	if (set[GS_CROP_RIGHT] >= 0)
 	{

@@ -341,7 +341,14 @@ int _main( int argc, char *argv[] )
 			if(reset_status == 0x0DEA)
 				break; //game selected
 			else if(reset_status == 0x1DEA)
+			{	//leaving before a game: give the aspect of the console back if the early aspect changed it
+				if(oriWideCaptured && IsWiiU())
+				{
+					write32(0xd8006a0, oriWideSetting);
+					mask32(0xd8006a8, 0, 2);
+				}
 				goto WaitForExit;
+			}
 			else if(reset_status == NIN_STATUS_EARLY_WIDE_ON || reset_status == NIN_STATUS_EARLY_WIDE_OFF)
 				EarlyAspect(reset_status == NIN_STATUS_EARLY_WIDE_ON);
 			write32(RESET_STATUS, 0);

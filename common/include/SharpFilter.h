@@ -17,18 +17,9 @@
 #define NIN_VFILTER_AA		(0x19)
 
 /*
- * Sphinx and the Cursed Mummy (GXPE, title 0x475850) goes dark with the sharp filter: its render mode is copied with
- * GXSetCopyFilter(vf TRUE) from the table (0x80248C98, the copy filter reads the table's vfilter at +0x32), and the
- * picture drops to video black (XFB scan luma 0x10 to 0x12 across the whole width, console 6.529). Not proven whether the
- * hardware reads the 6 bit taps as signed (62 = -2, {1,-2,1} would sum to 0). So the game keeps its filter.
+ * Sphinx and the Cursed Mummy goes dark with the sharp filter (its render mode is copied with GXSetCopyFilter(vf TRUE) from the table,
+ * and the picture drops to video black, console 6.529). It has Sharp = False in its game ini; there is no list of games here.
  */
-#define NIN_SHARP_OFF_TITLE	(0x475850u)
-
-/* Returns 0 for the titles where the sharp filter must stay off, whatever the card setting says. */
-static inline unsigned NinSharpAllowed(unsigned titleId)
-{
-	return titleId != NIN_SHARP_OFF_TITLE;
-}
 
 /* Sets the sharp filter in a video mode table when it holds one of the two blurring filters. Returns 1 when it changed it. */
 static inline unsigned NinSharpFilter(unsigned char *table)

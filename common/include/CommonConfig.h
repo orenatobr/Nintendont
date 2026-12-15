@@ -56,7 +56,11 @@ enum ninconfigbitpos
 	NIN_CFG_BIT_XFB_SCAN	= (21),	// Experimental: log black bars of the picture
 	NIN_CFG_BIT_BT_PROBE	= (23),	// Experimental: ask the Bluetooth stack what it can see at start (GamePad rumble investigation)
 	NIN_CFG_BIT_NO_SHARP	= (22),	// Leave the vertical filter of the video mode tables of the game as it is (the sharp one is the default, see SharpFilter.h)
-	NIN_CFG_BIT_KEEP_HEIGHT	= (24),	// Keep the render height of the game and give the video output its 480 lines (AdjustOverscan.h), for a game that is not on the built in list
+	NIN_CFG_BIT_KEEP_HEIGHT	= (24),	// Keep the render height of the game and give the video output its 480 lines (AdjustOverscan.h)
+	NIN_CFG_BIT_RUNTIME_FILL	= (25),	// The game builds a 448 line mode with a letterbox at run time: the VIConfigure hook fills its height (VIWidthHook.S)
+	NIN_CFG_BIT_NO_OVERSCAN_HOOK	= (26),	// Leave the GXAdjustForOverscan call of the game alone (no ver 0 hook, no keep hook)
+	NIN_CFG_BIT_CROP_LO	= (27),	// the two bits CROP_LO and CROP_HI: the columns the video interface reads, see NinCropColumns
+	NIN_CFG_BIT_CROP_HI	= (28),
 
 	// Internal kernel settings.
 	NIN_CFG_BIT_MC_SLOTB	= (31),	// Slot B image is loaded
@@ -91,6 +95,9 @@ enum ninconfig
 	NIN_CFG_NO_SHARP	= (1<<NIN_CFG_BIT_NO_SHARP),
 	NIN_CFG_BT_PROBE	= (1<<NIN_CFG_BIT_BT_PROBE),
 	NIN_CFG_KEEP_HEIGHT	= (1<<NIN_CFG_BIT_KEEP_HEIGHT),
+	NIN_CFG_RUNTIME_FILL	= (1<<NIN_CFG_BIT_RUNTIME_FILL),
+	NIN_CFG_NO_OVERSCAN_HOOK	= (1<<NIN_CFG_BIT_NO_OVERSCAN_HOOK),
+	NIN_CFG_CROP_MASK	= (3<<NIN_CFG_BIT_CROP_LO),
 
 	NIN_CFG_MC_SLOTB	= (1<<NIN_CFG_BIT_MC_SLOTB),
 };
@@ -232,11 +239,12 @@ static inline int NinIsMetalGearSolid(const NIN_CFG *cfg)
 	return (cfg->GameID >> 8) == 0x474753;
 }
 
-/* Games that build a 448 line mode with a letterbox at run time and size their frame buffer after VIConfigure: the hook
- * at VIConfigure fills the height (kernel/asm/VIWidthHook.S). titleId is the game ID without its region letter. */
-static inline int NinRuntimeFill(unsigned int titleId)
+/* The columns the video interface reads (CropRight in the game ini): 0 leaves the game as it is, else 624, 608 or 592 (CropRight.h).
+ * Two bits of the Config word, so no field of NIN_CFG changes. */
+static inline unsigned NinCropColumns(unsigned config)
 {
-	return titleId == 0x475757;	/* GWW Wario World */
+	static const unsigned columns[4] = { 0, 624, 608, 592 };
+	return columns[(config & NIN_CFG_CROP_MASK) >> NIN_CFG_BIT_CROP_LO];
 }
 
 static inline int NinWantsVerticalFill(const NIN_CFG *cfg)

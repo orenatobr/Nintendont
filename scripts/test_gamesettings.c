@@ -34,6 +34,13 @@ int main(void)
 	assert(parse("BtProbe = False\n", s) == 1 && s[GS_BT_PROBE] == 0);
 	assert(parse("KeepHeight = True\n", s) == 1 && s[GS_KEEP_HEIGHT] == 1 && s[GS_BT_PROBE] == -1);
 	assert(parse("KeepHeight = False\n", s) == 1 && s[GS_KEEP_HEIGHT] == 0);
+	assert(parse("NoOverscanHook = True\n", s) == 1 && s[GS_NO_OVERSCAN_HOOK] == 1);
+	assert(parse("RuntimeFill = True\n", s) == 1 && s[GS_RUNTIME_FILL] == 1 && s[GS_KEEP_HEIGHT] == -1);
+	assert(parse("CropRight = 608\n", s) == 1 && s[GS_CROP_RIGHT] == 2);
+	assert(parse("CropRight = 624\n", s) == 1 && s[GS_CROP_RIGHT] == 1);
+	assert(parse("CropRight = 592\n", s) == 1 && s[GS_CROP_RIGHT] == 3);
+	assert(parse("CropRight = 0\n", s) == 1 && s[GS_CROP_RIGHT] == 0);
+	assert(parse("CropRight = 500\n", s) == 0 && s[GS_CROP_RIGHT] == -1);
 	assert(parse("Sharp = False\n", s) == 1 && s[GS_BT_PROBE] == -1);
 	/* VideoScale = 0 or Auto is a mentioned value (0), so it can undo a width set in the menu; 39 and 121 are not */
 	assert(parse("VideoScale = 0\n", s) == 1 && s[GS_VIDEO_SCALE] == 0);

@@ -13,13 +13,7 @@
  * output (checked by running VIConfigure of both games: horizontal scale 0x10EF becomes 0x10E9 with 624 columns).
  */
 
-/* the columns the video interface reads, by game ID without its region letter; 0 leaves the game as it is */
-static inline unsigned NinPanWidth(unsigned titleId)
-{
-	if(titleId == 0x474344)	/* GCD Resident Evil Code: Veronica X: light bar on the right, 624 columns did not hide it */
-		return 608;
-	return 0;
-}
+/* The columns the video interface reads come from the game ini (CropRight = 624, 608 or 592; NinCropColumns in CommonConfig.h): 0 leaves the game as it is. */
 
 /* Changes the one such pair in an array of instruction words to read `width` columns. Returns the number of places changed
  * (0 when there is not exactly one). */

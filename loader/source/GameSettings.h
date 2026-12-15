@@ -14,6 +14,9 @@
  *   Deflicker       = True or False         with a forced VideoMode: the GX deflicker filter on or off (Teconmoon key)
  *
  *   KeepHeight      = True or False         the game keeps its render height and the video output gets 480 lines (448 line letterbox games, Teconmoon key)
+ *   NoOverscanHook  = True or False         leave the GXAdjustForOverscan call of the game alone (Teconmoon key; Final Fantasy Crystal Chronicles)
+ *   RuntimeFill     = True or False         the game builds a 448 line letterbox mode at run time: fill its height at VIConfigure (Teconmoon key; Wario World)
+ *   CropRight       = 0, 624, 608 or 592    the columns the video interface reads, which cuts a bar at the right edge (Teconmoon key; Code Veronica X)
  *
  *   VideoScale      = 40 to 120 or 0/Auto   horizontal size of the picture: 640 + the value - 40 pixels of the 720 wide signal (Teconmoon key; the menu's Video Width).
  *                                           0 or Auto undoes a Video Width set in the menu, so Force Widescreen fills the screen (688 pixels) and the game keeps its own 640 pixel table
@@ -42,6 +45,9 @@ enum GameSetting
 	GS_SHARP,		/* True or False: sharp vertical filter (on unless False) */
 	GS_BT_PROBE,		/* True or False: the experimental Bluetooth inquiry probe */
 	GS_KEEP_HEIGHT,		/* True or False: keep the render height, video output of 480 lines */
+	GS_RUNTIME_FILL,	/* True or False: the game builds a 448 line letterbox mode at run time, fill its height */
+	GS_NO_OVERSCAN_HOOK,	/* True or False: leave the GXAdjustForOverscan call of the game alone */
+	GS_CROP_RIGHT,		/* 0, 1 (624), 2 (608) or 3 (592) columns read by the video interface */
 	GS_COUNT
 };
 

@@ -12,6 +12,15 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.537] - 2026-12-15
+
+The user asked for generic solutions: no more game after game reported, no tangle of hard coded titles. The five lists of title ids that the kernel carried are keys of the game ini now.
+
+### Changed
+- `KeepHeight = True` (was `NinKeepRenderHeight`: Baten Kaitos, Baten Kaitos Origins, The Hobbit, Metroid Prime), `NoOverscanHook = True` (was `NinSkipOverscanHook`: Crystal Chronicles), `RuntimeFill = True` (was `NinRuntimeFill`: Wario World), `CropRight = 608` (was `NinPanWidth`: Code Veronica X; two bits of the Config word, values 0, 624, 608 or 592) and `Sharp = False` (was `NinSharpAllowed`: Sphinx) are read from `/teconmoon/<id>.ini` and reach the kernel as bits of the Config word (`NIN_CFG_KEEP_HEIGHT`, `NIN_CFG_NO_OVERSCAN_HOOK`, `NIN_CFG_RUNTIME_FILL`, `NIN_CFG_CROP_MASK`; `NIN_CFG_NO_SHARP` was already there). `kernel/Patch.c` no longer knows a title id for any of them. The ini files are in `teconmoon/` (new: `GKBE`, `GK4E`, `GM8E`, `GHBE`; the keys added to `GCDE`, `GCCE`, `GWWE`) and the card needs them. Host test `scripts/test_game_inis.sh` checks that every shipped ini carries the key its game needs.
+- Behaviour change: the old lists covered every region of a game (the first three letters of the id); an ini is per region id. The shipped ini files are the US ones (the ones of the user's card); another region needs the same keys in its own `<id>.ini`.
+- What is left per game in the kernel are the patches of the executable itself (Evolution Worlds viewport and scissor, the Sphinx copy, the Beyond Good and Evil copy, Resident Evil 4): they are instruction patches found by pattern in one executable and cannot be a setting.
+
 ## [6.536] - 2026-12-15
 
 Console run of 6.535 (the user did not test everything): the Loading screen of a 4:3 game still starts in 16:9, Final Fantasy Crystal Chronicles goes black again after the Loading screen, Wario World still dies on the progressive scan question.

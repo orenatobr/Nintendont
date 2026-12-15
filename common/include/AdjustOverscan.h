@@ -53,27 +53,11 @@ static inline unsigned NinFindOverscanFuncs(const volatile unsigned *w, unsigned
 /*
  * Setting ver to 0 also grows the render height (efbHeight) of the mode from 448 to 480 lines. Games that draw a
  * fixed 448 lines then leave a black line at the bottom (Baten Kaitos), and games that size a heap for 448 lines run
- * out of memory. For these the render height stays as the game asks and only the video output gets its lines back
- * (kernel/asm/VIOverscanKeepHook.S): the game copies its 448 lines to a 480 line frame buffer with the copy scale
- * it computes from xfbHeight / efbHeight. titleId is the game ID without its region letter.
+ * out of memory. For these the game ini has KeepHeight = True: the render height stays as the game asks and only the video
+ * output gets its lines back (kernel/asm/VIOverscanKeepHook.S): the game copies its 448 lines to a 480 line frame buffer with
+ * the copy scale it computes from xfbHeight / efbHeight. A game that goes black with that (Final Fantasy Crystal Chronicles)
+ * has NoOverscanHook = True: its own call (ver 16, a 448 line mode with a letterbox) is not touched at all.
+ * The kernel reads both from the Config word (NIN_CFG_KEEP_HEIGHT, NIN_CFG_NO_OVERSCAN_HOOK); there is no list of games here any more.
  */
-static inline int NinKeepRenderHeight(unsigned titleId)
-{
-	return titleId == 0x474B42	/* GKB Baten Kaitos: Eternal Wings and the Lost Ocean */
-		|| titleId == 0x474B34	/* GK4 Baten Kaitos Origins */
-		|| titleId == 0x474842	/* GHB The Hobbit: freezes on its first credits screen; the render height as a cause is a hypothesis */
-		|| titleId == 0x474D38;	/* GM8 Metroid Prime: draws 448 lines */
-}
-
-/*
- * Final Fantasy Crystal Chronicles (GCC) gets no GXAdjustForOverscan hook at all: it keeps the mode its own call builds
- * (ver 16, 448 lines, as on the last build before fork.15). Since fork.15 it was black on a console, with ver 0 and with
- * the keep hook (kernel/asm/VIOverscanKeepHook.S, 6.529: XFB 480 lines, render 449, video 480). Its heap of 0xD6000
- * bytes does hold the keep hook sizes (0xD2500), so the heap is not the cause shown by the 6.529 log.
- */
-static inline int NinSkipOverscanHook(unsigned titleId)
-{
-	return titleId == 0x474343;	/* GCC Final Fantasy Crystal Chronicles */
-}
 
 #endif

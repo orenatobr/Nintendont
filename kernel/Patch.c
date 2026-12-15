@@ -1972,10 +1972,10 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 		if(manage)
 			dbgprintf("Patch:[Sphinx card] %d dialog(s), Manage Memory Card retries, in 0x%08X\r\n", manage, (u32)Buffer);
 	}
-	if(NinPanWidth(TITLE_ID))
+	if(NinCropColumns(ConfigGetConfig(NIN_CFG_CROP_MASK)))
 	{	//Teconmoon: cut the bar in the last columns of the picture (see CropRight.h)
-		u32 cut = NinCropRight((volatile unsigned*)Buffer, Length / 4, NinPanWidth(TITLE_ID));
-		dbgprintf("Patch:[right edge] %d place(s), %d columns read, in 0x%08X\r\n", cut, NinPanWidth(TITLE_ID), (u32)Buffer);
+		u32 cut = NinCropRight((volatile unsigned*)Buffer, Length / 4, NinCropColumns(ConfigGetConfig(NIN_CFG_CROP_MASK)));
+		dbgprintf("Patch:[right edge] %d place(s), %d columns read, in 0x%08X\r\n", cut, NinCropColumns(ConfigGetConfig(NIN_CFG_CROP_MASK)), (u32)Buffer);
 	}
 	if(TITLE_ID == 0x474557)
 	{	//Teconmoon: the 3D viewport and scissor fill the width of the EFB, not the 4:3 window that the 688 wide video mode moves left (see EwViewport.h)
@@ -2007,9 +2007,9 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 			u32 func = (u32)Buffer + starts[0] * 4, first = read32(func), op = first >> 26;
 			if(op == 18 || op == 16 || op == 19)	//a branch cannot be copied into the hook
 				dbgprintf("Patch:[GXAdjustForOverscan] 0x%08X starts with a branch, skipped\r\n", func);
-			else if(NinSkipOverscanHook(TITLE_ID) && !ConfigGetConfig(NIN_CFG_KEEP_HEIGHT))
+			else if(ConfigGetConfig(NIN_CFG_NO_OVERSCAN_HOOK))
 				dbgprintf("Patch:[GXAdjustForOverscan] 0x%08X not hooked for this title, the game's own ver 16 is kept\r\n", func);
-			else if(NinKeepRenderHeight(TITLE_ID) || ConfigGetConfig(NIN_CFG_KEEP_HEIGHT))
+			else if(ConfigGetConfig(NIN_CFG_KEEP_HEIGHT))
 			{
 				u32 hook = PatchCopy(VIOverscanKeepHook, VIOverscanKeepHook_size);
 				write32(hook + VIOverscanKeepHook_size - 8, first);
@@ -2319,7 +2319,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 				if( BufAt0 == 0x3C608000 && (BufAt4 & 0xFC1FFFFF) == 0x800300CC && (read32( (u32)Buffer + i + 8 ) >> 24) == 0x54 )
 				{
 					printpatchfound("VIConfigure", NULL, (u32)Buffer + GotoFuncStart(i, (u32)Buffer));
-					if(ConfigGetVideoScale() != 0 || ConfigGetConfig(NIN_CFG_XFB_SCAN) || NinRuntimeFill(TITLE_ID))
+					if(ConfigGetVideoScale() != 0 || ConfigGetConfig(NIN_CFG_XFB_SCAN) || ConfigGetConfig(NIN_CFG_RUNTIME_FILL))
 					{	//Teconmoon: at the start of VIConfigure, log the mode the game uses and set the width of a mode built at run time
 						u32 func = (u32)Buffer + GotoFuncStart(i, (u32)Buffer), first = read32(func);
 						if((first & 0xFFFF0000) == 0x94210000 || first == 0x7C0802A6)	//stwu r1,x(r1) or mflr r0
@@ -2340,7 +2340,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 								write32(hook + 17 * 4, 0x60000000);
 								write32(hook + 19 * 4, 0x60000000);
 							}
-							if(!NinRuntimeFill(TITLE_ID))
+							if(!ConfigGetConfig(NIN_CFG_RUNTIME_FILL))
 								PatchB(hook + 36 * 4, hook + 20 * 4);	//no vertical fill
 							PatchB(hook, func);
 							PatchB(func + 4, hook + VIWidthHook_size - 4);
@@ -2663,7 +2663,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 						}
 					}
 					//Teconmoon: after the video mode is final. An interlaced mode keeps the deflicker filter of the game, without it every other line shows
-					if(!ConfigGetConfig(NIN_CFG_NO_SHARP) && NinSharpAllowed(TITLE_ID) && NinSharpFilter((unsigned char*)Buffer+i))
+					if(!ConfigGetConfig(NIN_CFG_NO_SHARP) && NinSharpFilter((unsigned char*)Buffer+i))
 						dbgprintf("Patch:[sharp] vertical filter of the table 0x%08X is now 00 00 01 3E 01 00 00\r\n", (u32)Buffer+i);
 					if(ConfigGetVideoScale() >= 40 && ConfigGetVideoScale() <= 120)
 					{

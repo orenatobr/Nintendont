@@ -66,21 +66,7 @@ int main(void)
 		assert(NinFindOverscanFuncs(two, a + b - 1, starts, 4, 7) == 2);
 	}
 	puts("test_adjust_overscan: OK");
-	/* Baten Kaitos (GKB) draws a fixed 448 lines: it keeps its render height, Tales of Symphonia does not */
-	assert(NinKeepRenderHeight(0x474B42));
-	assert(NinKeepRenderHeight(0x474B34));
-	/* Final Fantasy Crystal Chronicles: no hook at all (its black screen persists with the keep hook, 6.529) */
-	assert(NinSkipOverscanHook(0x474343));
-	assert(!NinKeepRenderHeight(0x474343));
-	assert(!NinSkipOverscanHook(0x474842));
-	assert(!NinSkipOverscanHook(0x474B42));
-	/* the heap of 0xD6000 bytes holds the keep hook sizes of FFCC (render 449, XFB 480), not 480 render lines */
-	assert(640u * 449 * 2 + 0x46000 <= 0xD6000);
-	assert(640u * 480 * 2 + 0x46000 > 0xD6000);
-	assert(NinKeepRenderHeight(0x474842));	/* The Hobbit */
-	assert(NinKeepRenderHeight(0x474D38));	/* Metroid Prime */
-	assert(!NinKeepRenderHeight(0x47324D));	/* Metroid Prime 2 keeps ver 0 */
-	assert(!NinKeepRenderHeight(0x475153));
+	/* the games that keep their render height or leave the overscan call alone are named by their game ini now (test_game_inis) */
 
 	return 0;
 }

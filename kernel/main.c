@@ -79,7 +79,7 @@ bool isWidescreen = false;
    Both are guesses for how long the game needs to draw its own picture, to be tuned on a console. */
 #define ASPECT_DELAY_LOAD	949219
 #define ASPECT_DELAY_MENU	474609
-static u32 screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0, aspectDelay = ASPECT_DELAY_LOAD, menuOpen = 0;
+static u32 oriWideSetting = 0, screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0, aspectDelay = ASPECT_DELAY_LOAD, menuOpen = 0;
 
 static void WriteAspect(u32 value)
 {
@@ -412,6 +412,18 @@ int _main( int argc, char *argv[] )
 		SDisInit = 1;  // Looks okay after threading fix
 	dbgprintf("Game path: %s\r\n", ConfigGetGamePath());
 
+	//Teconmoon: the Loading screen has the aspect of the game, so it is written as soon as the config is known (the rest of the start takes
+	//seconds, during which a 4:3 game showed its Loading screen in 16:9 first). The value of the console is kept to give it back on exit.
+	if (IsWiiU())
+	{
+		oriWideSetting = read32(0xd8006a0);
+		gameAspect = NinGameAspect(ConfigGetWiiUWide(), isWidescreen, oriWideSetting);
+		screenAspect = gameAspect;
+		WriteAspect(screenAspect);
+		dbgprintf("WiiU aspect: early, console 16:9=%d, Wii U Widescreen option=%d, DMCU register was %08x, now %08x\r\n",
+			isWidescreen, ConfigGetWiiUWide(), oriWideSetting, gameAspect);
+	}
+
 	BootStatus(8, s_size, s_cnt);
 
 	memset32((void*)RESET_STATUS, 0, 0x20);
@@ -521,16 +533,12 @@ int _main( int argc, char *argv[] )
 	dbgprintf("PPCSPEED: now=%08x wanted=%08x written\r\n", ori_ppcspeed, want_ppcspeed); //fork.30 log: now == wanted on a Wii U VC launch, the write changes nothing
 
 	// Set the Wii U widescreen setting
-	u32 ori_widesetting = 0;
 	if (IsWiiU())
 	{
-		ori_widesetting = read32(0xd8006a0);
 		//Teconmoon: log what is decided, the DMCU registers also matter to plugins that patch the GamePad display
 		dbgprintf("WiiU aspect: console 16:9=%d, Wii U Widescreen option=%d (Resident Evil 4 counts as on), DMCU register 0xd8006a0=%08x, config=%08x\r\n",
-			isWidescreen, ConfigGetWiiUWide(), ori_widesetting, ncfg->Config);
-		gameAspect = NinGameAspect(ConfigGetWiiUWide(), isWidescreen, ori_widesetting);
-		//the Loading screen and the HOME menu have the aspect of the game (its ini: 16:9 for a 16:9 game, 4:3 for a 4:3 one), from the start
-		screenAspect = gameAspect;
+			isWidescreen, ConfigGetWiiUWide(), oriWideSetting, ncfg->Config);
+		//the Loading screen and the HOME menu have the aspect of the game (its ini: 16:9 for a 16:9 game, 4:3 for a 4:3 one), written early above
 		WriteAspect(screenAspect);
 		aspectPending = (gameAspect != screenAspect);
 		dbgprintf("WiiU aspect: screens=%08x game=%08x, the game value %s\r\n", screenAspect, gameAspect, aspectPending ? "waits for the game" : "is the same");
@@ -836,7 +844,7 @@ int _main( int argc, char *argv[] )
 
 	if (IsWiiU())
 	{
-		write32(0xd8006a0, ori_widesetting);
+		write32(0xd8006a0, oriWideSetting);
 		mask32(0xd8006a8, 0, 2);
 	}
 WaitForExit:

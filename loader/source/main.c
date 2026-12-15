@@ -687,6 +687,14 @@ static void ApplyGameSettings(void)
 			ncfg->Config &= ~NIN_CFG_BT_PROBE;
 		gprintf("Game settings: Bluetooth probe %s\r\n", set[GS_BT_PROBE] ? "on" : "off");
 	}
+	if (set[GS_KEEP_HEIGHT] >= 0)
+	{
+		if (set[GS_KEEP_HEIGHT])
+			ncfg->Config |= NIN_CFG_KEEP_HEIGHT;
+		else
+			ncfg->Config &= ~NIN_CFG_KEEP_HEIGHT;
+		gprintf("Game settings: Keep height %s\r\n", set[GS_KEEP_HEIGHT] ? "on" : "off");
+	}
 	if (set[GS_SHARP] >= 0)
 	{
 		if (set[GS_SHARP])

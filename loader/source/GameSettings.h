@@ -13,6 +13,8 @@
  *   VideoMode       = Auto, PAL50, PAL60, NTSC or MPAL   force that video mode, or leave it to the game (Teconmoon key)
  *   Deflicker       = True or False         with a forced VideoMode: the GX deflicker filter on or off (Teconmoon key)
  *
+ *   KeepHeight      = True or False         the game keeps its render height and the video output gets 480 lines (448 line letterbox games, Teconmoon key)
+ *
  *   VideoScale      = 40 to 120 or 0/Auto   horizontal size of the picture: 640 + the value - 40 pixels of the 720 wide signal (Teconmoon key; the menu's Video Width).
  *                                           0 or Auto undoes a Video Width set in the menu, so Force Widescreen fills the screen (688 pixels) and the game keeps its own 640 pixel table
  *   VideoOffset     = -20 to 20             moves the picture left (negative) or right (Teconmoon key; the menu's Video Offset)
@@ -39,6 +41,7 @@ enum GameSetting
 	GS_XFB_SCAN,		/* True or False: the experimental XFB Scan (bar detection log) */
 	GS_SHARP,		/* True or False: sharp vertical filter (on unless False) */
 	GS_BT_PROBE,		/* True or False: the experimental Bluetooth inquiry probe */
+	GS_KEEP_HEIGHT,		/* True or False: keep the render height, video output of 480 lines */
 	GS_COUNT
 };
 

@@ -56,6 +56,7 @@ enum ninconfigbitpos
 	NIN_CFG_BIT_XFB_SCAN	= (21),	// Experimental: log black bars of the picture
 	NIN_CFG_BIT_BT_PROBE	= (23),	// Experimental: ask the Bluetooth stack what it can see at start (GamePad rumble investigation)
 	NIN_CFG_BIT_NO_SHARP	= (22),	// Leave the vertical filter of the video mode tables of the game as it is (the sharp one is the default, see SharpFilter.h)
+	NIN_CFG_BIT_KEEP_HEIGHT	= (24),	// Keep the render height of the game and give the video output its 480 lines (AdjustOverscan.h), for a game that is not on the built in list
 
 	// Internal kernel settings.
 	NIN_CFG_BIT_MC_SLOTB	= (31),	// Slot B image is loaded
@@ -89,6 +90,7 @@ enum ninconfig
 	NIN_CFG_XFB_SCAN	= (1<<NIN_CFG_BIT_XFB_SCAN),
 	NIN_CFG_NO_SHARP	= (1<<NIN_CFG_BIT_NO_SHARP),
 	NIN_CFG_BT_PROBE	= (1<<NIN_CFG_BIT_BT_PROBE),
+	NIN_CFG_KEEP_HEIGHT	= (1<<NIN_CFG_BIT_KEEP_HEIGHT),
 
 	NIN_CFG_MC_SLOTB	= (1<<NIN_CFG_BIT_MC_SLOTB),
 };

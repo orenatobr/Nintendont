@@ -12,6 +12,20 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.535] - 2026-12-15
+
+Console run of 6.534 (Wii U). Evolution Worlds: 100%. HOME: 100%, but the Loading screen of a 4:3 game came in 16:9 and then went to 4:3. Final Fantasy Crystal Chronicles and Star Fox Assault: a thin black bar at the top and at the bottom (like the Sphinx one). Star Fox Assault: no flicker with `ProgressiveScan = False`. Wario World: dies on the progressive scan question again with the 688 wide video (it works with `VideoScale = 0`, with vertical borders).
+
+### Changed
+- The aspect of the game is written as soon as the kernel has the config (right after `ConfigInit`), not at the end of its start, which took about four seconds, so the Loading screen of a 4:3 game spends much less time in 16:9. The value of the console is kept and given back on exit as before.
+
+### Added
+- `KeepHeight = True` in the game ini (`NIN_CFG_KEEP_HEIGHT`): the game keeps its render height and the video output gets its 480 lines, the way Baten Kaitos, The Hobbit and Metroid Prime are handled by title (`kernel/asm/VIOverscanKeepHook.S`). It fills the bars of a game that renders 448 lines in a 480 line frame (the render size table of Star Fox Assault holds 448: found in the executable). In `teconmoon/GCCE.ini`; Star Fox Assault has `KeepHeight = True` in the card ini for a test. If a game goes black with it, delete the line.
+- `teconmoon/GF7E.ini` (Star Fox Assault): `ProgressiveScan = False`, the flicker was the 480p rewrite on a game whose video code follows the field.
+
+### Fixed
+- Wario World with the 688 wide video: VIConfigure gets a copy of the mode of the game with the width and origin (`kernel/asm/VIWidthScratchHook.S`, 64 words, 56 of code), the game's own mode object and its tables keep 640 and 40. The card run with `VideoScale = 0` worked and the one with 688 died on the progressive scan question, which fits a read of the width of the mode by the game itself (Evolution Worlds does that with the same field). The video interface still gets 688; if the game still dies, the cause is the VI register state. Only for the runtime fill title (Wario World); other games unchanged. Verified with the real VIConfigure in an emulator (shadow state 688 and 16, object 640 and 40). Host test `scripts/test_video_scratch.sh`.
+
 ## [6.534] - 2026-12-14
 
 Console run of 6.533 (Wii U). Evolution Worlds: the black bar on the right grew to more than half of the screen (`XFB scan ... right=400`). Crystal Chronicles and Wario World work but show vertical black borders (the game window of 640 pixels in the 720 of the video interface: `VideoScale = 0` in their ini). Star Fox Assault still flickers.

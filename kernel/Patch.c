@@ -38,6 +38,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../common/include/SphinxCard.h"
 #include "../common/include/StaticGct.h"
 static void ApplyCheatsWithoutHandler();
+static void ApplyStaticGctFile();
 static u32 StaticGctWanted();
 #include "../common/include/Sunshine480.h"
 #include "../common/include/LetterboxTables.h"
@@ -4197,6 +4198,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 	}
 	if(StaticGctWanted())
 		ApplyCheatsWithoutHandler();
+	ApplyStaticGctFile();
 	if(cheatsWanted || debuggerWanted)
 	{
 		//setup jump to codehandler stub
@@ -5072,6 +5074,31 @@ static void CheatWrite(unsigned phys, unsigned value)
 static u32 StaticGctWanted()
 {
 	return strcmp(ConfigGetGamePath(), "di") == 0 && !ConfigGetConfig(NIN_CFG_CHEATS) && NinGctWithoutHandler(TITLE_ID);
+}
+
+/* Teconmoon: /codes/<id6>.static.gct (constant writes only, see StaticGct.h) is written into the game when it is loaded, for any game, with or
+   without Cheats: a fix that is data (a game that needs a bigger heap for the taller frame buffer of KeepHeight) needs no code and no title list */
+static void ApplyStaticGctFile()
+{
+#ifdef CHEATS
+	FIL f;
+	UINT got = 0;
+	char path[64];
+	sync_before_read((void*)0x0, 0x20);
+	_sprintf(path, "/codes/%.6s.static.gct", (char*)0x0);
+	if(!fileExist(path) || f_open_char(&f, path, FA_OPEN_EXISTING|FA_READ) != FR_OK)
+		return;
+	u32 size = f.obj.objsize;
+	if(size >= 16 && size <= 0x1000 && (size & 7) == 0)
+	{
+		u32 *words = (u32*)malloca(size, 0x20);
+		if(f_read(&f, words, size, &got) == FR_OK && got == size)
+			dbgprintf("Patch:Static codes of %s written into the game: %d word(s)\r\n", path,
+				NinApplyStaticGct((const unsigned*)words, size / 4, CheatRead, CheatWrite));
+		free(words);
+	}
+	f_close(&f);
+#endif
 }
 
 /* Teconmoon: writes the cheat file of the card into the game without the code handler (see StaticGct.h) */

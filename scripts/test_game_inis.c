@@ -55,8 +55,8 @@ int main(void)
 		assert(s[GS_KEEP_HEIGHT] == 1);
 		assert(s[GS_NO_OVERSCAN_HOOK] != 1);
 	}
-	/* Crystal Chronicles leaves the overscan call alone (it goes black with the keep hook) */
-	assert(load("GCCE", s) > 0 && s[GS_NO_OVERSCAN_HOOK] == 1 && s[GS_KEEP_HEIGHT] != 1);
+	/* Crystal Chronicles (US): the keep hook with the bigger heap of /codes/GCCE01.static.gct; the other regions keep the overscan call alone */
+	assert(load("GCCE", s) > 0 && s[GS_NO_OVERSCAN_HOOK] == 0 && s[GS_KEEP_HEIGHT] == 1);
 	assert(load("GCCP", s) > 0 && s[GS_NO_OVERSCAN_HOOK] == 1);
 	/* Wario World: no runtime fill (it kills the game on its progressive scan question) and the default video width of 688 */
 	assert(load("GWWE", s) > 0 && s[GS_RUNTIME_FILL] != 1 && s[GS_VIDEO_SCALE] == -1);

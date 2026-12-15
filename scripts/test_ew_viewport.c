@@ -30,7 +30,7 @@ int main(void)
 
 	memcpy(s, scissor, sizeof(s));
 	assert(NinEwScissor(s, 3) == 1);
-	assert(s[0] == 0xEFC307F2 && s[1] == 0xFC003890 && s[2] == 0xEFE0F028);	/* fmr f0,f7 for the right edge */
+	assert(s[0] == 0xEFC307F2 && s[1] == 0xFC001090 && s[2] == 0xEFE0F028);	/* fmr f0,f2 for the right edge: not f7, a call clobbers it */
 	assert(NinEwScissor(s, 3) == 0);
 
 	memcpy(t, twice, sizeof(t));

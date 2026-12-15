@@ -41,6 +41,16 @@ int main(void)
 	assert(parse("CropRight = 592\n", s) == 1 && s[GS_CROP_RIGHT] == 3);
 	assert(parse("CropRight = 0\n", s) == 1 && s[GS_CROP_RIGHT] == 0);
 	assert(parse("CropRight = 500\n", s) == 0 && s[GS_CROP_RIGHT] == -1);
+	/* the ini of a game id goes over the ini of its family: what it mentions wins, what it does not comes from the family */
+	{
+		signed char fam[GS_COUNT], id[GS_COUNT];
+		assert(parse("KeepHeight = True\nSharp = False\n", fam) == 2);
+		assert(parse("Sharp = True\nProgressiveScan = False\n", id) == 2);
+		assert(GameSettingsMerge(id, fam) == 3);
+		assert(id[GS_SHARP] == 1 && id[GS_KEEP_HEIGHT] == 1 && id[GS_FORCE_PROG] == 0 && id[GS_XFB_SCAN] == -1);
+		assert(parse("", id) == 0);
+		assert(GameSettingsMerge(id, fam) == 2 && id[GS_KEEP_HEIGHT] == 1 && id[GS_SHARP] == 0);
+	}
 	assert(parse("Sharp = False\n", s) == 1 && s[GS_BT_PROBE] == -1);
 	/* VideoScale = 0 or Auto is a mentioned value (0), so it can undo a width set in the menu; 39 and 121 are not */
 	assert(parse("VideoScale = 0\n", s) == 1 && s[GS_VIDEO_SCALE] == 0);

@@ -79,7 +79,7 @@ bool isWidescreen = false;
    Both are guesses for how long the game needs to draw its own picture, to be tuned on a console. */
 #define ASPECT_DELAY_LOAD	949219
 #define ASPECT_DELAY_MENU	474609
-static u32 oriWideSetting = 0, screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0, aspectDelay = ASPECT_DELAY_LOAD, menuOpen = 0;
+static u32 oriWideSetting = 0, oriWideCaptured = 0, screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0, aspectDelay = ASPECT_DELAY_LOAD, menuOpen = 0;
 
 static void WriteAspect(u32 value)
 {
@@ -87,6 +87,27 @@ static void WriteAspect(u32 value)
 		return;
 	dbgprintf("WiiU aspect: writing 0xd8006a0=%08x\r\n", value);
 	write32(0xd8006a0, value), mask32(0xd8006a8, 0, 2);
+}
+
+/* The value of the console is read once, before the first write, and given back on exit. */
+static void CaptureWideSetting(void)
+{
+	if(!oriWideCaptured)
+	{
+		oriWideSetting = read32(0xd8006a0);
+		oriWideCaptured = 1;
+	}
+}
+
+/* The loader knows the game before the kernel gets the config: the Loading screen takes the aspect of the game at once (Wii U Widescreen on or off). */
+static void EarlyAspect(u32 wide)
+{
+	if(!IsWiiU())
+		return;
+	CaptureWideSetting();
+	const u32 value = NinGameAspect(wide, isWidescreen, oriWideSetting);
+	WriteAspect(value);
+	dbgprintf("WiiU aspect: early from the loader, Wii U Widescreen=%d, console 16:9=%d, now %08x\r\n", (int)wide, isWidescreen, value);
 }
 
 /* Applies the aspect of the game half a second after it is loaded (the video is black then), or after a minute in any case. */
@@ -320,7 +341,16 @@ int _main( int argc, char *argv[] )
 			if(reset_status == 0x0DEA)
 				break; //game selected
 			else if(reset_status == 0x1DEA)
+			{	//leaving before a game: give the aspect of the console back if the early aspect changed it
+				if(oriWideCaptured && IsWiiU())
+				{
+					write32(0xd8006a0, oriWideSetting);
+					mask32(0xd8006a8, 0, 2);
+				}
 				goto WaitForExit;
+			}
+			else if(reset_status == NIN_STATUS_EARLY_WIDE_ON || reset_status == NIN_STATUS_EARLY_WIDE_OFF)
+				EarlyAspect(reset_status == NIN_STATUS_EARLY_WIDE_ON);
 			write32(RESET_STATUS, 0);
 			sync_after_write((void*)RESET_STATUS, 0x20);
 		}
@@ -416,7 +446,7 @@ int _main( int argc, char *argv[] )
 	//seconds, during which a 4:3 game showed its Loading screen in 16:9 first). The value of the console is kept to give it back on exit.
 	if (IsWiiU())
 	{
-		oriWideSetting = read32(0xd8006a0);
+		CaptureWideSetting();
 		gameAspect = NinGameAspect(ConfigGetWiiUWide(), isWidescreen, oriWideSetting);
 		screenAspect = gameAspect;
 		WriteAspect(screenAspect);

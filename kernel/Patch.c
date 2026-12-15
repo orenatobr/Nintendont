@@ -26,7 +26,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "PatchCodes.h"
 #include "PatchWidescreen.h"
 #include "asm/VIWidthHook.h"
-#include "asm/VIWidthScratchHook.h"
 #include "asm/VIAdjustHook.h"
 #include "asm/VIOverscanKeepHook.h"
 #include "asm/PsoEntryFlush.h"
@@ -2329,47 +2328,23 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 							s32 off = ConfigGetVideoOffset();
 							if(off >= -20 && off <= 20)
 								xorig = (s32)xorig + off < 0 ? 0 : ((s32)xorig + off > 80 ? 80 : (u32)((s32)xorig + off));
-							if(NinRuntimeFill(TITLE_ID))
-							{	//Teconmoon: Wario World reads the width of its own mode (a 688 wide mode went black on the progressive scan question), so VIConfigure gets a copy with the width (VIWidthScratchHook.S)
-								u32 hook = PatchCopy(VIWidthScratchHook, VIWidthScratchHook_size), scratch = 0x80000000 + hook + 56 * 4;
-								write32(hook, first);
-								write32(hook + 32 * 4, 0x3CA00000 | (scratch >> 16));	//lis r5,scratch@h
-								write32(hook + 33 * 4, 0x60A50000 | (scratch & 0xFFFF));	//ori r5,r5,scratch@l
-								if(ConfigGetVideoScale() != 0)
-								{
-									write32(hook + 50 * 4, 0x38800000 | width);	//li r4,width
-									write32(hook + 52 * 4, 0x38800000 | xorig);	//li r4,xorig
-								}
-								else
-								{	//no width wanted: the copy keeps the width of the game
-									write32(hook + 50 * 4, 0x60000000);
-									write32(hook + 51 * 4, 0x60000000);
-									write32(hook + 52 * 4, 0x60000000);
-									write32(hook + 53 * 4, 0x60000000);
-								}
-								PatchB(hook, func);
-								PatchB(func + 4, hook + 55 * 4);
-								dbgprintf("Patch:[VIConfigure hook] 0x%08X width %d origin %d on a copy, the game's mode keeps its width\r\n", func, ConfigGetVideoScale() != 0 ? width : 0, ConfigGetVideoScale() != 0 ? xorig : 0);
+							u32 hook = PatchCopy(VIWidthHook, VIWidthHook_size);
+							write32(hook, first);
+							if(ConfigGetVideoScale() != 0)
+							{
+								write32(hook + 16 * 4, 0x38800000 | width);	//li r4,width
+								write32(hook + 18 * 4, 0x38800000 | xorig);	//li r4,xorig
 							}
 							else
-							{
-								u32 hook = PatchCopy(VIWidthHook, VIWidthHook_size);
-								write32(hook, first);
-								if(ConfigGetVideoScale() != 0)
-								{
-									write32(hook + 16 * 4, 0x38800000 | width);	//li r4,width
-									write32(hook + 18 * 4, 0x38800000 | xorig);	//li r4,xorig
-								}
-								else
-								{	//no width wanted (only the log): the two stores become nops
-									write32(hook + 17 * 4, 0x60000000);
-									write32(hook + 19 * 4, 0x60000000);
-								}
-								PatchB(hook + 36 * 4, hook + 20 * 4);	//no vertical fill
-								PatchB(hook, func);
-								PatchB(func + 4, hook + VIWidthHook_size - 4);
-								dbgprintf("Patch:[VIConfigure hook] 0x%08X width %d origin %d\r\n", func, ConfigGetVideoScale() != 0 ? width : 0, ConfigGetVideoScale() != 0 ? xorig : 0);
+							{	//no width wanted (only the log): the two stores become nops
+								write32(hook + 17 * 4, 0x60000000);
+								write32(hook + 19 * 4, 0x60000000);
 							}
+							if(!NinRuntimeFill(TITLE_ID))
+								PatchB(hook + 36 * 4, hook + 20 * 4);	//no vertical fill
+							PatchB(hook, func);
+							PatchB(func + 4, hook + VIWidthHook_size - 4);
+							dbgprintf("Patch:[VIConfigure hook] 0x%08X width %d origin %d\r\n", func, ConfigGetVideoScale() != 0 ? width : 0, ConfigGetVideoScale() != 0 ? xorig : 0);
 						}
 						else
 							dbgprintf("Patch:[VIConfigure hook] skipped, first instruction %08x\r\n", first);
@@ -2690,8 +2665,8 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 					//Teconmoon: after the video mode is final. An interlaced mode keeps the deflicker filter of the game, without it every other line shows
 					if(!ConfigGetConfig(NIN_CFG_NO_SHARP) && NinSharpAllowed(TITLE_ID) && NinSharpFilter((unsigned char*)Buffer+i))
 						dbgprintf("Patch:[sharp] vertical filter of the table 0x%08X is now 00 00 01 3E 01 00 00\r\n", (u32)Buffer+i);
-					if(ConfigGetVideoScale() >= 40 && ConfigGetVideoScale() <= 120 && !NinRuntimeFill(TITLE_ID))
-					{	//Teconmoon: a runtime fill title gets its width at VIConfigure (VIWidthScratchHook.S), its tables keep the game's width
+					if(ConfigGetVideoScale() >= 40 && ConfigGetVideoScale() <= 120)
+					{
 						W16((u32)Buffer+i+0xE, ConfigGetVideoScale() + 600);
 						W16((u32)Buffer+i+0xA, (720 - R16((u32)Buffer+i+0xE)) / 2);
 					}

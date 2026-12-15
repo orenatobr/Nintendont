@@ -13,6 +13,10 @@
 #define NIN_STATUS_ASPECT_SCREEN 0x8DEA	/* a screen of Nintendont is on */
 #define NIN_STATUS_ASPECT_GAME 0x9DEA	/* back to the game */
 
+/* words the loader leaves for the kernel as soon as it knows the game, before the kernel has the config (0x0DEA): the aspect of the game */
+#define NIN_STATUS_EARLY_WIDE_ON 0xADEA		/* Wii U Widescreen on: 16:9 for the Loading screen */
+#define NIN_STATUS_EARLY_WIDE_OFF 0xBDEA	/* Wii U Widescreen off: 4:3 */
+
 /* the value for the screens of Nintendont */
 static inline unsigned NinScreenAspect(int consoleWide, unsigned boot)
 {

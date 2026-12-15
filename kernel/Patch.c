@@ -2343,6 +2343,12 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 							}
 							if(!ConfigGetConfig(NIN_CFG_RUNTIME_FILL))
 								PatchB(hook + 36 * 4, hook + 20 * 4);	//no vertical fill
+							else if(ConfigGetConfig(NIN_CFG_FILL_WINDOW) && ConfigGetConfig(NIN_CFG_FILL_COPY))
+							{	//only the frame buffer height (RuntimeFill = Xfb): the render height (#33), viHeight (#31) and viYOrigin (#35) are kept
+								write32(hook + 31 * 4, 0x60000000);
+								write32(hook + 33 * 4, 0x60000000);
+								write32(hook + 35 * 4, 0x60000000);
+							}
 							else if(ConfigGetConfig(NIN_CFG_FILL_WINDOW))
 							{	//only the video window: the stores of efbHeight (#33) and xfbHeight (#30) become nops
 								write32(hook + 30 * 4, 0x60000000);

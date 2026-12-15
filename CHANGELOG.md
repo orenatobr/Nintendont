@@ -12,6 +12,12 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.545] - 2026-12-15
+
+### Fixed
+- Star Fox Assault thin bars (16 rows at the top and at the bottom), the same case as Sphinx and Beyond Good & Evil: the 3D area of the game is 448 lines inside a 480 line EFB (the game mode is 640 by 480 in the state of the ver 0 hook), so the bars are black rows the game draws inside the EFB, not the video mode or the frame buffer size. `common/include/SfaMode.h` (`NinPatchSfaMode`, 3 words checked first) changes the copy from the EFB to the XFB to take the 448 lines from row 16 and the scale to 239 (256 * 449 / 480), so they go out as 479.87 lines of the 480 line XFB. Nothing about the mode object, the viewport or the memory changes. Real code in Unicorn, default ver 0 state: BP 0x49 top 0 to 16, BP 0x4A 640 by 480 to 640 by 448, BP 0x4E 0x100 to 0xEF. The log says `[SFA 448 copy] 3 place(s) changed`. Not seen on a console: the row of the picture inside the EFB (16 to 463) is inferred from what the console showed; if the picture is cut, the top and height words are the ones to change. Host test `scripts/test_sfa_mode.sh`.
+- The earlier tries for the same bars were wrong for this game and are gone: `KeepHeight` (the hook ran and changed nothing) and the static gct that set the render size to 480 (it moved the two 16 row bars into one 32 row bar at the bottom).
+
 ## [6.544] - 2026-12-15
 
 Console run of 6.543 (Wario World, `RuntimeFill = Window`): the game did not hang. `VI mode: efb=448 xfb=448 yorig=0 h=480` in the interlaced and then in the progressive mode, the game read the disc and left with `Game Exit`. The video window is not what kills it: the cause is in the heights of the render and of the frame buffer (449 and 480).

@@ -58,8 +58,8 @@ int main(void)
 	/* Crystal Chronicles leaves the overscan call alone (it goes black with the keep hook) */
 	assert(load("GCCE", s) > 0 && s[GS_NO_OVERSCAN_HOOK] == 1 && s[GS_KEEP_HEIGHT] != 1);
 	assert(load("GCCP", s) > 0 && s[GS_NO_OVERSCAN_HOOK] == 1);
-	/* Wario World: runtime filled 448 line mode, and the video width of the game (688 kills it on its progressive scan question) */
-	assert(load("GWWE", s) > 0 && s[GS_RUNTIME_FILL] == 1 && s[GS_VIDEO_SCALE] == 0);
+	/* Wario World: no runtime fill (it kills the game on its progressive scan question) and the default video width of 688 */
+	assert(load("GWWE", s) > 0 && s[GS_RUNTIME_FILL] != 1 && s[GS_VIDEO_SCALE] == -1);
 	/* Code Veronica X: the video interface reads 608 columns (index 2) */
 	assert(load("GCDE", s) > 0 && s[GS_CROP_RIGHT] == 2);
 	assert(load("GCDP", s) > 0 && s[GS_CROP_RIGHT] == 2);

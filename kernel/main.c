@@ -79,7 +79,7 @@ bool isWidescreen = false;
    Both are guesses for how long the game needs to draw its own picture, to be tuned on a console. */
 #define ASPECT_DELAY_LOAD	949219
 #define ASPECT_DELAY_MENU	474609
-static u32 oriWideSetting = 0, oriWideCaptured = 0, screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0, aspectDelay = ASPECT_DELAY_LOAD, menuOpen = 0;
+static u32 earlyFromLoader = 0, oriWideSetting = 0, oriWideCaptured = 0, screenAspect = 0, gameAspect = 0, aspectPending = 0, aspectLoaded = 0, aspectTimer = 0, aspectDelay = ASPECT_DELAY_LOAD, menuOpen = 0;
 
 static void WriteAspect(u32 value)
 {
@@ -107,6 +107,7 @@ static void EarlyAspect(u32 wide)
 	CaptureWideSetting();
 	const u32 value = NinGameAspect(wide, isWidescreen, oriWideSetting);
 	WriteAspect(value);
+	earlyFromLoader = 1 + (wide != 0);	//the log of the SD card is not up yet in the selection loop: this is printed after ConfigInit
 	dbgprintf("WiiU aspect: early from the loader, Wii U Widescreen=%d, console 16:9=%d, now %08x\r\n", (int)wide, isWidescreen, value);
 }
 
@@ -450,8 +451,8 @@ int _main( int argc, char *argv[] )
 		gameAspect = NinGameAspect(ConfigGetWiiUWide(), isWidescreen, oriWideSetting);
 		screenAspect = gameAspect;
 		WriteAspect(screenAspect);
-		dbgprintf("WiiU aspect: early, console 16:9=%d, Wii U Widescreen option=%d, DMCU register was %08x, now %08x\r\n",
-			isWidescreen, ConfigGetWiiUWide(), oriWideSetting, gameAspect);
+		dbgprintf("WiiU aspect: early, console 16:9=%d, Wii U Widescreen option=%d, DMCU register was %08x, now %08x, the loader had asked: %s\r\n",
+			isWidescreen, ConfigGetWiiUWide(), oriWideSetting, gameAspect, earlyFromLoader == 0 ? "no" : earlyFromLoader == 2 ? "16:9" : "4:3");
 	}
 
 	BootStatus(8, s_size, s_cnt);

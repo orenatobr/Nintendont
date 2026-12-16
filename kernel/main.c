@@ -230,29 +230,6 @@ static void XfbLogViMode(void)
 		read16(p + 4), read16(p + 6), read16(p + 8), read16(p + 0xA), read16(p + 0xC), read16(p + 0xE), read16(p + 0x10), read32(p + 0x14));
 }
 
-/* Wario World (GWWE, title 0x475757) with the XFB Scan: the game keeps the two frame buffer pointers and the heap it takes them from in its small data
-   area (r13 = 0x802056E0: -0x7CC8, -0x7CC4, -0x7DF8 and -0x7DF0). A pointer of 0 after the mode with a 480 line frame buffer means the allocation failed
-   (the game does not check it). Logged when one of the four words changes. */
-extern u32 TITLE_ID;
-static void XfbLogWario(void)
-{
-	static u32 last[4] = { 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF };
-	u32 v[4], i, changed = 0;
-	if(TITLE_ID != 0x475757)
-		return;
-	sync_before_read((void*)0x1FDA00, 0x20);
-	sync_before_read((void*)0x1FDEE0, 0x20);
-	v[0] = read32(0x1FDA18);
-	v[1] = read32(0x1FDA1C);
-	v[2] = read32(0x1FDEE8);
-	v[3] = read32(0x1FDEF0);
-	for(i = 0; i < 4; i++)
-		if(v[i] != last[i])
-			changed = 1, last[i] = v[i];
-	if(changed)
-		dbgprintf("Wario XFB: xfb0=%08x xfb1=%08x heap=%08x alloc=%08x\r\n", v[0], v[1], v[2], v[3]);
-}
-
 /* A word of the PPC memory (the PPC side wrote the caches back, see XfbDiag in PADReadGC.c); 0 for an address outside the 24 MB of the game. */
 static u32 PpcWord(u32 va)
 {
@@ -306,7 +283,6 @@ static void XfbBarScan(void)
 	static u32 lastSeq = 0, lastKey = 0xFFFFFFFF, quiet = 0;
 	u32 seq, xfb, key;
 	NinBars b;
-	XfbLogWario();
 	XfbLogViMode();
 	sync_before_read((void*)NIN_XFB_SCAN_MEM, 0x20);
 	seq = read32(NIN_XFB_SCAN_MEM);

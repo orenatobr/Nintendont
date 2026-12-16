@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "GameSettings.h"
+#include "GamePatch.h"
 
 static int read_one(const char *path, signed char out[GS_COUNT])
 {
@@ -71,5 +72,31 @@ int main(void)
 	/* Star Fox Assault: 448 line render in a 480 line frame, the keep hook fills the bars */
 	assert(load("GF7E", s) > 0 && s[GS_KEEP_HEIGHT] != 1 && s[GS_RUNTIME_FILL] == 1);
 	puts("test_game_inis: ok");
+	/* the code patches that used to run for a list of title ids (NIN_GP_*): every region through the family ini */
+	{
+		static const struct { const char *id; int bits; } gp[] = {
+			{ "GMSE", NIN_GP_SUNSHINE480 }, { "GMSP", NIN_GP_SUNSHINE480 }, { "GMSJ", NIN_GP_SUNSHINE480 },
+			{ "G4BE", NIN_GP_RE4MODE }, { "G4BP", NIN_GP_RE4MODE },
+			{ "GPOE", NIN_GP_PSOCALENDAR }, { "GPOP", NIN_GP_PSOCALENDAR },
+			{ "GXPE", NIN_GP_SPHINXCARD | NIN_GP_SPHINXMODE }, { "GXPP", NIN_GP_SPHINXCARD | NIN_GP_SPHINXMODE },
+			{ "GEWE", NIN_GP_EWVIEWPORT }, { "GEWP", NIN_GP_EWVIEWPORT },
+			{ "GGEE", NIN_GP_BGEMODE }, { "GGEP", NIN_GP_BGEMODE },
+		};
+		unsigned k;
+		for (k = 0; k < sizeof(gp) / sizeof(gp[0]); k++)
+		{
+			load(gp[k].id, s);
+			assert(s[GS_GAME_PATCH] == gp[k].bits);
+		}
+		assert(load("GGSE", s) > 0 && s[GS_FILL_RENDER] == 1 && s[GS_VERTICAL_FILL] == 1 && s[GS_FORCE_WIIU_WIDE] == -1);
+		assert(load("GGSP", s) > 0 && s[GS_FILL_RENDER] == 1 && s[GS_VERTICAL_FILL] == 1);
+		/* Resident Evil 4: Wii U Widescreen always on, vertical fill, its own video width (every region) */
+		assert(load("G4BE", s) > 0 && s[GS_FORCE_WIIU_WIDE] == 1 && s[GS_VERTICAL_FILL] == 1 && s[GS_OWN_WIDTH] == 1);
+		assert(load("G4BJ", s) > 0 && s[GS_FORCE_WIIU_WIDE] == 1 && s[GS_VERTICAL_FILL] == 1 && s[GS_OWN_WIDTH] == 1);
+		/* Beyond Good & Evil: Wii U Widescreen always on, no vertical fill */
+		assert(load("GGEE", s) > 0 && s[GS_FORCE_WIIU_WIDE] == 1 && s[GS_VERTICAL_FILL] == -1);
+		/* a game that needs none of them has none */
+		assert(load("GWWE", s) > 0 && s[GS_GAME_PATCH] == -1);
+	}
 	return 0;
 }

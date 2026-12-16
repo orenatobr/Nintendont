@@ -15,10 +15,13 @@
  *
  *   KeepHeight      = True or False         the game keeps its render height and the video output gets 480 lines (448 line letterbox games, Teconmoon key)
  *   NoOverscanHook  = True or False         leave the GXAdjustForOverscan call of the game alone (Teconmoon key; Final Fantasy Crystal Chronicles)
- *   RuntimeFill     = True, False, Window or Copy   the game builds a 448 line letterbox mode at run time: fill its height at VIConfigure (Teconmoon key; Wario World).
- *                                           Window changes only the video window (origin 0, 480 lines), Copy only the render and frame buffer heights (449 and 480), Native (also Xfb) the mode of a real 480 line game
- *                                           (render 480, frame buffer 480, window 480, copy scale 1.0, no 449 trick): to tell which part a game does not take
+ *   RuntimeFill     = True or False         the game builds a 448 line letterbox mode at run time: fill its height at VIConfigure (Teconmoon key; Star Fox Assault).
  *   CropRight       = 0, 624, 608 or 592    the columns the video interface reads, which cuts a bar at the right edge (Teconmoon key; Code Veronica X)
+ *   GamePatch       = Sunshine480, Re4Mode, PsoCalendar, SphinxCard, EwViewport, BgeMode, SphinxMode   the code patches this game needs (see GamePatch.h), one or more
+ *   FillRender      = True or False         the vertical fill of Force Widescreen also changes the render height (Teconmoon key; Metal Gear Solid)
+ *   ForceWiiUWide   = True or False         the game counts the Wii U Widescreen option as on, whatever the menu and AspectRatio say (Teconmoon key; Resident Evil 4, Beyond Good & Evil)
+ *   VerticalFill    = True or False         fill the letterbox tables of 448 lines to 480 without Force Widescreen (Teconmoon key; Resident Evil 4, Metal Gear Solid)
+ *   OwnVideoWidth   = True or False         the game keeps its own video width, it hangs with any other (Teconmoon key; Resident Evil 4)
  *
  *   VideoScale      = 40 to 120 or 0/Auto   horizontal size of the picture: 640 + the value - 40 pixels of the 720 wide signal (Teconmoon key; the menu's Video Width).
  *                                           0 or Auto undoes a Video Width set in the menu, so Force Widescreen fills the screen (688 pixels) and the game keeps its own 640 pixel table
@@ -50,6 +53,11 @@ enum GameSetting
 	GS_RUNTIME_FILL,	/* True or False: the game builds a 448 line letterbox mode at run time, fill its height */
 	GS_NO_OVERSCAN_HOOK,	/* True or False: leave the GXAdjustForOverscan call of the game alone */
 	GS_CROP_RIGHT,		/* 0, 1 (624), 2 (608) or 3 (592) columns read by the video interface */
+	GS_GAME_PATCH,		/* the code patches of the game, the bits of GamePatch.h (0 to 127) */
+	GS_FILL_RENDER,		/* True or False: the vertical fill also changes the render height */
+	GS_FORCE_WIIU_WIDE,	/* True or False: the game counts the Wii U Widescreen option as on */
+	GS_VERTICAL_FILL,	/* True or False: fill the letterbox tables of 448 lines to 480 without Force Widescreen */
+	GS_OWN_WIDTH,		/* True or False: the game keeps its own video width */
 	GS_COUNT
 };
 

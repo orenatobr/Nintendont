@@ -2,6 +2,7 @@
 #include <strings.h>
 #include <stdlib.h>
 #include "GameSettings.h"
+#include "../../common/include/GamePatch.h"
 
 static char *Trim(char *s)
 {
@@ -31,6 +32,23 @@ static int Num(const char *s, int lo, int hi, int bias)
 	if (e == s || *e || n < lo || n > hi)
 		return -1;
 	return (int)n + bias;
+}
+
+/* the bits of a GamePatch list ("Sunshine480, Re4Mode"; names split by commas, spaces or bars, any case); 0 for None; -1 when no name is known */
+static int GamePatchBits(const char *v)
+{
+	static const char *const names[NIN_GAME_PATCH_COUNT] = NIN_GAME_PATCH_NAMES;
+	char list[128], *tok, *save = NULL;
+	int bits = 0, i;
+	strncpy(list, v, sizeof(list) - 1);
+	list[sizeof(list) - 1] = 0;
+	if (!strcasecmp(list, "none"))
+		return 0;
+	for (tok = strtok_r(list, ", |", &save); tok; tok = strtok_r(NULL, ", |", &save))
+		for (i = 0; i < NIN_GAME_PATCH_COUNT; i++)
+			if (!strcasecmp(tok, names[i]))
+				bits |= 1 << i;
+	return bits ? bits : -1;
 }
 
 int GameSettingsParse(char *text, signed char out[GS_COUNT])
@@ -83,7 +101,17 @@ int GameSettingsParse(char *text, signed char out[GS_COUNT])
 		else if (!strcasecmp(key, "NoOverscanHook"))
 			which = GS_NO_OVERSCAN_HOOK, v = Bool(val);
 		else if (!strcasecmp(key, "RuntimeFill"))
-			which = GS_RUNTIME_FILL, v = !strcasecmp(val, "window") ? 2 : !strcasecmp(val, "copy") ? 3 : (!strcasecmp(val, "xfb") || !strcasecmp(val, "native")) ? 4 : Bool(val);
+			which = GS_RUNTIME_FILL, v = Bool(val);
+		else if (!strcasecmp(key, "ForceWiiUWide"))
+			which = GS_FORCE_WIIU_WIDE, v = Bool(val);
+		else if (!strcasecmp(key, "VerticalFill"))
+			which = GS_VERTICAL_FILL, v = Bool(val);
+		else if (!strcasecmp(key, "OwnVideoWidth"))
+			which = GS_OWN_WIDTH, v = Bool(val);
+		else if (!strcasecmp(key, "FillRender"))
+			which = GS_FILL_RENDER, v = Bool(val);
+		else if (!strcasecmp(key, "GamePatch"))
+			which = GS_GAME_PATCH, v = GamePatchBits(val);
 		else if (!strcasecmp(key, "CropRight"))
 		{
 			which = GS_CROP_RIGHT;

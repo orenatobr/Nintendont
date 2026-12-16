@@ -62,41 +62,40 @@ int main(void)
 		assert(NinFillVertical(&xfb, &yorig, &vh) == 0);
 		assert(xfb == 240 && yorig == 8 && vh == 480);
 	}
-	/* Resident Evil 4 (G4B, any region) hangs at start with any width but its own (upstream issues 589 and 1176) */
+	/* OwnVideoWidth (Resident Evil 4, the ini of every region) hangs at start with any width but its own (upstream issues 589 and 1176) */
 	{
 		NIN_CFG cfg;
 		memset(&cfg, 0, sizeof(cfg));
-		cfg.GameID = 0x47344245; /* G4BE */
+		cfg.VideoMode = NIN_VID_OWN_WIDTH;
 		cfg.VideoScale = 88;
 		assert(NinEffectiveVideoScale(&cfg) == 0);
 		cfg.Config = NIN_CFG_FORCE_WIDE;
 		assert(NinEffectiveVideoScale(&cfg) == 0);
-		cfg.GameID = 0x47344250; /* G4BP */
-		assert(NinEffectiveVideoScale(&cfg) == 0);
-		cfg.GameID = 0x474D5345; /* GMSE, Sunshine keeps its width */
+		cfg.VideoMode = 0; /* Sunshine keeps its width */
 		assert(NinEffectiveVideoScale(&cfg) == 88);
 	}
-	/* Resident Evil 4 stretches without any setting; other games need the options */
+	/* the ini keys ForceWiiUWide and VerticalFill (Resident Evil 4 has both, Beyond Good & Evil the first, Metal Gear Solid the second); other games need the options */
 	{
 		NIN_CFG cfg;
 		memset(&cfg, 0, sizeof(cfg));
-		cfg.GameID = 0x47344245; /* G4BE */
+		cfg.VideoMode = NIN_VID_FORCE_WIIU_WIDE | NIN_VID_VERTICAL_FILL | NIN_VID_OWN_WIDTH;
 		assert(NinWiiUWide(&cfg) && NinWantsVerticalFill(&cfg));
-		cfg.GameID = 0x4734424A; /* G4BJ */
-		assert(NinWiiUWide(&cfg) && NinWantsVerticalFill(&cfg));
-		cfg.GameID = 0x474D5345; /* GMSE */
+		cfg.VideoMode = 0;
 		assert(!NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
-		cfg.GameID = 0x47474545; /* GGEE, Beyond Good & Evil: Wii U Widescreen always on, no vertical table fill */
+		cfg.VideoMode = NIN_VID_FORCE_WIIU_WIDE; /* Beyond Good & Evil: Wii U Widescreen always on, no vertical table fill */
 		assert(NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
-		cfg.GameID = 0x474D5345; /* GMSE */
+		cfg.VideoMode = 0;
 		cfg.Config = NIN_CFG_WIIU_WIDE;
 		assert(NinWiiUWide(&cfg) && !NinWantsVerticalFill(&cfg));
 		cfg.Config = NIN_CFG_FORCE_WIDE;
 		assert(!NinWiiUWide(&cfg) && NinWantsVerticalFill(&cfg));
-		/* Metal Gear Solid: The Twin Snakes (GGS) has a 448 line letterbox table and gets the vertical fill without Force Widescreen */
+		/* Metal Gear Solid: The Twin Snakes has a 448 line letterbox table and gets the vertical fill without Force Widescreen */
 		cfg.Config = 0;
-		cfg.GameID = 0x47475345; /* GGSE */
+		cfg.VideoMode = NIN_VID_VERTICAL_FILL;
 		assert(NinWantsVerticalFill(&cfg) && !NinWiiUWide(&cfg));
+		/* the video mode of the video setting is untouched by these bits */
+		cfg.VideoMode |= NIN_VID_FORCE | NIN_VID_PROG;
+		assert((cfg.VideoMode & NIN_VID_MASK) == NIN_VID_FORCE && (cfg.VideoMode & NIN_VID_FORCE_MASK) == 0);
 		/* 448 render lines on 480 would make a game copy 481 lines: 449 copy 480 */
 		assert(NinRenderLines(448, 480) == 449);
 		assert(NinRenderLines(448, 448) == 448);

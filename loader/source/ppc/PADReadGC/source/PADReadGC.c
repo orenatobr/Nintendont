@@ -96,6 +96,23 @@ const s8 DEADZONE = 0x1A;
  */
 static vu32* const _viReg = (vu32*)0xCC002000;
 static vu32* const XfbScanOut = (vu32*)0xD3003F00;
+/*
+ * Diagnostic for a game that stops after its first frame (Wario World with a 480 line frame buffer). The hardware state is read here, in
+ * the game's own context: [9] PI interrupt cause, [10] PI mask, [11] CP status << 16 | PE interrupt status, [12] VI display interrupt 0. The caches are written back to memory (dcbst over the 24 MB of the
+ * game) so that the kernel reads the threads of the game as they are, and from them what each one waits on (XfbLogDiag in kernel/main.c).
+ */
+static void XfbDiag(void)
+{
+	u32 a;
+	XfbScanOut[9] = *(vu32*)0xCC003000;
+	XfbScanOut[10] = *(vu32*)0xCC003004;
+	XfbScanOut[11] = ((u32)*(vu16*)0xCC000000 << 16) | *(vu16*)0xCC00100A;
+	XfbScanOut[12] = *(vu32*)0xCC002030;
+	for(a = 0x80000000; a < 0x81800000; a += 32)
+		asm volatile("dcbst 0,%0" : : "r"(a) : "memory");
+	asm volatile("sync" : : : "memory");
+}
+
 static void XfbScanTick(void)
 {
 	static u32 calls = 0;
@@ -108,6 +125,7 @@ static void XfbScanTick(void)
 	XfbScanOut[2] = _viReg[0];
 	XfbScanOut[3] = _viReg[0x48 / 4];
 	XfbScanOut[4] = tfbl;
+	XfbDiag();
 	XfbScanOut[0]++;
 }
 

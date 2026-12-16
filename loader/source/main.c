@@ -768,15 +768,27 @@ static void ApplyGameSettings(void)
 			ncfg->Config |= NIN_CFG_RUNTIME_FILL;
 		else
 			ncfg->Config &= ~NIN_CFG_RUNTIME_FILL;
-		ncfg->Config &= ~(NIN_CFG_FILL_WINDOW | NIN_CFG_FILL_COPY);
-		if (set[GS_RUNTIME_FILL] == 2)
-			ncfg->Config |= NIN_CFG_FILL_WINDOW;
-		else if (set[GS_RUNTIME_FILL] == 3)
-			ncfg->Config |= NIN_CFG_FILL_COPY;
-		else if (set[GS_RUNTIME_FILL] == 4)
-			ncfg->Config |= NIN_CFG_FILL_WINDOW | NIN_CFG_FILL_COPY;	//both bits: only the frame buffer height (xfb 480), the render height stays 448
-		gprintf("Game settings: Runtime fill %s\r\n", set[GS_RUNTIME_FILL] == 2 ? "window only" : set[GS_RUNTIME_FILL] == 3 ? "copy only" : set[GS_RUNTIME_FILL] == 4 ? "native 480" : set[GS_RUNTIME_FILL] ? "on" : "off");
+		gprintf("Game settings: Runtime fill %s\r\n", set[GS_RUNTIME_FILL] ? "on" : "off");
 	}
+	if (set[GS_GAME_PATCH] >= 0)
+	{	//the code patches of the game (GamePatch, see GamePatch.h) go to the high byte of the video mode, which the kernel reads
+		ncfg->VideoMode = (ncfg->VideoMode & ~NIN_VID_GAMEPATCH_MASK) | ((u32)set[GS_GAME_PATCH] << NIN_VID_GAMEPATCH_SHIFT);
+		gprintf("Game settings: Game patches %02x\r\n", set[GS_GAME_PATCH]);
+	}
+	static const struct { int setting; u32 bit; const char *name; } gameBits[] = {
+		{ GS_FILL_RENDER, NIN_VID_FILL_RENDER, "Fill render" }, { GS_FORCE_WIIU_WIDE, NIN_VID_FORCE_WIIU_WIDE, "Force Wii U wide" },
+		{ GS_VERTICAL_FILL, NIN_VID_VERTICAL_FILL, "Vertical fill" }, { GS_OWN_WIDTH, NIN_VID_OWN_WIDTH, "Own video width" },
+	};
+	u32 g;
+	for (g = 0; g < sizeof(gameBits) / sizeof(gameBits[0]); g++)
+		if (set[gameBits[g].setting] >= 0)
+		{	//a bit of the high part of the video mode word, which the kernel reads (see GamePatch.h)
+			if (set[gameBits[g].setting])
+				ncfg->VideoMode |= gameBits[g].bit;
+			else
+				ncfg->VideoMode &= ~gameBits[g].bit;
+			gprintf("Game settings: %s %s\r\n", gameBits[g].name, set[gameBits[g].setting] ? "on" : "off");
+		}
 	if (set[GS_CROP_RIGHT] >= 0)
 	{
 		ncfg->Config = (ncfg->Config & ~NIN_CFG_CROP_MASK) | ((u32)set[GS_CROP_RIGHT] << NIN_CFG_BIT_CROP_LO);

@@ -4,5 +4,5 @@ set -e
 cd "$(dirname "$0")/.."
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-cc -Wall -Wextra -Werror -Iloader/source -o "$OUT/test_game_inis" scripts/test_game_inis.c loader/source/GameSettings.c
+cc -Wall -Wextra -Werror -Iloader/source -Icommon/include -o "$OUT/test_game_inis" scripts/test_game_inis.c loader/source/GameSettings.c
 "$OUT/test_game_inis"

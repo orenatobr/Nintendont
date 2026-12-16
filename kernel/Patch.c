@@ -1648,17 +1648,20 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 
 	dbgprintf("Patch:Offset:0x%08X EOffset:0x%08X Length:%08X\r\n", Buffer, DOLMaxOff, Length );
 	dbgprintf("Patch:Game ID = %x\r\n", GAME_ID);
-	if(TITLE_ID == 0x474247 && Length > 0x100000 && !fileExist("/bge_dol.bin"))
-	{	//Teconmoon: diagnostic. Beyond Good and Evil (GBG) only: save the game code as it is before any patch, to read its video setup offline.
+	if(ConfigGetConfig(NIN_CFG_XFB_SCAN) && Length > 0x100000)
+	{	//Teconmoon: diagnostic of the XFB Scan, for any game: save the game code as it is before any patch (once, /dol_<id6>.bin), to read its video setup offline.
 		FIL dump;
 		u32 written = 0;
-		if(f_open_char(&dump, "/bge_dol.bin", FA_CREATE_ALWAYS|FA_WRITE) == FR_OK)
+		char dumpPath[32];
+		sync_before_read((void*)0x0, 0x20);
+		_sprintf(dumpPath, "/dol_%.6s.bin", (char*)0x0);
+		if(!fileExist(dumpPath) && f_open_char(&dump, dumpPath, FA_CREATE_ALWAYS|FA_WRITE) == FR_OK)
 		{
 			sync_before_read(Buffer, Length);
 			f_write(&dump, Buffer, Length, &written);
 			f_close(&dump);
+			dbgprintf("Patch:[DOL dump] wrote %u of %u bytes of 0x%08X to %s\r\n", written, Length, (u32)Buffer, dumpPath);
 		}
-		dbgprintf("Patch:[BGE dump] wrote %u of %u bytes of 0x%08X to /bge_dol.bin\r\n", written, Length, (u32)Buffer);
 	}
 	{	//Teconmoon: what the loader left of the video when it switched the VI off (loader/source/main.c)
 		sync_before_read((void*)0x13003FC0, 0x20);
@@ -1953,26 +1956,26 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 		}
 		dbgprintf("Tmpl448: %d table(s) with fb 640 and efb 448\r\n", hits);
 	}
-	if(TITLE_ID == 0x474D53)
-	{	//Teconmoon: Sunshine builds a 448 line video mode; make it 480 lines, with or without Force Widescreen (see Sunshine480.h).
+	if(ConfigGetGamePatch(NIN_GP_SUNSHINE480))
+	{	//Teconmoon: GamePatch = Sunshine480. Sunshine builds a 448 line video mode; make it 480 lines, with or without Force Widescreen (see Sunshine480.h).
 		//The width is what Force Widescreen decides: on fills 688 pixels, off keeps the game's own 4:3 window.
 		u32 changed = NinPatch448Lines((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[Sunshine 480 lines] %d site(s) changed in 0x%08X\r\n", changed, (u32)Buffer);
 	}
 	Re4ModePatched = 0;
-	if(TITLE_ID == 0x473442)
-	{	//Teconmoon: Resident Evil 4 USA gets a whole 640 by 480 mode (see Re4Mode.h); the table fill below only runs with it
+	if(ConfigGetGamePatch(NIN_GP_RE4MODE))
+	{	//Teconmoon: GamePatch = Re4Mode. Resident Evil 4 USA gets a whole 640 by 480 mode (see Re4Mode.h); the table fill below only runs with it
 		Re4ModePatched = NinPatchRe4Mode((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[RE4 640x480 mode] %d place(s) changed in 0x%08X\r\n", Re4ModePatched, (u32)Buffer);
 	}
-	if(TITLE_ID == 0x47504F)
-	{	//Teconmoon: Phantasy Star Online, there is no GameCube calendar screen to leave for (see PsoCalendar.h)
+	if(ConfigGetGamePatch(NIN_GP_PSOCALENDAR))
+	{	//Teconmoon: GamePatch = PsoCalendar. Phantasy Star Online, there is no GameCube calendar screen to leave for (see PsoCalendar.h)
 		u32 calendar = NinPsoCalendar((volatile unsigned*)Buffer, Length / 4);
 		if(calendar)
 			dbgprintf("Patch:[PSO calendar] %d prompt(s), YES goes on with the game, in 0x%08X\r\n", calendar, (u32)Buffer);
 	}
-	if(TITLE_ID == 0x475850)
-	{	//Teconmoon: Sphinx, there is no GameCube memory card screen to leave for (see SphinxCard.h)
+	if(ConfigGetGamePatch(NIN_GP_SPHINXCARD))
+	{	//Teconmoon: GamePatch = SphinxCard. Sphinx, there is no GameCube memory card screen to leave for (see SphinxCard.h)
 		u32 manage = NinSphinxCard((volatile unsigned*)Buffer, Length / 4);
 		if(manage)
 			dbgprintf("Patch:[Sphinx card] %d dialog(s), Manage Memory Card retries, in 0x%08X\r\n", manage, (u32)Buffer);
@@ -1982,20 +1985,20 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 		u32 cut = NinCropRight((volatile unsigned*)Buffer, Length / 4, NinCropColumns(ConfigGetConfig(NIN_CFG_CROP_MASK)));
 		dbgprintf("Patch:[right edge] %d place(s), %d columns read, in 0x%08X\r\n", cut, NinCropColumns(ConfigGetConfig(NIN_CFG_CROP_MASK)), (u32)Buffer);
 	}
-	if(TITLE_ID == 0x474557)
-	{	//Teconmoon: the 3D viewport and scissor fill the width of the EFB, not the 4:3 window that the 688 wide video mode moves left (see EwViewport.h)
+	if(ConfigGetGamePatch(NIN_GP_EWVIEWPORT))
+	{	//Teconmoon: GamePatch = EwViewport. The 3D viewport and scissor fill the width of the EFB, not the 4:3 window that the 688 wide video mode moves left (see EwViewport.h)
 		u32 view = NinEwViewport((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[EW viewport] %d place(s) changed, the 3D fills the EFB width, in 0x%08X\r\n", view, (u32)Buffer);
 		u32 scissor = NinEwScissor((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[EW scissor] %d place(s) changed, the 3D scissor is the EFB width too, in 0x%08X\r\n", scissor, (u32)Buffer);
 	}
-	if(TITLE_ID == 0x474745)
-	{	//Teconmoon: Beyond Good & Evil USA draws its 16:9 picture inside the 4:3 frame; the GX copy takes the picture only (see BgeMode.h)
+	if(ConfigGetGamePatch(NIN_GP_BGEMODE))
+	{	//Teconmoon: GamePatch = BgeMode. Beyond Good & Evil USA draws its 16:9 picture inside the 4:3 frame; the GX copy takes the picture only (see BgeMode.h)
 		u32 bge = NinPatchBgeMode((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[BGE 16:9 copy] %d place(s) changed in 0x%08X\r\n", bge, (u32)Buffer);
 	}
-	if(TITLE_ID == 0x475850)
-	{	//Teconmoon: Sphinx draws 448 lines in its 480 line frame; the copy takes the 448 lines (see SphinxMode.h)
+	if(ConfigGetGamePatch(NIN_GP_SPHINXMODE))
+	{	//Teconmoon: GamePatch = SphinxMode. Sphinx draws 448 lines in its 480 line frame; the copy takes the 448 lines (see SphinxMode.h)
 		u32 sphinx = NinPatchSphinxMode((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[Sphinx 448 copy] %d place(s) changed in 0x%08X\r\n", sphinx, (u32)Buffer);
 	}
@@ -2347,20 +2350,6 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 							}
 							if(!ConfigGetConfig(NIN_CFG_RUNTIME_FILL))
 								PatchB(hook + 36 * 4, hook + 20 * 4);	//no vertical fill
-							else if(ConfigGetConfig(NIN_CFG_FILL_WINDOW) && ConfigGetConfig(NIN_CFG_FILL_COPY))
-							{	//RuntimeFill = Native: the mode of a real 480 line game (efb 480, xfb 480, yorig 0, viHeight 480): the render height is 480, not the 449 of the copy scale trick
-								write32(hook + 32 * 4, 0x38800000 | 480);	//li r4,480 instead of li r4,449
-							}
-							else if(ConfigGetConfig(NIN_CFG_FILL_WINDOW))
-							{	//only the video window: the stores of efbHeight (#33) and xfbHeight (#30) become nops
-								write32(hook + 30 * 4, 0x60000000);
-								write32(hook + 33 * 4, 0x60000000);
-							}
-							else if(ConfigGetConfig(NIN_CFG_FILL_COPY))
-							{	//only the render and frame buffer heights: the stores of viHeight (#31) and viYOrigin (#35) become nops
-								write32(hook + 31 * 4, 0x60000000);
-								write32(hook + 35 * 4, 0x60000000);
-							}
 							PatchB(hook, func);
 							PatchB(func + 4, hook + VIWidthHook_size - 4);
 							dbgprintf("Patch:[VIConfigure hook] 0x%08X width %d origin %d\r\n", func, ConfigGetVideoScale() != 0 ? width : 0, ConfigGetVideoScale() != 0 ? xorig : 0);
@@ -2689,7 +2678,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 						W16((u32)Buffer+i+0xE, ConfigGetVideoScale() + 600);
 						W16((u32)Buffer+i+0xA, (720 - R16((u32)Buffer+i+0xE)) / 2);
 					}
-					else if(TITLE_ID == 0x473442 && Re4ModePatched)
+					else if(ConfigGetGamePatch(NIN_GP_RE4MODE) && Re4ModePatched)
 					{	//Teconmoon: Resident Evil 4 fills the width too, only in the static table (688 pixels, as Super Mario Sunshine does and fills the screen)
 						W16((u32)Buffer+i+0xE, NIN_FILL_VIDEO_SCALE + 600);
 						W16((u32)Buffer+i+0xA, (720 - R16((u32)Buffer+i+0xE)) / 2);
@@ -2704,7 +2693,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 						else
 							W16((u32)Buffer+i+0xA, xorig + ConfigGetVideoOffset());
 					}
-					if(ConfigGetVerticalFill() && (TITLE_ID != 0x473442 || Re4ModePatched))
+					if(ConfigGetVerticalFill() && (!ConfigGetGamePatch(NIN_GP_RE4MODE) || Re4ModePatched))
 					{	//Force Widescreen also fills the height of a letterboxed table
 						u16 xfbH = R16((u32)Buffer+i+8), yOrig = R16((u32)Buffer+i+0xC), viH = R16((u32)Buffer+i+0x10);
 						if(NinFillVertical(&xfbH, &yOrig, &viH))
@@ -2712,7 +2701,7 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 							W16((u32)Buffer+i+8, xfbH);
 							W16((u32)Buffer+i+0xC, yOrig);
 							W16((u32)Buffer+i+0x10, viH);
-							if(TITLE_ID == 0x474753)	//Teconmoon: Metal Gear Solid divides xfbHeight by efbHeight for its copy scale
+							if(ConfigGetFillRender())	//Teconmoon: FillRender. Metal Gear Solid divides xfbHeight by efbHeight for its copy scale
 								W16((u32)Buffer+i+6, NinRenderLines(R16((u32)Buffer+i+6), xfbH));
 							dbgprintf("Patch:VI table 0x%08X filled vertically to %d lines\r\n", (u32)Buffer+i, viH);
 						}

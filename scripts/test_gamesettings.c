@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "GameSettings.h"
+#include "GamePatch.h"
 
 static int parse(const char *text, signed char out[GS_COUNT])
 {
@@ -36,9 +37,14 @@ int main(void)
 	assert(parse("KeepHeight = False\n", s) == 1 && s[GS_KEEP_HEIGHT] == 0);
 	assert(parse("NoOverscanHook = True\n", s) == 1 && s[GS_NO_OVERSCAN_HOOK] == 1);
 	assert(parse("RuntimeFill = True\n", s) == 1 && s[GS_RUNTIME_FILL] == 1 && s[GS_KEEP_HEIGHT] == -1);
-	assert(parse("RuntimeFill = Window\n", s) == 1 && s[GS_RUNTIME_FILL] == 2);
-	assert(parse("RuntimeFill = copy\n", s) == 1 && s[GS_RUNTIME_FILL] == 3);
-	assert(parse("RuntimeFill = Xfb\n", s) == 1 && s[GS_RUNTIME_FILL] == 4);
+	assert(parse("RuntimeFill = Window\n", s) == 0 && s[GS_RUNTIME_FILL] == -1);	/* the experiments are gone */
+	assert(parse("GamePatch = Sunshine480\n", s) == 1 && s[GS_GAME_PATCH] == NIN_GP_SUNSHINE480);
+	assert(parse("GamePatch = SphinxCard, sphinxmode\n", s) == 1 && s[GS_GAME_PATCH] == (NIN_GP_SPHINXCARD | NIN_GP_SPHINXMODE));
+	assert(parse("GamePatch = Re4Mode|BgeMode EwViewport\n", s) == 1 && s[GS_GAME_PATCH] == (NIN_GP_RE4MODE | NIN_GP_BGEMODE | NIN_GP_EWVIEWPORT));
+	assert(parse("GamePatch = PsoCalendar,Unknown\n", s) == 1 && s[GS_GAME_PATCH] == NIN_GP_PSOCALENDAR);
+	assert(parse("GamePatch = None\n", s) == 1 && s[GS_GAME_PATCH] == 0);
+	assert(parse("GamePatch = Unknown\n", s) == 0 && s[GS_GAME_PATCH] == -1);
+	assert(parse("FillRender = True\n", s) == 1 && s[GS_FILL_RENDER] == 1);
 	assert(parse("RuntimeFill = False\n", s) == 1 && s[GS_RUNTIME_FILL] == 0);
 	assert(parse("CropRight = 608\n", s) == 1 && s[GS_CROP_RIGHT] == 2);
 	assert(parse("CropRight = 624\n", s) == 1 && s[GS_CROP_RIGHT] == 1);

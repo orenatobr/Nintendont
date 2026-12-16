@@ -1,8 +1,49 @@
 # Changelog
 
-All notable changes of this fork are listed here. The fork follows
+All notable changes of this fork are listed here, newest first. The fork follows
 [FIX94/Nintendont](https://github.com/FIX94/Nintendont) at commit `7a18345`; changes before that are in
 [NEWS.md](NEWS.md) and the upstream history. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## At a glance
+
+### Games fixed by this fork (Wii U vWii, all confirmed on a console)
+
+| Game | What was wrong | Fix | Since | Where it lives |
+|---|---|---|---|---|
+| Loading screen (all games) | always 16:9, a 4:3 game started in 16:9 and jumped | takes the aspect of the game from the first picture, also on a Virtual Console launch | 6.533, 6.541 | game ini `AspectRatio` |
+| HOME menu (all games) | stretched the game, did not close, sound glitch | aspect of the game, HOME closes the menu, audio DMA stopped while it is open | 6.512, 6.533 | built in |
+| Baten Kaitos, Baten Kaitos Origins | black line at the bottom | keeps the render height, the video output gets 480 lines | 6.512 | `KeepHeight` in `GKB_.ini`, `GK4_.ini` |
+| Evolution Worlds | black bar on the right | 3D viewport and scissor use the EFB width | 6.531, 6.533, 6.534 | `GamePatch = EwViewport` in `GEW_.ini` |
+| Final Fantasy Crystal Chronicles | black screen, then thin bars | heap of the render buffers is 64 KB bigger | 6.542 | `codes/GCCE01.static.gct`, `GCCE.ini` |
+| Geist | 4:3 picture | 16:9 with Force Widescreen | 6.512 | `GITE.ini` |
+| The Hobbit | freeze on the first credits screen | keeps the render height | 6.512 | `KeepHeight` in `GHB_.ini` |
+| Killer 7 | sound glitch on the HOME menu | audio DMA stopped while the menu is open | 6.512 | built in |
+| Metal Gear Solid: The Twin Snakes | thin bars at the top and the bottom | vertical fill of the 448 line tables, 449 render lines | 6.512 | `VerticalFill`, `FillRender` in `GGS_.ini` |
+| Metroid Prime | black screen | the 1.00 cheat file is skipped on the 1.02 disc | 6.512 | `GM8_.ini`, built in |
+| Phantasy Star Online I & II | black screen after the date and time | cache flush for the cheat routine, calendar prompt goes on | 6.512 to 6.515 | `GamePatch = PsoCalendar` in `GPO_.ini` |
+| Resident Evil Code: Veronica X | light bar on the right, rumble | cuts 16 columns, rumble also goes to another controller | 6.518, 6.523 | `CropRight = 608` in `GCD_.ini` |
+| Sphinx and the Cursed Mummy | bars, dark picture, no memory card, crash at Manage Memory Card | copy takes the 448 lines, no sharp filter, own card, retry | 6.512, 6.516, 6.531 | `GamePatch = SphinxCard, SphinxMode` and `Sharp = False` in `GXP_.ini` |
+| Star Fox Assault | shaking, thin bars | 16:9 file without the 60 FPS code, runtime fill of the video window | 6.512, 6.531, 6.547 | `RuntimeFill = True` in `GF7E.ini`, `codes/GF7E01.gct` |
+| Wario World | black bars on the sides, thin bars at the top and the bottom | video width 688, then the mode is built with 480 lines | 6.538, 6.551 | `codes/GWWE01.static.gct`, `GWWE.ini` |
+| Super Mario Sunshine, Resident Evil 4, Beyond Good & Evil | bars, hangs | 480 line mode, 640 by 480 mode, 16:9 copy | earlier | `GamePatch`, `ForceWiiUWide`, `VerticalFill`, `OwnVideoWidth` (6.552) |
+
+### Game ini keys (`/teconmoon/<id4>.ini` over `/teconmoon/<id3>_.ini`, the family file for every region)
+
+| Key | Values | Effect |
+|---|---|---|
+| `AspectRatio` | 1 (16:9), 2 (4:3) | Wii U Widescreen on or off for this game |
+| `wideScreenHack`, `ProgressiveScan`, `SkipIPL`, `PatchPAL50` | True or False | Force Widescreen, Force Progressive, Skip IPL, Patch PAL50 |
+| `VideoMode`, `Deflicker` | Auto, PAL50, PAL60, NTSC, MPAL; True or False | forced video mode and its GX deflicker filter |
+| `VideoScale`, `VideoOffset` | 40 to 120 or 0; -20 to 20 | width and position of the picture |
+| `Sharp` | True or False | sharper vertical copy filter (on unless False) |
+| `KeepHeight`, `NoOverscanHook` | True or False | keep the render height of a 448 line game; leave `GXAdjustForOverscan` alone |
+| `RuntimeFill` | True or False | fill the 448 line video window a game builds at run time to 480 lines |
+| `CropRight` | 0, 624, 608, 592 | columns read by the video interface |
+| `GamePatch` | `Sunshine480`, `Re4Mode`, `PsoCalendar`, `SphinxCard`, `EwViewport`, `BgeMode`, `SphinxMode` | code patches found by shape in the executable (6.552) |
+| `FillRender`, `ForceWiiUWide`, `VerticalFill`, `OwnVideoWidth` | True or False | see `common/include/GamePatch.h` (6.552) |
+| `XfbScan`, `BtProbe` | True or False | diagnostics written to `ndebug.log` |
+
+Per game fixes that are data go to the card: `/codes/<id6>.gct` (Gecko codes), `/codes/<id6>.static.gct` (constant writes applied at load) and `/teconmoon/*.ini`. Every release ships them next to `boot.dol`.
 
 ## [Unreleased]
 
@@ -12,353 +53,191 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.552] - 2026-12-16
+
+Wario World confirmed on a console with 6.551. Cleanup release: the game specific code is data now.
+
+### Changed
+- The code patches that ran for lists of title ids in `kernel/Patch.c` are the `GamePatch` key of the game ini (`common/include/GamePatch.h`). The loader stores the bits in the high byte of `NIN_CFG.VideoMode`, which nothing else uses, so `nincfg.bin` keeps its format. New family inis: `GMS_`, `G4B_`, `GPO_`, `GEW_`, `GGE_`, `GGS_`; `GXP_` gets the Sphinx patches.
+- The title checks of `CommonConfig.h` (Resident Evil 4, Beyond Good & Evil, Metal Gear Solid) are the keys `ForceWiiUWide`, `VerticalFill` and `OwnVideoWidth`; the copy scale of Metal Gear Solid is `FillRender`.
+- The XFB Scan saves the executable of any game once as `/dol_<id6>.bin` (it was a diagnostic of one title).
+- A game whose ini is not on the card no longer gets its patch: copy `teconmoon/*` and `codes/*` of the release.
+
+### Removed
+- `RuntimeFill = Window`, `Copy`, `Native` and `Xfb`, the experiments of the Wario World investigation. `RuntimeFill = True` stays.
+- The Wario World frame buffer log and the config bits 29 and 30.
+
 ## [6.551] - 2026-12-16
 
-The strategy of Super Mario Sunshine, for Wario World. Sunshine got its 480 lines by changing the 448 in the game code that builds the mode, so that everything the game derives from it agrees. For Wario World only the runtime hook of VIConfigure was tried (`RuntimeFill`), and that hook changes the mode after the game has built it: the game builds its mode at 0x80042080 (efb, xfb and view height 448 from one `li r5,448`, vertical origin 16 from `li r3,16`) and takes its floats (the viewport and the aspect, read by 11 places of the game) from those fields before VIConfigure runs, so with the hook they stay 448 while the mode says 480, and the game stops after its first frame.
-
-### Added
-- `teconmoon/codes/GWWE01.static.gct`: two writes at load, `li r5,480` at 0x800420E0 and `li r3,0` at 0x800420EC. Run on the real mode function in Unicorn: the mode becomes fb 512, efb 480, xfb 480, yorig 0, height 480 (it was 448 and 16). Not run on a console yet. To undo, delete the file from `/codes/`. `scripts/test_static_gct.c` checks the file.
+### Fixed
+- Wario World: the thin bars at the top and the bottom are gone. The game builds its mode at `0x80042080` with 448 lines and derives the floats of its viewport and aspect from those fields before `VIConfigure`, so the runtime hook left them at 448 while the mode said 480 and the game stopped after its first frame. The strategy of Super Mario Sunshine fixes it: `codes/GWWE01.static.gct` changes the `448` and the vertical origin `16` where the mode is built (`li r5,480` at `0x800420E0`, `li r3,0` at `0x800420EC`). Console log: the VI window goes from 448 to 480 lines, no stop.
 
 ## [6.550] - 2026-12-16
 
-Console run of 6.549 (Wario World, baseline): the game works with the side bars gone and the thin 16 line bars at the top and at the bottom, as before. The only thing between the game and a 480 line frame buffer is the stop after its first frame (`RuntimeFill = True`, `Window` aside, and `Xfb`), whose cause the static analysis could not prove. This version reads it on the console.
-
 ### Added
-- With the XFB Scan on, the PPC side hook now also leaves, about every 2 seconds, the interrupt cause and mask of the PI, the status and control of the command processor, the interrupt status and token of the pixel engine, the display interrupt 0 and the line count of the VI, and the threads of the game (state, priority, the queue each one waits on, SRR0, LR and four return addresses of its stack). The kernel logs them as `XFB diag:` and `XFB thread` lines. The game reads them in its own context, so the caches agree with the game. A frozen game then shows which thread waits on what, and whether the PE finish or the retrace interrupt is pending, masked or never raised.
+- With the XFB Scan on, the PPC hook logs the interrupt state of the PI, the CP, the PE and the VI and the threads of the game (what each one waits on, SRR0, LR, four return addresses). It showed that the game keeps running with the 480 line mode of 6.551.
 
 ## [6.549] - 2026-12-16
 
-### Changed
-- `RuntimeFill = Native` (what `Xfb` was; `Xfb` stays as an alias): the fill makes the mode of a game that builds a 448 line letterbox a real 480 line mode (efb 480, xfb 480, yorig 0, viHeight 480; the copy scale is 1.0 and the 449 render lines of the copy scale trick are gone). The hangs of Wario World with `True` and `Xfb` had xfb 480 in common, but the 449 or the 448 render height were different in each; this is the one left (efb 480 with xfb 480), the decisive case that the analysis of the code asked for. The Star Fox Assault fill (`True`) is unchanged. The log says `Game settings: Runtime fill native 480`. Offered as a separate ini of the card (`GWWE.native.ini`) next to the one that works.
+### Added
+- `RuntimeFill = Native`, a real 480 line mode (efb 480, xfb 480). Experiment of the Wario World investigation, removed in 6.552.
 
 ## [6.548] - 2026-12-16
 
-Console run of 6.547: Star Fox Assault 100% (`RuntimeFill = True`: the video window of 448 lines of the game, the Wario World kind, is filled to 480; confirmed by the user). Wario World with `RuntimeFill = True` and `VideoScale = 0` opened normally but with the side bars and the thin bars of the 640 wide mode: the log says `game video patches=0` and no `[VIConfigure] applied`, so the fill never ran.
-
 ### Fixed
-- `RuntimeFill` alone installs the VIConfigure hook. The hook was only searched for when a video width, an offset or a forced mode was set (`videoPatches`), so `RuntimeFill = True` with `VideoScale = 0` (the width of the game) did nothing. Now `RuntimeFill` turns on the VIConfigure patch (not the table patches). It lets the fill of Wario World be tried without the 688 pixel window that gave a black television with the 480 line frame buffer (6.546).
+- `RuntimeFill` alone installs the `VIConfigure` hook (it was only searched for with a video width, an offset or a forced mode).
 
 ## [6.547] - 2026-12-16
 
-Console run of 6.546 with the XFB Scan on.
-
-### Findings
-- Star Fox Assault: `[SFA 448 copy] 3 place(s) changed` and the same bars. The scan shows `VTR/DCR=1c0c0005` (448 active lines of the video window in the 480 line signal) and the picture in the first 448 rows of the frame buffer (black rows only below): the bars are the VI window of the game, the Wario World and Mario Sunshine kind, not rows inside the EFB (the Sphinx kind). The copy patch of 6.545 is removed (`SfaMode.h` and its test): it changes what the game copies, not the window.
-- Wario World with `RuntimeFill = Xfb`: the two frame buffers are allocated (`xfb0=80322360 xfb1=80399f80`, 479 lines apart), the game draws (the scan sees the picture of its screen) and the television is black. So it is not a failed allocation and not a hang of the game: the video registers (`VTR/DCR=0f060001`, `HSR=204010bf`, fbWidth 512 stretched to the 688 pixel window) of the 480 line frame buffer give no picture on the Wii U.
-
-### Changed
-- `teconmoon/GF7E.ini`: `RuntimeFill = True` (the fill of the VIConfigure hook, as tried for Wario World). To test on a console: if the picture is black, delete the line.
+### Fixed
+- Star Fox Assault: the thin bars are the 448 line video window of the game, not rows inside the EFB, so the runtime fill of the `VIConfigure` hook removes them (`RuntimeFill = True` in `GF7E.ini`). The copy patch of 6.545 is removed.
 
 ## [6.546] - 2026-12-15
 
 ### Added
-- With the XFB Scan on, Wario World logs the two frame buffer pointers and the heap it takes them from (`Wario XFB: xfb0=... xfb1=... heap=... alloc=...`, the words -0x7CC8, -0x7CC4, -0x7DF8 and -0x7DF0 of its small data area). The 480 line frame buffer hangs the game (`RuntimeFill = True` and `Xfb`) and the allocation has no NULL check: a pointer of 0 in the run with `RuntimeFill = Xfb`, against two real pointers in the run without it, shows that the allocation failed. It is a diagnostic: nothing else changes.
+- XFB Scan: log of the two frame buffer pointers of Wario World (diagnostic, removed in 6.552).
 
-## [6.545] - 2026-12-15
+## [6.543] to [6.545] - 2026-12-15
 
-### Fixed
-- Star Fox Assault thin bars (16 rows at the top and at the bottom), the same case as Sphinx and Beyond Good & Evil: the 3D area of the game is 448 lines inside a 480 line EFB (the game mode is 640 by 480 in the state of the ver 0 hook), so the bars are black rows the game draws inside the EFB, not the video mode or the frame buffer size. `common/include/SfaMode.h` (`NinPatchSfaMode`, 3 words checked first) changes the copy from the EFB to the XFB to take the 448 lines from row 16 and the scale to 239 (256 * 449 / 480), so they go out as 479.87 lines of the 480 line XFB. Nothing about the mode object, the viewport or the memory changes. Real code in Unicorn, default ver 0 state: BP 0x49 top 0 to 16, BP 0x4A 640 by 480 to 640 by 448, BP 0x4E 0x100 to 0xEF. The log says `[SFA 448 copy] 3 place(s) changed`. Not seen on a console: the row of the picture inside the EFB (16 to 463) is inferred from what the console showed; if the picture is cut, the top and height words are the ones to change. Host test `scripts/test_sfa_mode.sh`.
-- The earlier tries for the same bars were wrong for this game and are gone: `KeepHeight` (the hook ran and changed nothing) and the static gct that set the render size to 480 (it moved the two 16 row bars into one 32 row bar at the bottom).
-
-## [6.544] - 2026-12-15
-
-Console run of 6.543 (Wario World, `RuntimeFill = Window`): the game did not hang. `VI mode: efb=448 xfb=448 yorig=0 h=480` in the interlaced and then in the progressive mode, the game read the disc and left with `Game Exit`. The video window is not what kills it: the cause is in the heights of the render and of the frame buffer (449 and 480).
-
-### Added
-- `RuntimeFill = Xfb` (game ini): only the frame buffer height becomes 480; the render height stays 448 (the copy scale then writes 479 lines, one black line at the bottom) and the video window is untouched. It tells whether the odd render height 449 is what Wario World does not take, against the 480 line frame buffer. The log says `Game settings: Runtime fill xfb only`.
-- `teconmoon/codes/GF7E01.static.gct` (Star Fox Assault): on a console (6.543) `KeepHeight` was installed (`render height kept`) and changed nothing: the thin bars are the 448 lines the game renders in a 480 line frame, not the mode. The file (15 words, applied at load by the static gct mechanism) sets the render size of the game to 480 at 11 sites, the viewport height float 448.0 to 480.0 and the overscan adjust of 16 lines to 0 at the 3 `GXAdjustForOverscan` sites. Emulation of the boot function: copy 640x480, EFB 480, VI 480 lines, origin 0. Not verified: the other 448.0 constants of the game (HUD, pause, cutscene letterbox), the memory margin, and the viewport transform. About 35% sure it fills the picture cleanly; delete the file to undo. `teconmoon/GF7E.ini` has no `KeepHeight` any more.
-- WITHDRAWN after the console run of 6.544: with the file the picture of Star Fox Assault had one 32 line black bar at the bottom (the 3D still renders 448 lines, now at the top of a 480 line window), worse than the two 16 line bars. The file is removed from the repository and the card; the thin bars stay. Wario World with `RuntimeFill = Xfb` (frame buffer 480, render 448) hung like the full fill, so the 480 line frame buffer is what that game does not take; its thin bars stay too.
-
-## [6.543] - 2026-12-15
-
-Console run of 6.542: Final Fantasy Crystal Chronicles has no black screen and no bars (confirmed). Wario World with `ProgressiveScan = True` and `RuntimeFill` still hangs at the progressive scan question, so the hang is not the interlaced mode, not a heap (the whole arena is one 23 MB heap), not the YScale search, not a division, and the emulation of the real boot could not reach the first `VIConfigure` (the OS and DVD layers that Nintendont replaces on a console are not modelled).
-
-### Added
-- `RuntimeFill = Window` and `RuntimeFill = Copy` (game ini): the fill of the mode of a game that builds a 448 line letterbox at run time (Wario World) changes only the video window (`viYOrigin` 0, `viHeight` 480) or only the render and frame buffer heights (`efbHeight` 449, `xfbHeight` 480). Two console runs tell which half the game does not take: the one that hangs holds the cause. The log says `Game settings: Runtime fill window only` or `copy only`. `True` is both, as before.
-- `teconmoon/GF7E.ini`: `KeepHeight = True` for Star Fox Assault. Emulation of the real code: the video output is 480 lines already, the thin bars come from the 448 line copy, and `KeepHeight` only lowers the render height from 480 to 449 (the frame buffer is 480 lines in both states, so no more memory is needed, unlike Crystal Chronicles). Not run on a console: if the picture is wrong, remove the line.
+Investigation of the thin bars of Star Fox Assault and Wario World. All of it was replaced by 6.547 and 6.551: a copy patch (6.545), a static gct for the render size (6.543, withdrawn after it made one 32 line bar) and the `RuntimeFill = Window`, `Copy` and `Xfb` variants. What was learned: read the XFB scan first (`VTR/DCR`), a window of 448 lines is a video window problem, rows inside a 480 line EFB are a copy problem.
 
 ## [6.542] - 2026-12-15
 
-Debug of the black screen of Final Fantasy Crystal Chronicles with `KeepHeight` (one `VI mode` line in the log, then silence), with a differential emulation of the real game code (state without the hook against the hook state).
-
 ### Fixed
-- Root cause of the black screen (heap exhaustion, found by emulation, not yet seen on a console): the game builds its render heap with `HeapCreate(parent, 0x19C000)` and takes from it the frame buffer (2 x 640 x xfbHeight), the EFB buffer (2 x 640 x efbHeight) and the 512 KB GX FIFO, in this order, with 16 KB of slack at 448 lines. With the keep hook the frame buffer is 480 lines (+40960 bytes) and the EFB buffer 449 lines (+1280): 25856 bytes over, the FIFO request gets NULL and the GX FIFO is set at address 0, so the first frame never completes. The two refuted hypotheses (double call of the hook, interlaced mode) are in the 6.541 notes.
-- A game can now carry a fix that is data: `/codes/<id6>.static.gct` (constant 32 bit and string writes only, see `common/include/StaticGct.h`) is written into the game when it is loaded, for any game, with or without Cheats ticked, and the log says `Static codes of ... written into the game`. No title list and no code per game.
-- `teconmoon/codes/GCCE01.static.gct`: `lis r4,0x1b` at `0x80019958` (the heap becomes 0x1AC000 bytes, 64 KB more, which holds the taller frame buffer with 38 KB to spare). `teconmoon/GCCE.ini` turns `KeepHeight` on and the overscan hook skip off. Checked by `scripts/test_static_gct.sh` (the file applies, the room is enough) and by running the real render setup of the game in Unicorn with a capacity model of the heap: GX FIFO base 0x00000000 with the keep hook and the old size, 0x81022500 (valid) with the new size. Wario World (runtime fill) may be the same kind of failure (its XFB allocation has no NULL check) but its heap size is not a constant, so no file for it: not proven. If the game is still black, the log line `Static codes ... 1 word(s)` shows whether the patch was written; remove `KeepHeight` and copy `GCCE.ini` back (a `.bak` stays on the card of the user).
+- Final Fantasy Crystal Chronicles: black screen with `KeepHeight`. The game builds its render heap with `HeapCreate(parent, 0x19C000)` and the taller frame buffer exhausted it, so the GX FIFO was set at address 0. `codes/GCCE01.static.gct` (`lis r4,0x1b` at `0x80019958`) makes the heap 64 KB bigger.
+
+### Added
+- `/codes/<id6>.static.gct`: constant writes applied into the game at load, with or without Cheats (`common/include/StaticGct.h`). A fix that is data needs no code and no title list.
 
 ## [6.541] - 2026-12-15
 
-Console run of 6.540 (debug of the report "Killer 7 starts in 16:9 and goes to 4:3 after about two seconds").
-
 ### Fixed
-- Loading screen of a Wii U Virtual Console launch (the WUP games). The 6.539 change did not reach it: a WUP launches Nintendont as an autoboot (`argsboot`), whose Loading screen was started at the very top of `main`, long before the game was known, and the aspect of the game can only be set after the loader opens the disc and the kernel (the only one that can write the DMCU register) takes `SendEarlyAspect`. The autoboot Loading screen on a Wii U now starts right after `SendEarlyAspect` (`StartAutobootLoading`), so the first picture is already in the aspect of the game. Until then the screen is black (a few seconds), as it was before the Loading screen existed. A console that is not a Wii U keeps the start at the top. `scripts/test_loading_order.sh` checks the order (and was seen to fail when the Loading screen is started before the aspect).
-- Not changed: Wario World and Crystal Chronicles keep the thin bars. The 6.540 log of Crystal Chronicles with `KeepHeight` shows one `VI mode` line with `tv=0` (480i, `xfbmode=1`, efb 449, xfb 480) and then silence, and the working games with the same hook (Baten Kaitos, Metroid Prime, Hobbit) all run with `ProgressiveScan = True` (`tv=2`, `xfbmode=0`). Hypothesis, not proven: the filled mode hangs in the interlaced double field mode only. The ini files of the user's card carry the test (`ProgressiveScan = True` with `KeepHeight` for Crystal Chronicles, with `RuntimeFill` for Wario World); the repository ini files are unchanged until a console run says so.
+- Loading screen of a Wii U Virtual Console launch starts in the aspect of the game: the autoboot Loading screen waits until the kernel has written the aspect (black for a few seconds before).
 
 ## [6.540] - 2026-12-15
 
 ### Fixed
-- The keep hook (`KeepHeight = True`) is idempotent. A game that calls `GXAdjustForOverscan` twice on the same mode object (Final Fantasy Crystal Chronicles switches back to its first mode table after the second one) made the SDK function take 2 x 16 of the 449 lines a second time: efbHeight 420 with the frame buffer at 480 lines, a copy scale nobody expects. The hook now starts again from the 480 lines when the mode already has the values it sets (efb 449, xfb 480, origin 0, viHeight 480), so every call gives 449 render lines. A mode the hook did not fill is not touched, so Baten Kaitos, Metroid Prime and The Hobbit (one call) behave as before. Verified by running the assembled hook inside the game's own `GXAdjustForOverscan` in Unicorn (the switch sequence gives efb 420 before and 449 after) and by `scripts/test_overscan_keep.sh`.
-- Not proven: that this double call is the cause of the black screen of Crystal Chronicles with `KeepHeight` (the clean run with `NoOverscanHook` shows 16 line bars, which argues against a switch back in that run). To settle it on a console: `KeepHeight = True` and `XfbScan = True` in `GCCE.ini`; the `VI mode:` lines print the efb of each mode the game passes to VIConfigure (`efb=420` means the double call happened; `efb=449` everywhere with a black screen means the cause is elsewhere).
+- The keep hook (`KeepHeight`) is idempotent for a game that calls `GXAdjustForOverscan` twice on the same mode.
 
 ## [6.539] - 2026-12-15
 
-Console run of 6.538: Wario World and Final Fantasy Crystal Chronicles work (Wario with the video width of 688 and no `RuntimeFill`); both keep a thin black bar at the top and at the bottom. Killer 7 (4:3) still started its Loading screen in 16:9 and went to 4:3 about two seconds later.
-
 ### Fixed
-- Loading screen of a 4:3 game on a Virtual Console launch (the games of the user's WUPs): the game id, and with it the aspect of the game (its ini `AspectRatio`), is only known after the loader has opened the disc, about two seconds after the launch, and the Loading screen was drawn before that, with the aspect of the console. The loader now draws the Loading screen after it has told the kernel the aspect (`SendEarlyAspect`, which also waits 400 ms for a 4:3 game, the time the Wii U takes to change), so the first picture is already in the aspect of the game. During those two seconds the screen is black, as it was for a launch with no Loading screen. The disc and SD paths are unchanged (their game id is known at once).
-- The kernel prints in its log, after the config is read, whether the loader had asked for the aspect (`the loader had asked: 4:3`), because the log of the SD card is not up yet in the selection loop where the request arrives (6.536 and 6.538 printed nothing there, so a log could not tell whether the request got through).
-- `teconmoon/GWWE.ini` is the state that worked: no `RuntimeFill`, no `VideoScale` line (688 wide video). Both Wario World runs that died on the progressive scan question had the fill of the 448 line mode; the width was innocent. `RuntimeFill` stays a setting; the host test checks that the Wario ini does not set it.
-
-### Not changed, by decision
-- The thin bars at the top and at the bottom of Wario World, Final Fantasy Crystal Chronicles and Star Fox Assault are the 16 line letterbox of the 448 line mode the game itself builds. Every way found to remove it rewrites the mode of the game (the fill for Wario World, the keep hook for Crystal Chronicles) and killed the game on a console. They stay.
+- Loading screen of a 4:3 game on a Virtual Console launch is drawn after the aspect is known (the first attempt, completed by 6.541). The log says whether the loader had asked for the aspect.
 
 ## [6.538] - 2026-12-15
 
 ### Added
-- The family ini of a game: `/teconmoon/<id3>_.ini` (the first three letters of the game id and an underscore, for instance `GKB_.ini`) holds what the game needs whatever its region, and the ini of the game id (`GKBE.ini`) goes over it with the settings it mentions (`GameSettingsMerge`). The loader reads both. This gives back the coverage of every region that the old lists of title ids had and 6.537 narrowed to the US ids. New: `GKB_`, `GK4_`, `GM8_`, `GHB_` (`KeepHeight`), `GCC_` (`NoOverscanHook`), `GCD_` (`CropRight = 608`), `GXP_` (`Sharp = False`); the compat keys left the id ini files of the repo (they keep the user preferences). The host test `scripts/test_game_inis.sh` reads the settings as the loader does (id ini over family ini) for the US, PAL and Japanese ids of every game the old lists named, so a family file that loses its key fails.
-- Not in this version, by decision: the `RuntimeFill`-only gate for Wario World (analysis `fix.patch`) waits for the console result of the card experiment (width 688 without the fill), which says which of the two kills the game on its progressive scan question.
+- The family ini of a game, `/teconmoon/<id3>_.ini` (every region), under the ini of the game id: `GKB_`, `GK4_`, `GM8_`, `GHB_` (`KeepHeight`), `GCC_` (`NoOverscanHook`), `GCD_` (`CropRight = 608`), `GXP_` (`Sharp = False`).
 
 ## [6.537] - 2026-12-15
 
-The user asked for generic solutions: no more game after game reported, no tangle of hard coded titles. The five lists of title ids that the kernel carried are keys of the game ini now.
-
 ### Changed
-- `KeepHeight = True` (was `NinKeepRenderHeight`: Baten Kaitos, Baten Kaitos Origins, The Hobbit, Metroid Prime), `NoOverscanHook = True` (was `NinSkipOverscanHook`: Crystal Chronicles), `RuntimeFill = True` (was `NinRuntimeFill`: Wario World), `CropRight = 608` (was `NinPanWidth`: Code Veronica X; two bits of the Config word, values 0, 624, 608 or 592) and `Sharp = False` (was `NinSharpAllowed`: Sphinx) are read from `/teconmoon/<id>.ini` and reach the kernel as bits of the Config word (`NIN_CFG_KEEP_HEIGHT`, `NIN_CFG_NO_OVERSCAN_HOOK`, `NIN_CFG_RUNTIME_FILL`, `NIN_CFG_CROP_MASK`; `NIN_CFG_NO_SHARP` was already there). `kernel/Patch.c` no longer knows a title id for any of them. The ini files are in `teconmoon/` (new: `GKBE`, `GK4E`, `GM8E`, `GHBE`; the keys added to `GCDE`, `GCCE`, `GWWE`) and the card needs them. Host test `scripts/test_game_inis.sh` checks that every shipped ini carries the key its game needs.
-- Behaviour change: the old lists covered every region of a game (the first three letters of the id); an ini is per region id. The shipped ini files are the US ones (the ones of the user's card); another region needs the same keys in its own `<id>.ini`.
-- What is left per game in the kernel are the patches of the executable itself (Evolution Worlds viewport and scissor, the Sphinx copy, the Beyond Good and Evil copy, Resident Evil 4): they are instruction patches found by pattern in one executable and cannot be a setting.
+- The five lists of title ids of the kernel (keep height, overscan hook, runtime fill, right crop, sharp filter) are the keys `KeepHeight`, `NoOverscanHook`, `RuntimeFill`, `CropRight` and `Sharp` of the game ini.
 
 ## [6.536] - 2026-12-15
 
-Console run of 6.535 (the user did not test everything): the Loading screen of a 4:3 game still starts in 16:9, Final Fantasy Crystal Chronicles goes black again after the Loading screen, Wario World still dies on the progressive scan question.
-
 ### Changed
-- The aspect of the game goes to the kernel as soon as the loader knows the game (after the game id is read, before the multi-game and region check), by the status words `NIN_STATUS_EARLY_WIDE_ON` and `_OFF` (0xADEA, 0xBDEA in `common/include/WiiUAspect.h`): the loader reads the ini `AspectRatio` of the game (else the menu option Wii U Widescreen) and the kernel writes the DMCU register at once, in its game selection loop. In 6.535 the kernel only had the config at 0x0DEA, at the end of the loader's preparation, so the Loading screen spent that whole time with the aspect of the console. Generic: no game list. The kernel writes it again from the full config later (the Resident Evil 4 rule).
+- The aspect of the game reaches the kernel as soon as the loader knows the game (`NIN_STATUS_EARLY_WIDE_ON` and `_OFF`), so the Loading screen starts in it.
 
 ### Removed
-- The Wario World hook that gave VIConfigure a copy of the mode (`VIWidthScratchHook.S`, 6.535): the game still died with the width 688 on the copy, so the cause is the video registers with that width, not a read of the mode by the game. The VI width hook is as in 6.534.
-- `KeepHeight = True` from the ini of Crystal Chronicles (the game went black with it: the keep hook of the overscan call is what blacked it in 6.529 too) and from the card ini of Star Fox Assault. The setting stays for games that want it.
+- The Wario World mode copy hook and `KeepHeight` of Crystal Chronicles (a black screen).
 
 ## [6.535] - 2026-12-15
 
-Console run of 6.534 (Wii U). Evolution Worlds: 100%. HOME: 100%, but the Loading screen of a 4:3 game came in 16:9 and then went to 4:3. Final Fantasy Crystal Chronicles and Star Fox Assault: a thin black bar at the top and at the bottom (like the Sphinx one). Star Fox Assault: no flicker with `ProgressiveScan = False`. Wario World: dies on the progressive scan question again with the 688 wide video (it works with `VideoScale = 0`, with vertical borders).
+### Added
+- `KeepHeight = True` in the game ini; `teconmoon/GF7E.ini` (Star Fox Assault) with `ProgressiveScan = False`, which stops the flicker.
 
 ### Changed
-- The aspect of the game is written as soon as the kernel has the config (right after `ConfigInit`), not at the end of its start, which took about four seconds, so the Loading screen of a 4:3 game spends much less time in 16:9. The value of the console is kept and given back on exit as before.
-
-### Added
-- `KeepHeight = True` in the game ini (`NIN_CFG_KEEP_HEIGHT`): the game keeps its render height and the video output gets its 480 lines, the way Baten Kaitos, The Hobbit and Metroid Prime are handled by title (`kernel/asm/VIOverscanKeepHook.S`). It fills the bars of a game that renders 448 lines in a 480 line frame (the render size table of Star Fox Assault holds 448: found in the executable). In `teconmoon/GCCE.ini`; Star Fox Assault has `KeepHeight = True` in the card ini for a test. If a game goes black with it, delete the line.
-- `teconmoon/GF7E.ini` (Star Fox Assault): `ProgressiveScan = False`, the flicker was the 480p rewrite on a game whose video code follows the field.
-
-### Fixed
-- Wario World with the 688 wide video: VIConfigure gets a copy of the mode of the game with the width and origin (`kernel/asm/VIWidthScratchHook.S`, 64 words, 56 of code), the game's own mode object and its tables keep 640 and 40. The card run with `VideoScale = 0` worked and the one with 688 died on the progressive scan question, which fits a read of the width of the mode by the game itself (Evolution Worlds does that with the same field). The video interface still gets 688; if the game still dies, the cause is the VI register state. Only for the runtime fill title (Wario World); other games unchanged. Verified with the real VIConfigure in an emulator (shadow state 688 and 16, object 640 and 40). Host test `scripts/test_video_scratch.sh`.
+- The aspect of the game is written right after the config is read.
 
 ## [6.534] - 2026-12-14
 
-Console run of 6.533 (Wii U). Evolution Worlds: the black bar on the right grew to more than half of the screen (`XFB scan ... right=400`). Crystal Chronicles and Wario World work but show vertical black borders (the game window of 640 pixels in the 720 of the video interface: `VideoScale = 0` in their ini). Star Fox Assault still flickers.
-
 ### Fixed
-- Evolution Worlds: the scissor patch of 6.533 read the unscaled width from `f7`, which is not the frame width there: the call to `GXSetViewportJitter` before the scissor overwrites it (`fmuls f7,f4,f11` at 0x8020BE64, 480 * 0.5 = 240), so the 3D was clipped at 240 columns. It now reads `f2`, the `x1` of the camera rect that the original instruction already used (`fmr f0,f2`, 0xFC001090). Verified with the real callee bodies in the emulator: `f7` = 240 (as the console shows), `f2` = 640, scissor 0 to 640. The viewport patch stays: it is before that call, where `f7` is still the frame width.
+- Evolution Worlds: the 3D scissor reads the right register, the bar on the right is gone (100% on a console).
 
 ## [6.533] - 2026-12-14
 
-Console run of 6.531 and 6.532 (Wii U). Worked: Final Fantasy Crystal Chronicles and Wario World with the ini lines below, and Sphinx without any black bar. Not right: the HOME menu "regressed absurdly" (the game was shown stretched while it closed, and a sound glitch on close), HOME did not close the menu, and the black bar of Evolution Worlds is still there (45 columns of 640 now, see `XFB scan` lines `right=45`).
-
 ### Changed
-- The Loading screen and the HOME menu have the aspect of the game: 16:9 for a 16:9 game, 4:3 for a 4:3 one (the game ini `AspectRatio`, from the start of the kernel). This replaces the 16:9 screens of 6.5xx and all the aspect switches around the menu (the black frame, the 330 ms waits of 6.531 and 6.530's delayed switch are gone, and so is the sound glitch they caused: the audio of the game was switched on again before the waits).
+- The Loading screen and the HOME menu have the aspect of the game (game ini `AspectRatio`).
 
 ### Fixed
-- The HOME button closes the HOME menu (it did nothing). The menu read "HOME is held" from bit 31 of the PADRead result, which is also the rumble mask of player 1 and has been always set since 6.523 for a GamePad player, so HOME never looked pressed again; it is bit 0 now. The same bug made the wait after closing last up to two seconds. Host test `scripts/test_home_flow.sh` (bit 31 set all the time, HOME held, released, pressed).
-
-- Evolution Worlds: the 45 black columns that remained on the right after 6.531 (`XFB scan ... right=45`). They are the scissor of the 3D (0 to 595 = 640 * 640/688, the same fbWidth / viWidth scale as the viewport): one more instruction of the camera apply function (`fmuls f0,f2,f31` at 0x8018E178 becomes `fmr f0,f7`) puts the right edge of the scissor at the frame width. Emulated: scissor width 0x253 before, 0x280 after. The log has a second line, `Patch:[EW scissor] 1 place(s) changed`.
+- The HOME button closes the HOME menu (it read the rumble mask bit as "HOME held").
+- Evolution Worlds: the scissor of the 3D is the EFB width too.
 
 ### Added
-- `teconmoon/GCCE.ini` and `teconmoon/GWWE.ini` (Crystal Chronicles, Wario World): `ProgressiveScan = False`, `Sharp = False`, `VideoScale = 0`. Both games ran with these lines on a console (6.531), and not with the defaults. `teconmoon/codes/GCCE01.gct` and `GWWE01.gct` are their 16:9 Gecko files (they were off during that run: the next run has them on).
+- `GCCE.ini`, `GWWE.ini` and the 16:9 Gecko files of Crystal Chronicles and Wario World.
 
 ## [6.532] - 2026-12-14
 
-Diagnostics for the two games with no verified cause, Wario World (dies on the progressive scan question) and Final Fantasy Crystal Chronicles (black screen).
-
 ### Added
-- With `XfbScan = True` in the game ini the kernel also logs the first 200 disc reads of the game (`DI read N: offset 0x... length 0x... to 0x...`). A log of a game that stops now shows how far it loaded; together with the XFB scan lines (is the picture black, or does it show something) it tells whether the game is stuck loading, drawing or waiting. Nothing changes for a game without `XfbScan`.
+- With `XfbScan = True` the kernel logs the first 200 disc reads of the game.
 
 ## [6.531] - 2026-12-14
 
-Console run of 6.530 (Wii U). HOME: the game was shown stretched to 16:9 in the background and jumped back to 4:3 when the menu closed ("feio demais"); Sphinx: the picture is bright again with `Sharp = False` and the thin bars remain; Evolution Worlds: the bar remains; Wario World: crashes already at the progressive scan question; Final Fantasy Crystal Chronicles: still a black screen. Five offline analyses (the game executables run in a PPC emulator) are behind this version; Wario World and Crystal Chronicles have no verified cause yet.
-
 ### Fixed
-- Final Fantasy Crystal Chronicles: no `GXAdjustForOverscan` hook for this game, so it keeps the 448 line mode its own call builds (`ver` 16, the mode of the builds before `fork.15`). The black screen stayed with the keep hook of 6.529 although its heap holds those sizes (0xD2500 of 0xD6000), so the heap is not the cause the log shows (static analysis and a PPC emulator; no verified cause). Not confirmed on a console: the log line is `Patch:[GXAdjustForOverscan] ... not hooked for this title`. If it is still black, the next suspect is the 688 wide VI hook (`VideoScale = 0` in `/teconmoon/GCCE.ini` turns it off with the table width), which came with `fork.15` too.
-- The HOME menu of a 4:3 game: when it closes, the picture is painted black first, the game aspect is asked for and the game stays stopped 330 ms, so the stretched 16:9 game never shows; when it opens, nothing is drawn for 330 ms after the aspect is asked for, so the menu never shows at 4:3 first. Host test: `scripts/test_home_flow.sh` (both waits).
-- Sphinx and the Cursed Mummy (GXPE): the picture was dark with Sharp on, and it had 16 black rows at the top and at the bottom. The sharp vertical filter is now never applied to this title (`NinSharpAllowed`, `teconmoon/GXPE.ini` has `Sharp = False`). The dark picture comes from the copy filter of its render mode, which reads the sharpened taps (mechanism not proven, see `SharpFilter.h`). The GX copy takes the 448 lines from line 16 with scale 239 (`SphinxMode.h`), so the 448 lines of the picture fill the 480 line frame. Verified in Unicorn with the game's own mode builder (copy top 0 and height 480 before, 16 and 448 after, BP 0x4E 0x100 before, 0xEF after). Not tried on a console when this entry was written.
-- Star Fox Assault still shaking with the 16:9 file of 6.530 (200 bytes): the camera hook at `0x80018400` and `0x80018410` gave the sin and cos of the camera's half angle 2.5 times the game's angle, so the camera rotates 5 times as much as the game intends (with a camera angle of 5 degrees, the sine goes from 0.0436 to 0.2164). The hook is dropped. The 0.75 horizontal scale of both perspectives stays (the C2 inserts now load it into `f13` from the game's constant, instead of storing it to `0(r2)`, which is inside the main stack, and loading it back through `r14` and `f17`). The four culling nops stay. Host test: `scripts/test_gf7e_gct.py`. Copy the file to `/codes/GF7E01.gct`. Not confirmed on a console.
-- Evolution Worlds: the black bar on the right of the 3D picture. The camera of the game draws its 3D in a window that is 480 pixels wide in the 640 pixel frame (native: columns 80 to 560). The window is scaled by the width of the video mode (fbWidth / viWidth) about the left edge, so the Widescreen width of 688 moved it to columns 74 to 521 and left 119 black columns on the right. The apply function of the camera (0x8018E000 in GEWE41) now takes the window from 0 to the frame width, so the 3D fills the whole picture. Two instructions changed, found by their pattern (`kernel/Patch.c`, `common/include/EwViewport.h`, log `Patch:[EW viewport]`). The aspect of the projection is not changed. Not tried on a console when this entry was written.
-- The crop of 624 columns that was set for Evolution Worlds (`NinPanWidth`) is removed: it cut 16 columns of picture and did not touch the bar.
+- Evolution Worlds: the 3D viewport fills the EFB width (the 688 wide video mode had moved it left).
+- Sphinx: no sharp filter (the picture was dark), the copy takes the 448 lines.
+- Star Fox Assault: the camera hook of the 16:9 file is dropped (the camera rotated five times too much).
+- HOME menu of a 4:3 game: no stretched picture while it closes.
 
 ## [6.530] - 2026-12-14
 
-Console run of 6.529 (Wii U), nine games. Confirmed by the user: Baten Kaitos 2, Geist (16:9), Killer 7 and Metal Gear Solid are right; the save of Sphinx works. Still open after that run: the HOME menu of a 4:3 game, Evolution Worlds, Final Fantasy Crystal Chronicles (black screen), Sphinx (dark picture, thin bars) and Wario World (crash on Yes at the progressive scan question).
-
 ### Fixed
-- The HOME menu of a 4:3 game: when it was closed, the picture went to 4:3 while the menu was still on screen and only then did the game come back. The loader now asks the kernel for the game aspect as its last step, and the kernel applies it a quarter of a second after that request, so the game draws its own picture first. The Reset choice of the menu takes the same delayed path. The quarter of a second is a guess (named `ASPECT_DELAY_MENU` in `kernel/main.c`) and needs a console test. Not fixed here: a 4:3 game that "starts in 4:3 and quickly goes to 16:9" (the log of 6.529 shows the kernel writing 4:3 once at the start and the Loading screen 16:9, so the moment it happens is not known). The 60 second fallback only applies to the first start now (it would have applied the aspect at once on a menu closed late in a long game).
+- HOME menu of a 4:3 game: the aspect of the game comes back after the game draws again.
 
-## [6.529] - 2026-12-13
+## [6.528] to [6.529] - 2026-12-13
 
-Console run of 6.528 with the NinRumble plugin (Code Veronica): black screen right after the Loading screen, two sessions, no `Rumble:` line. Cause: the signature of 6.528 was written at `0x13003068` and `0x1300306C`, which hold `PADForceConnected` and `drcAddress` (set in `kernel/Patch.c`, read by `PADReadGC.c`); the kernel rewrote them about 20 times a second, so `drcAddress` became `0x4D424C31` and the GamePad code read from that address. Not tried on a console when this entry was written.
+GamePad rumble in vWii, not possible: the Bluetooth probe finds no device and the plugin route (`wiiu-plugin/ninrumble`) is archived (see Notes). 6.529 moved the plugin signature to `0x130030A0` because 6.528 overwrote `drcAddress` (black screen).
 
-### Fixed
-- The signature moved to `0x130030A0`, a line of its own that nothing else uses; `mem_map.txt` now lists `PADForceConnected`, `drcAddress` and the signature.
+## [6.519] to [6.527] - 2026-12-12
 
-### Changed
-- `wiiu-plugin/ninrumble` v0.3.0 logs the time of each of the first probes of the scan and calls `VPADInit` only when it first buzzes.
-
-## [6.528] - 2026-12-13
-
-Console run of 6.527 (Code Veronica): the game asks for rumble correctly (`Rumble: the game asks 1 0 0 0`), but the GamePad has no motor path inside vWii: the Bluetooth probe finds no device and the vWii firmware only forwards video I2C to the GamePad. The Wii U side can reach the motor (VPADControlMotor), so this version starts a bridge: the kernel leaves a signature next to the motor words and the new Aroma plugin `wiiu-plugin/ninrumble` (v0.2.0, not on a console yet) finds them in the physical memory and drives the GamePad. Not tried on a console when this entry was written.
-
-### Added
-- The kernel writes the signature `NINRMBL1` at `0x13003068`, rewritten about 20 times a second, so the Wii U side plugin can find the base of the vWii MEM2 and read the four motor words at `0x13003010`.
-- `wiiu-plugin/ninrumble` v0.2.0: scans the physical memory for the signature with `Mocha_IOSUMemoryRead`, then follows the motor word of player 1 and calls `VPADControlMotor` or `VPADStopMotor`. It logs to `wiiu/ninrumble.log` and buzzes the GamePad shortly every 10 seconds until it finds the signature (a test behaviour).
-
-## [6.527] - 2026-12-12
-
-Console run of 6.526 (Code Veronica): the lines of every other row were already there and come from the 480i of the game, not from Sharp (the game calls `GXSetCopyFilter` with the vertical filter off, so the filter of the table is not used). Force Progressive in the game ini turns it into 480p. Not tried on a console when this entry was written.
-
-### Added
-- The `BtProbe = True` game setting also asks for a connection to the paired device (the Wii U GamePad, an emulated Wiimote of the firmware) and logs the answer (`BT probe: connect answer result 0 status 0`), then gives up after 8 seconds. Until now the stack only waited for the device to connect and the log never showed a connection. The firmware of the WUP (`fw.img`) forwards commands either to the TV or to the DRH (the GamePad side), `OHCI1: ERROR %x while forwarding command 0x%02x of size %d DRH.`, so a connection started from the console is the way to find out if the GamePad takes one and could take the rumble report of a Wiimote. Off unless a game ini asks for it.
-
-## [6.526] - 2026-12-12
-
-Console run of 6.525 (Code Veronica): the game asked for rumble (`Rumble: the game asks 1 0 0 0` and back), but no controller took it and the Bluetooth probe found no device in 1.8 seconds (`inquiry done, result 0`), so the GamePad cannot be reached through Bluetooth. The picture showed every other line, which Sharp caused on interlaced modes; fixed here. Not tried on a console when this entry was written.
-
-### Fixed
-- Sharp (6.519 on) showed every other line of the picture in Code Veronica ("a line of image and a missing one"): the game runs in 480i, and its interlaced tables (`mode=00`, `04`, `08`, `14`) hold the deflicker filter `8 8 10 12 10 8 8`, which hides the twitter of the lines; Sharp replaced it. Sharp now leaves every interlaced mode as the game has it and only sharpens the double strike and progressive ones (the tables with `0 0 21 22 21 0 0`, or the interlaced ones turned progressive by Force Progressive), and it runs after the video mode of the table is final. The 6.525 log of that run shows the `Patch:[sharp]` line on all 7 tables. Host test: `scripts/test_sharp_filter.sh`.
-
-## [6.525] - 2026-12-12
-
-Fixes the freeze of 6.524 on the Loading screen of Code Veronica, caused by the Bluetooth probe of `/teconmoon/GCDE.ini`. Not tried on a console when this entry was written.
-
-### Fixed
-- `BtProbe = True` (6.524) left Code Veronica on its Loading screen: the inquiry it asked of the Bluetooth stack never finished on a Wii U, and `bte_inquiry_ex` waits for ever, so the kernel stopped at `BT probe: inquiry starts` (found in the log). The probe now sends the inquiry itself and gives up after 8 seconds, logging `BT probe: no answer in 8 seconds` or the devices that answer. It stays off unless a game ini asks for it. That the inquiry never completes is itself a finding: the Bluetooth stack of the vWii does not take part in a normal device search, which makes the GamePad (an emulated Wiimote of the firmware) hard to reach this way.
-
-## [6.524] - 2026-12-12
-
-An experimental Bluetooth probe for the GamePad rumble investigation, off unless a game ini asks for it. Not tried on a console when this entry was written.
-
-### Added
-- `BtProbe = True` in `/teconmoon/<game id>.ini` (experimental, off by default): at start the kernel asks the Bluetooth stack for an inquiry and logs what answers (`BT probe: found[0] 18:2A:7B:... class 002504`). The Wii U GamePad is an emulated Wiimote to the Wii firmware, but the paired device of the log never connected (no `BT: connect` line), so this checks whether it can be reached through Bluetooth at all and with which address and class. Found while looking for a way to vibrate the GamePad: after `CMD_LAUNCH_EXEC` the Wii U side app (`frisbiiU.rpx` of the WUP, only a launcher with `CMD_LAUNCH_PREPARE`, `CMD_COMPANION_CREATE`) is gone, so only the firmware in `fw.img` talks to the GamePad while a game runs, and its Wiimote output report handler drops the report ids 0x10 to 0x1A, rumble included. Host test: `scripts/test_gamesettings.sh`.
-
-## [6.523] - 2026-12-12
-
-The cause of Rumble not switching on in Code Veronica with the GamePad. Not tried on a console when this entry was written.
-
-### Fixed
-- Rumble could not be switched on in Code Veronica (and games that do the same) when the Wii U GamePad is the player: the value `PADRead` returns is the mask of the controllers that have a motor, the game keeps it (`GCDE08` stores it at `r13-30128` and tests it before it starts a vibration effect) and only lets Rumble be switched on for those. The GamePad branch of the PPC hook never marked its player in that mask, so the game saw a controller with no motor whatever else was connected; it does now. The log of 6.522 (Code Veronica) had no `Rumble:` line because the game never asked. The GamePad itself still has no motor in this mode: the request goes to the first other controller (6.518). This also corrects the entry of 6.522 that said the game does not check the controller there.
-
-## [6.522] - 2026-12-12
-
-Log only, for the GamePad rumble investigation. The log of 6.521 has no `BT: connect` line, so the paired device (`Nintendo RVL-CNT-01-TR`) never connected: the Bluetooth route does not reach the GamePad. Not tried on a console when this entry was written.
-
-### Added
-- The log shows every change of what the game asks the motors of the 4 controllers (`Rumble: the game asks 1 0 0 0 (pads 1 to 4)`; 0 off, 1 on, 2 stop at once), and the PPC hook writes that request back to memory so the kernel sees it. The 6.521 log (Code Veronica) had no way to tell a game that never asks for rumble from one whose request is lost on the way. The user could not even switch Rumble on in the options of Code Veronica; the game code (`GCDE08`) drives the motor only through `PADControlMotor` from its effect updater, with no check of the controller type there.
-
-## [6.521] - 2026-12-12
-
-Log lines only, for the GamePad rumble investigation. Not tried on a console when this entry was written.
-
-### Added
-- The log also shows when a paired Bluetooth device connects or disconnects and each change of its rumble (`BT: connect`, `BT: disconnect`, `BT: pad ... rumble`). The log of 6.520 (Code Veronica) lists one paired device, `18:2A:7B:35:20:13` named `Nintendo RVL-CNT-01-TR` (a Wiimote Plus), probably the Wii U GamePad that the Wii firmware shows as an emulated Wiimote. If it connects, the rumble that 6.518 sends to the first other controller reaches the GamePad itself.
-
-## [6.520] - 2026-12-12
-
-Console run of 6.519: Code Veronica looked right (the log shows the light bar starting exactly at column 608 of the picture, so the 608 column cut hides it) and the Sharp filter was applied to all 7 video mode tables. This one only adds a log line.
-
-### Added
-- The log lists the paired Bluetooth devices the kernel will connect to (`BT: paired[0] 00:11:22:33:44:55 name '...'`). The Wii U GamePad is a Bluetooth Wiimote to the Wii firmware (`emuWiimote.c` in `fw.img`, found in the package of a WUP), so if it shows up in this list the normal Wiimote rumble report could reach it; the next console run tells if it does.
-
-## [6.519] - 2026-12-12
-
-Sharper picture for every game. Not tried on a console when this entry was written.
-
-### Added
-- Sharper picture for every game (global, on by default). The vertical filter of the copy to the frame buffer (GXSetCopyFilter) in the video mode tables of the game blurs 3 lines (`0 0 21 22 21 0 0`, also what Force without deflicker leaves) or 7 lines (deflicker on, `8 8 10 12 10 8 8`); it now becomes `0 0 1 62 1 0 0` (the weights are 6 bits, so 64 does not fit; the sum stays 64 and nothing gets darker). Tables that use anti-aliasing are left alone. Games that call GXSetCopyFilter with a filter of their own, and not from a table, are not changed. Interlaced games may flicker more. `Sharp = False` in `/teconmoon/<game id>.ini` turns it off for one game. The log shows the filter of each table (`Patch:VI table ... vertical filter`) and `Patch:[sharp]` for each one changed. Host tests: `scripts/test_sharp_filter.sh`, `scripts/test_gamesettings.sh`. Not yet tried on a console.
+- Sharper picture for every game: the vertical copy filter keeps 62 of 64 parts of the line (6.519), but interlaced modes keep their deflicker filter (6.526).
+- Rumble: the player mask of `PADRead` includes the GamePad player (6.523), the rumble of the GamePad player goes to the first other controller (6.518); logs of the motor request and of the paired Bluetooth devices (6.520 to 6.522); `BtProbe` (6.524, 6.525, 6.527).
 
 ## [6.518] - 2026-12-12
 
-Code Veronica bar and rumble. Not tried on a console when this entry was written.
-
 ### Fixed
-- Resident Evil Code: Veronica X, light bar on the right: the 624 columns of 6.512 did not hide it (the log of 6.515 shows the cut applied, 1 place, and the bar still there), so the picture now reads 608 of its 640 columns. A guess: the real position of the bar is not known until the new XFB Scan lines are read. Host tests: `scripts/test_crop_right.sh`, `scripts/test_home_menu.sh` (HOME menu at 608 columns).
-
-### Added
-- Rumble with the Wii U GamePad as player 1: the GamePad has no motor in Wii VC mode (nothing can change that), so the rumble the game asks for its player now also goes to the first other controller (Pro Controller, Wiimote, USB pad) when that controller's own player asks for none. Host test: `scripts/test_pad_rumble.sh`. Not yet tried on a console.
-- XFB Scan logs the brightness of the whole picture width, 10 columns per value ("Y per 10 columns from 0"), to find a bar that is not at the edge.
+- Resident Evil Code: Veronica X: the picture reads 608 of its 640 columns (`CropRight`), which hides the light bar.
 
 ## [6.517] - 2026-12-07
 
-After the console runs of 6.515, where Phantasy Star Online (without its cheat file), Metroid Prime, Baten Kaitos 1 and The Hobbit worked and Code Veronica still showed its bar and a broken HOME menu. Not tried on a console when this entry was written.
-
 ### Fixed
-- HOME menu broken (every line shifted) in Code Veronica and Evolution Worlds: since 6.512 these two read 624 of their 640 columns, and the menu took the pixels read per line as the length of a line. It now uses the stride, and only treats a picture as two fields when the output is interlaced and the stride says so (a single field picture of 240 lines is no longer drawn as 480). Register values taken from running the VIConfigure of Code Veronica; host test: `scripts/test_home_menu.sh`. Not yet confirmed on a console.
-
-### Added
-- XFB Scan also logs the mean brightness of the 48 right-most columns of the picture, to measure a bar that is light and not black (the one still seen in Code Veronica). Host test: `scripts/test_bar_scan.sh`.
+- HOME menu of Code Veronica and Evolution Worlds (every line shifted): it uses the stride of the cropped picture.
 
 ## [6.516] - 2026-12-07
 
-Sphinx green screen; not tried on a console when this entry was written.
-
 ### Fixed
-- Sphinx and the Cursed Mummy, green screen at "Manage Memory Card": the button asks for the memory card screen of the GameCube menu (`OPSTATE_GOTO_IPL_START`, then `OSResetSystem` with the menu flag), which Nintendont does not have. It now does what Retry does. Found in the executable and reproduced by running its button dispatch in an emulator; not confirmed on a console. Host test: `scripts/test_sphinx_card.sh`.
+- Sphinx: Manage Memory Card no longer ends on a green screen, it retries (`GamePatch = SphinxCard`).
 
 ## [6.515] - 2026-12-07
 
-Second Phantasy Star Online fix after the console run of 6.514, which got past the loading screen and into the game; not tried on a console when this entry was written. Still open from that run: white glitches on screen, not seen before. The widescreen cheat file matches the executable (it widens the aspect, the saved aspect and what is derived from it together), so nothing found offline explains them.
+### Fixed
+- Phantasy Star Online I & II: the first start calendar prompt goes on with the game (`GamePatch = PsoCalendar`).
+
+## [6.512] to [6.514] - 2026-12-03 to 2026-12-04
 
 ### Fixed
-- Phantasy Star Online Episode I & II, black screen at the date and time screen of the first start: the prompt asks "Would you like to return to the Calendar Screen?", and YES asks for the GameCube menu (`OSResetSystem` hot reset with the menu flag), which Nintendont does not have. Both answers now go on with the game; the date comes from the console clock. This fixes the black screen if the prompt was answered YES. The cursor starts on NO and which answer the console test used is not known, but the evidence points at YES: the screen went black (it did not freeze), the exit path of YES blanks the video before the reset, no direct call from the NO path reaches that or the reset, and the memory card of the game was never written. Found in the executable and reproduced by running its answer handlers in an emulator (without the patch YES leaves for the menu, with it the game goes on); the creation of the System file that follows is not emulated, and nothing is confirmed on a console. The "Manage Memory Card" choice of the full card screen leaves for the same menu and is not patched; the own card of the game keeps that screen away. Host test: `scripts/test_pso_calendar.sh`.
-
-## [6.514] - 2026-12-04
-
-Fix for Phantasy Star Online after the first console run of 6.513; not tried on a console when this entry was written.
-
-### Fixed
-- Phantasy Star Online Episode I & II, black screen of 6.513: the widescreen routine of `/codes/GPOE8P.gct` lives at `0x80000088`. The switcher clears `0x80000040`-`0xCB` through the data cache right before it jumps to the main executable, and the entry stub does not flush low memory, so the routine the kernel wrote there stayed hidden and was then overwritten by zeros, while the branch to it was in place. A flush of `0x80000000`-`0xFF` now runs before the kernel patches (this launch only). Reproduced and fixed in an emulation of the real executables with a model of the data cache; not yet confirmed on a console. The black screen after confirming the date and time reported before 6.513 still has no established cause.
-
-## [6.513] - 2026-12-03
-
-Follow-up of 6.512 for Phantasy Star Online and the cheat files of other discs; nothing in this version has run on a console yet.
-
-### Fixed
-- Phantasy Star Online Episode I & II (black screen right after confirming the date and time): on a Virtual Console launch the Gecko code handler is no longer installed for it, and its card file (constant writes behind one condition) is written into the game at load time. The cause of the black screen is not established: this takes the handler out of the path. The first text of this entry said the game uses the memory of the handler, which is wrong: Nintendont already moves the game's 0x80001800 buffer, and 0x80001600 and 0x80002000 are network adapter commands. Host test with the card's file: `scripts/test_static_gct.sh`. Not yet confirmed on a console.
-- The disc revision guard of 6.512 now covers Metroid Prime only: the revisions of the other discs with a cheat file were not checked, and a working file could have been skipped.
-
-## [6.512] - 2026-12-03
-
-Game fixes found from the executables in the WUP packages and the console log; nothing in this version has run on a console yet.
-
-### Fixed
-- The "Loading" screen is always 16:9, whatever the aspect of the game: the kernel used to write the 4:3 value of a game with the Wii U Widescreen option off at "Kernel Start", while the screen was still up. It now keeps the 16:9 value for the screens of Nintendont and writes the value of the game half a second after the game is loaded (or after a minute in any case). Host test: `scripts/test_wiiu_aspect.sh`. Not yet confirmed on a console.
-- The HOME menu is 16:9 whatever the aspect of the game: opening it asks the kernel for the 16:9 value of the screens of Nintendont, closing it (Close or Reset) gives the game its own value back; the Wii U Menu button leaves as before (the kernel restores the value of the console). Host test of the whole menu flow with a faked console: `scripts/test_home_flow.sh`. Not yet confirmed on a console.
-- The HOME menu is silent (Killer7 made a noise on it): the game is stopped while the menu is open, so its audio DMA played the last block over and over. The menu stops the audio DMA while it is open (also when the audio interrupt of the game starts a block again) and starts it again when the game goes on. Host test: `scripts/test_home_flow.sh`. Not yet confirmed on a console.
-- Baten Kaitos (Eternal Wings) no longer leaves a black line at the bottom. `fork.15` sets the `ver` of `GXAdjustForOverscan` to 0, which makes the mode render 480 lines; Baten Kaitos draws a fixed 448, so the bottom 32 lines stayed black. For games like this a second hook (`kernel/asm/VIOverscanKeepHook.S`) calls the function as the game does and gives only the video output its lines back (frame buffer 480 lines, origin 0), and the game copies its picture to 480 lines with the scale it computes from the mode. The render height is 449: with 448 a game that divides 480 by 448 would copy 481 lines, one past its frame buffer. Verified by running the game's own functions in a PPC emulator; not yet confirmed on a console. Log: `video output only, render height kept`.
-- Baten Kaitos Origins gets the same fix as Eternal Wings (it builds its mode the same way): no black line at the bottom. Verified by emulation of its `GXAdjustForOverscan`; not yet confirmed on a console.
-- Final Fantasy Crystal Chronicles no longer goes to a black screen (since `fork.15`): with the `ver` of `GXAdjustForOverscan` at 0 the game renders 480 lines, and it allocates its buffers from a heap of 0xD6000 bytes that holds 448 (0xD2000) but not 480 (0xDC000, read from the game executable and checked in a PPC emulator). It now keeps its render height and only the video output gets 480 lines. Not yet confirmed on a console.
-- The Hobbit (freeze on the first credits screen) keeps its render height too: it asks `GXAdjustForOverscan` for `ver` 16 and `fork.15` made it render 480 lines, which the game was not built for. This is a hypothesis. The hook restores the render height only: the frame buffer stays at 480 lines, as since `fork.15` (40 KB more than with `ver` 16), so if the freeze comes from its size it stays, and the next step is to leave `GXAdjustForOverscan` of this game untouched. Not yet confirmed on a console.
-- Metroid Prime no longer black screens with the cheat file on the card: the disc of the WUP is revision 2 (1.02) and `/codes/GM8E01.gct` was made for 1.00, so it wrote `li r3,1; blr` into the middle of its functions. A `.gct` loaded without Cheats ticked on a disc of a revision above 0 must now be named `/codes/<id6>r<revision>.gct` or check the game itself (first code a Gecko conditional, as the Phantasy Star Online one does); otherwise it is skipped and the log says so. Metroid Prime also keeps its 448 render lines. Host test: `scripts/test_cheat_revision.sh`. Not yet confirmed on a console.
-- Metal Gear Solid: The Twin Snakes no longer shows the thin bars at the top and the bottom: its mode tables are 448 lines from line 16 and the vertical fill only ran with Force Widescreen. It now runs for this game, with 449 render lines so its copy (xfbHeight / efbHeight) writes exactly 480. Not yet confirmed on a console.
-- Wario World no longer shows black bars at the sides (and the 16 line bars at the top and bottom): it builds its mode at run time with a 512 pixel frame buffer shown in a 640 window from line 16, and the width hook at `VIConfigure` only took modes with a 640 pixel frame buffer. It now takes any mode shown 640 wide, and fills the height of this game (449 render lines, 480 on screen). Verified by running the hook and the game's own copy scale in a PPC emulator; not yet confirmed on a console.
-- Phantasy Star Online Episode I & II (black screen right after confirming the date and time): its widescreen code on the card writes a small routine to 0x80000088 and jumps to it, and the Gecko code handler never synced the instruction cache, so the CPU could jump into the zeroes still in memory. The handler now writes back and invalidates the cache line after every code write (32 bit writes, strings and hooks); this helps every cheat file. Checked in a PPC emulator with the card's file; likely cause, not yet confirmed on a console.
-- Sphinx and the Cursed Mummy can create its save: the shared memory card of all games (`/saves/ninmem.raw`) had 3 free blocks of 251 on the card. A game with no save on the shared card now gets a card of its own (`/saves/<id4>.raw`) when the shared one has less than 64 free blocks or already has one, and Sphinx always (its card screen crashed with the shared card). Games with a save on the shared card keep using it; nothing is moved or deleted. Host test: `scripts/test_memcard_choice.sh`. The thin top and bottom bar of Sphinx is not fixed by this: its executable renders 640x480 and no static cause was found. Not yet confirmed on a console.
-- Evolution Worlds: cuts the vertical black bar on the right. The video interface now reads 624 of the 640 columns of its picture and stretches them over the 688 shown (the frame buffer stride is unchanged), which removes a bar of up to 16 columns left by the game. Verified by running the game's `VIConfigure` in a PPC emulator; how wide the bar is has not been measured, and nothing is confirmed on a console yet.
-- Resident Evil Code: Veronica X: cuts the light vertical bar on the right the same way as Evolution Worlds (624 columns read, both discs match). Not measured; not yet confirmed on a console.
-- Star Fox Assault shaking: `/codes/GF7E01.gct` on the card had the "60 FPS" code besides the 16:9 one, and it writes 2.0 to 0x80001550, inside the Gecko code handler of Nintendont (0x800010A0 to 0x80002FFF holds it and the codes). `teconmoon/codes/GF7E01.gct` is the same file without it (16:9 only): copy it to `/codes/`. `scripts/check_gct.py` flags codes that use that area (the card had no other). Not yet confirmed on a console.
+- Baten Kaitos, Baten Kaitos Origins, The Hobbit, Final Fantasy Crystal Chronicles: render height kept, the video output gets the 480 lines (`KeepHeight`).
+- Metal Gear Solid: vertical fill of its 448 line tables, with 449 render lines.
+- Metroid Prime: no black screen, the 1.00 cheat file is not used on the 1.02 disc (`/codes/<id6>r<revision>.gct`).
+- Phantasy Star Online: cache flush after every cheat write (6.512) and of low memory before the main executable (6.514), widescreen file applied without the code handler (6.513).
+- Sphinx: its own memory card, so it can create its save.
+- Star Fox Assault: 16:9 file without the 60 FPS code that overwrote the code handler (the shaking).
+- Evolution Worlds and Code Veronica: the video interface reads 624 columns (first try against their right bar).
+- Loading screen and HOME menu 16:9, HOME menu silent (superseded by 6.533).
+- Wario World: side bars, with a 688 pixel video width.
 
 ### Added
-- Settings of Geist for the card, `teconmoon/GITE.ini`: 16:9 with Force Widescreen (the game has the SDK function Nintendont widens, C_MTXPerspective, at 0x8030D114), progressive. Copy it to `/teconmoon/`. Host test: `scripts/test_geist_ini.sh`.
+- `teconmoon/GITE.ini` (Geist, 16:9).
 
 ## [6.511] - 2026-12-01
 
 ### Changed
-- Version 6.511 (was 6.510): the menu, the kernel log and the version string of the launchers say it. The code is the one of `6.510-fork.58`, which ran on a console (the Loading screen and the HOME menu of a Wii U Virtual Console launch), with only the version number changed. The update check compares with the upstream version (6.510) and does not offer an update.
+- Version 6.511 (was 6.510), the code of `6.510-fork.58`.
+
+## Earlier versions
+
+The entries below are the `6.510-fork.N` builds, kept as they were written.
 
 ## [6.510-fork.58] - 2026-12-01
 

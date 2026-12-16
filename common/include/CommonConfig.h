@@ -4,6 +4,7 @@
 
 #include "NintendontVersion.h"
 #include "Metadata.h"
+#include "GamePatch.h"
 
 #define NIN_CFG_VERSION		0x0000000B
 
@@ -61,8 +62,6 @@ enum ninconfigbitpos
 	NIN_CFG_BIT_NO_OVERSCAN_HOOK	= (26),	// Leave the GXAdjustForOverscan call of the game alone (no ver 0 hook, no keep hook)
 	NIN_CFG_BIT_CROP_LO	= (27),	// the two bits CROP_LO and CROP_HI: the columns the video interface reads, see NinCropColumns
 	NIN_CFG_BIT_CROP_HI	= (28),
-	NIN_CFG_BIT_FILL_WINDOW	= (29),	// RuntimeFill = Window: the fill changes only the video window (viYOrigin, viHeight), not the render and frame buffer heights
-	NIN_CFG_BIT_FILL_COPY	= (30),	// RuntimeFill = Copy: the fill changes only the render and frame buffer heights (efb, xfb), not the video window
 
 	// Internal kernel settings.
 	NIN_CFG_BIT_MC_SLOTB	= (31),	// Slot B image is loaded
@@ -100,8 +99,6 @@ enum ninconfig
 	NIN_CFG_RUNTIME_FILL	= (1<<NIN_CFG_BIT_RUNTIME_FILL),
 	NIN_CFG_NO_OVERSCAN_HOOK	= (1<<NIN_CFG_BIT_NO_OVERSCAN_HOOK),
 	NIN_CFG_CROP_MASK	= (3<<NIN_CFG_BIT_CROP_LO),
-	NIN_CFG_FILL_WINDOW	= (1<<NIN_CFG_BIT_FILL_WINDOW),
-	NIN_CFG_FILL_COPY	= (1<<NIN_CFG_BIT_FILL_COPY),
 
 	NIN_CFG_MC_SLOTB	= (1<<NIN_CFG_BIT_MC_SLOTB),
 };
@@ -215,32 +212,15 @@ enum BI2region_codes
  * comes from the Wii U Widescreen option turned off (ini AspectRatio = 2), which makes the Wii U center a 4:3 picture.
  */
 #define NIN_FILL_VIDEO_SCALE (88)
-/* Resident Evil 4 (game ID G4B*, any region). */
-static inline int NinIsResidentEvil4(const NIN_CFG *cfg)
-{
-	return (cfg->GameID >> 8) == 0x473442;
-}
-
-/* Beyond Good & Evil (game ID GGE*, any region). */
-static inline int NinIsBeyondGoodAndEvil(const NIN_CFG *cfg)
-{
-	return (cfg->GameID >> 8) == 0x474745;
-}
-
 /*
- * Resident Evil 4 and Beyond Good & Evil always count the Wii U Widescreen option as on, with no setting needed (the ini AspectRatio = 2 of a game is overridden). Resident Evil 4 fills the whole 16:9 screen. Its video width cannot change (it hangs, see
+ * A game whose ini says ForceWiiUWide counts the Wii U Widescreen option as on, with no setting needed (the ini AspectRatio = 2 of a game is overridden;
+ * Resident Evil 4 and Beyond Good & Evil). Resident Evil 4 fills the whole 16:9 screen. Its video width cannot change (it hangs, see
  * below), so the Wii U stretches the 4:3 picture sideways (as if the Wii U Widescreen option were on) and the vertical fill
  * below removes the bars above and below.
  */
 static inline int NinWiiUWide(const NIN_CFG *cfg)
 {
-	return (cfg->Config & NIN_CFG_WIIU_WIDE) != 0 || NinIsResidentEvil4(cfg) || NinIsBeyondGoodAndEvil(cfg);
-}
-
-/* Metal Gear Solid: The Twin Snakes (game ID GGS*, any region): 448 line mode tables with a 16 line letterbox. */
-static inline int NinIsMetalGearSolid(const NIN_CFG *cfg)
-{
-	return (cfg->GameID >> 8) == 0x474753;
+	return (cfg->Config & NIN_CFG_WIIU_WIDE) != 0 || (cfg->VideoMode & NIN_VID_FORCE_WIIU_WIDE) != 0;
 }
 
 /* The columns the video interface reads (CropRight in the game ini): 0 leaves the game as it is, else 624, 608 or 592 (CropRight.h).
@@ -253,7 +233,7 @@ static inline unsigned NinCropColumns(unsigned config)
 
 static inline int NinWantsVerticalFill(const NIN_CFG *cfg)
 {
-	return (cfg->Config & NIN_CFG_FORCE_WIDE) != 0 || NinIsResidentEvil4(cfg) || NinIsMetalGearSolid(cfg);
+	return (cfg->Config & NIN_CFG_FORCE_WIDE) != 0 || (cfg->VideoMode & NIN_VID_VERTICAL_FILL) != 0;
 }
 
 /*
@@ -267,8 +247,8 @@ static inline unsigned short NinRenderLines(unsigned short efbHeight, unsigned s
 
 static inline signed char NinEffectiveVideoScale(const NIN_CFG *cfg)
 {
-	//Teconmoon: Resident Evil 4 (G4B, any region) hangs at start with any video width but its own (upstream issues 589 and 1176)
-	if(NinIsResidentEvil4(cfg))
+	//Teconmoon: OwnVideoWidth (Resident Evil 4) hangs at start with any video width but its own (upstream issues 589 and 1176)
+	if(cfg->VideoMode & NIN_VID_OWN_WIDTH)
 		return 0;
 	if(cfg->VideoScale >= 40 && cfg->VideoScale <= 120)
 		return cfg->VideoScale;

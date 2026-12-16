@@ -8,6 +8,7 @@
 #include "alloc.h"
 
 #include "../common/include/CommonConfig.h"
+#include "../common/include/GamePatch.h"
 
 enum Video {
 						NTSC,
@@ -68,6 +69,17 @@ static inline bool ConfigGetConfig(u32 Config)
 static inline u32 ConfigGetVideoMode(void)
 {
 	return ncfg->VideoMode;
+}
+
+/* Teconmoon: the code patches of the game ini (GamePatch, see GamePatch.h) and its FillRender key */
+static inline u32 ConfigGetGamePatch(u32 Patch)
+{
+	return (ncfg->VideoMode >> NIN_VID_GAMEPATCH_SHIFT) & Patch;
+}
+
+static inline bool ConfigGetFillRender(void)
+{
+	return !!(ncfg->VideoMode & NIN_VID_FILL_RENDER);
 }
 
 static inline u32 ConfigGetLanguage(void)

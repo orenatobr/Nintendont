@@ -45,7 +45,6 @@ static u32 StaticGctWanted();
 #include "../common/include/Re4Mode.h"
 #include "../common/include/BgeMode.h"
 #include "../common/include/SphinxMode.h"
-#include "../common/include/SfaMode.h"
 #include "PatchTimers.h"
 #include "TRI.h"
 #include "Config.h"
@@ -1995,11 +1994,6 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 	{	//Teconmoon: Sphinx draws 448 lines in its 480 line frame; the copy takes the 448 lines (see SphinxMode.h)
 		u32 sphinx = NinPatchSphinxMode((volatile unsigned*)Buffer, Length / 4);
 		dbgprintf("Patch:[Sphinx 448 copy] %d place(s) changed in 0x%08X\r\n", sphinx, (u32)Buffer);
-	}
-	if(TITLE_ID == 0x474637)
-	{	//Teconmoon: Star Fox Assault draws 448 lines in its 480 line frame; the copy takes the 448 lines (see SfaMode.h)
-		u32 sfa = NinPatchSfaMode((volatile unsigned*)Buffer, Length / 4);
-		dbgprintf("Patch:[SFA 448 copy] %d place(s) changed in 0x%08X\r\n", sfa, (u32)Buffer);
 	}
 	{	//Teconmoon: 448 line letterbox tables that the table scanner does not recognize (see LetterboxTables.h)
 		u32 tables = NinPatchLetterboxTables((volatile unsigned*)Buffer, Length / 4);

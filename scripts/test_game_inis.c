@@ -69,7 +69,7 @@ int main(void)
 	/* Star Fox Assault: no 480p rewrite (it flickers) */
 	assert(load("GF7E", s) > 0 && s[GS_FORCE_PROG] == 0);
 	/* Star Fox Assault: 448 line render in a 480 line frame, the keep hook fills the bars */
-	assert(load("GF7E", s) > 0 && s[GS_KEEP_HEIGHT] != 1 && s[GS_NO_OVERSCAN_HOOK] != 1);
+	assert(load("GF7E", s) > 0 && s[GS_KEEP_HEIGHT] != 1 && s[GS_RUNTIME_FILL] == 1);
 	puts("test_game_inis: ok");
 	return 0;
 }

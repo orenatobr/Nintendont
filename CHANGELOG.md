@@ -51,6 +51,7 @@ Per game fixes that are data go to the card: `/codes/<id6>.gct` (Gecko codes), `
 - GamePad rumble in vWii: not possible with what we have. The plugin route (`wiiu-plugin/ninrumble`) is archived: no Cafe OS code runs while a vWii game runs, and reading IOSU memory to look for the motor path hung the console. Details in `wiiu-plugin/ninrumble/README.md`. The kernel keeps the rumble words for the other controllers.
 
 ### Added
+- One memory card of 251 blocks per game. `nincfg.bin` of the repository is the default config with the memory card emulation on, 251 blocks and the "Multi" option off (Nintendont then keeps `/saves/<game id>.raw` for every game). A game that shared `/saves/ninmem.raw` found it full (Resident Evil 4: "not enough space on the memory card"). `scripts/memcard_split.py ninmem.raw out_dir --skip <ids>` copies the saves of each game of a shared card to a card of its own, with the same blocks, and checks the checksums (`scripts/test_memcard_split.sh`); the shared card is only read. Done on the console: 18 games got their own card, `ninmem.raw` stays as a backup.
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
 ## [6.552] - 2026-12-16

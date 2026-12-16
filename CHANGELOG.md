@@ -12,6 +12,13 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.551] - 2026-12-16
+
+The strategy of Super Mario Sunshine, for Wario World. Sunshine got its 480 lines by changing the 448 in the game code that builds the mode, so that everything the game derives from it agrees. For Wario World only the runtime hook of VIConfigure was tried (`RuntimeFill`), and that hook changes the mode after the game has built it: the game builds its mode at 0x80042080 (efb, xfb and view height 448 from one `li r5,448`, vertical origin 16 from `li r3,16`) and takes its floats (the viewport and the aspect, read by 11 places of the game) from those fields before VIConfigure runs, so with the hook they stay 448 while the mode says 480, and the game stops after its first frame.
+
+### Added
+- `teconmoon/codes/GWWE01.static.gct`: two writes at load, `li r5,480` at 0x800420E0 and `li r3,0` at 0x800420EC. Run on the real mode function in Unicorn: the mode becomes fb 512, efb 480, xfb 480, yorig 0, height 480 (it was 448 and 16). Not run on a console yet. To undo, delete the file from `/codes/`. `scripts/test_static_gct.c` checks the file.
+
 ## [6.550] - 2026-12-16
 
 Console run of 6.549 (Wario World, baseline): the game works with the side bars gone and the thin 16 line bars at the top and at the bottom, as before. The only thing between the game and a 480 line frame buffer is the stop after its first frame (`RuntimeFill = True`, `Window` aside, and `Xfb`), whose cause the static analysis could not prove. This version reads it on the console.

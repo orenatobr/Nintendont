@@ -43,6 +43,24 @@ int main(void)
 	mem[0x19958 / 4] = 0x3C80001A;
 	assert(NinApplyStaticGct(ffcc, sizeof(ffcc) / 4, rd, wr) == 1 && mem[0x19958 / 4] == 0x3C80001B && writes == 1);
 	assert((0x1B0000 - 0x1A0000) - (2 * 640 * (480 - 448) + 2 * 640 * (449 - 448)) == 65536 - 42240);
+	/* /codes/GWWE01.static.gct (Wario World): the mode of the game is built at 0x80042080 with li r5,448 (the efb, xfb and view height) and li r3,16
+	   (the vertical origin) and its floats (the viewport and aspect of 11 consumers) come from those fields before VIConfigure. The same change as the
+	   448 to 480 lines of Super Mario Sunshine: 480 and 0, so that everything the game derives from the mode agrees */
+	{
+		unsigned wario[8];
+		FILE *f = fopen("teconmoon/codes/GWWE01.static.gct", "rb");
+		unsigned char b[32];
+		int i;
+		assert(f && fread(b, 1, sizeof(b), f) == 32);
+		fclose(f);
+		for(i = 0; i < 8; i++)
+			wario[i] = (b[4 * i] << 24) | (b[4 * i + 1] << 16) | (b[4 * i + 2] << 8) | b[4 * i + 3];
+		memset(mem, 0, sizeof(mem));
+		writes = 0;
+		mem[0x420E0 / 4] = 0x38A001C0;
+		mem[0x420EC / 4] = 0x38600010;
+		assert(NinApplyStaticGct(wario, 8, rd, wr) == 2 && mem[0x420E0 / 4] == 0x38A001E0 && mem[0x420EC / 4] == 0x38600000 && writes == 2);
+	}
 	puts("static gct: ok");
 	return 0;
 }

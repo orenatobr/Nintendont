@@ -12,6 +12,13 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.550] - 2026-12-16
+
+Console run of 6.549 (Wario World, baseline): the game works with the side bars gone and the thin 16 line bars at the top and at the bottom, as before. The only thing between the game and a 480 line frame buffer is the stop after its first frame (`RuntimeFill = True`, `Window` aside, and `Xfb`), whose cause the static analysis could not prove. This version reads it on the console.
+
+### Added
+- With the XFB Scan on, the PPC side hook now also leaves, about every 2 seconds, the interrupt cause and mask of the PI, the status and control of the command processor, the interrupt status and token of the pixel engine, the display interrupt 0 and the line count of the VI, and the threads of the game (state, priority, the queue each one waits on, SRR0, LR and four return addresses of its stack). The kernel logs them as `XFB diag:` and `XFB thread` lines. The game reads them in its own context, so the caches agree with the game. A frozen game then shows which thread waits on what, and whether the PE finish or the retrace interrupt is pending, masked or never raised.
+
 ## [6.549] - 2026-12-16
 
 ### Changed

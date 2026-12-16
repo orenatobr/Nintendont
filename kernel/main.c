@@ -253,6 +253,54 @@ static void XfbLogWario(void)
 		dbgprintf("Wario XFB: xfb0=%08x xfb1=%08x heap=%08x alloc=%08x\r\n", v[0], v[1], v[2], v[3]);
 }
 
+/* A word of the PPC memory (the PPC side wrote the caches back, see XfbDiag in PADReadGC.c); 0 for an address outside the 24 MB of the game. */
+static u32 PpcWord(u32 va)
+{
+	u32 p = va & 0x017FFFFF;
+	if(va < 0x80000000 || va >= 0x81800000 || (va & 3))
+		return 0;
+	sync_before_read((void*)(p & ~31u), 32);
+	return read32(p);
+}
+
+/* What the PPC left for a game that stops after its first frame: the interrupt state, and what each thread of the game waits on, walked here
+   from the OS active thread queue (0x800000DC, linkActive at 0x2FC of the OSThread). Logged when it changes and then every tenth time. */
+static void XfbLogDiag(void)
+{
+	static u32 lastKey = 0, quiet = 0;
+	u32 key = 0, n, i, th;
+	u32 w[10];
+	sync_before_read((void*)(NIN_XFB_SCAN_MEM + 0x20), 0x20);
+	for(i = 9; i < 13; i++)
+		key = key * 31 + read32(NIN_XFB_SCAN_MEM + 4 * i);
+	if(read32(NIN_XFB_SCAN_MEM + 0x24) == 0)
+		return; //the PPC side has not run it yet
+	for(th = PpcWord(0x800000DC), n = 0; n < 8 && th; th = PpcWord(th + 0x2FC), n++)
+		key = key * 31 + PpcWord(th + 0x2C8) + PpcWord(th + 0x2DC) + PpcWord(th + 0x198);
+	if(key == lastKey && quiet++ % 10 != 0)
+		return;
+	lastKey = key;
+	dbgprintf("XFB diag: PI intsr=%08x intmr=%08x CP status/PE isr=%08x VI di0=%08x current thread=%08x\r\n",
+		read32(NIN_XFB_SCAN_MEM + 0x24), read32(NIN_XFB_SCAN_MEM + 0x28), read32(NIN_XFB_SCAN_MEM + 0x2C), read32(NIN_XFB_SCAN_MEM + 0x30),
+		PpcWord(0x800000E4));
+	for(th = PpcWord(0x800000DC), n = 0; n < 8 && th; th = PpcWord(th + 0x2FC), n++)
+	{
+		u32 sp = PpcWord(th + 4);
+		w[0] = PpcWord(th + 0x2C8);
+		w[1] = PpcWord(th + 0x2D0);
+		w[2] = PpcWord(th + 0x2DC);
+		w[3] = PpcWord(th + 0x198);
+		w[4] = PpcWord(th + 0x84);
+		for(i = 0; i < 4; i++)
+		{
+			sp = PpcWord(sp);
+			w[5 + i] = PpcWord(sp + 4);
+		}
+		dbgprintf("XFB thread %08x state/attr=%08x pri=%d queue=%08x srr0=%08x lr=%08x back=%08x %08x %08x %08x\r\n",
+			th, w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7], w[8]);
+	}
+}
+
 static void XfbBarScan(void)
 {
 	static u32 lastSeq = 0, lastKey = 0xFFFFFFFF, quiet = 0;
@@ -265,6 +313,7 @@ static void XfbBarScan(void)
 	if(seq == lastSeq)
 		return;
 	lastSeq = seq;
+	XfbLogDiag();
 	xfb = read32(NIN_XFB_SCAN_MEM + 4);
 	if(xfb == 0 || xfb + NIN_XFB_W * 2 * NIN_XFB_H > 0x01800000)
 	{

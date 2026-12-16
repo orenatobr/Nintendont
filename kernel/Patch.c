@@ -2348,10 +2348,8 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 							if(!ConfigGetConfig(NIN_CFG_RUNTIME_FILL))
 								PatchB(hook + 36 * 4, hook + 20 * 4);	//no vertical fill
 							else if(ConfigGetConfig(NIN_CFG_FILL_WINDOW) && ConfigGetConfig(NIN_CFG_FILL_COPY))
-							{	//only the frame buffer height (RuntimeFill = Xfb): the render height (#33), viHeight (#31) and viYOrigin (#35) are kept
-								write32(hook + 31 * 4, 0x60000000);
-								write32(hook + 33 * 4, 0x60000000);
-								write32(hook + 35 * 4, 0x60000000);
+							{	//RuntimeFill = Native: the mode of a real 480 line game (efb 480, xfb 480, yorig 0, viHeight 480): the render height is 480, not the 449 of the copy scale trick
+								write32(hook + 32 * 4, 0x38800000 | 480);	//li r4,480 instead of li r4,449
 							}
 							else if(ConfigGetConfig(NIN_CFG_FILL_WINDOW))
 							{	//only the video window: the stores of efbHeight (#33) and xfbHeight (#30) become nops

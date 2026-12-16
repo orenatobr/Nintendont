@@ -12,6 +12,11 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.549] - 2026-12-16
+
+### Changed
+- `RuntimeFill = Native` (what `Xfb` was; `Xfb` stays as an alias): the fill makes the mode of a game that builds a 448 line letterbox a real 480 line mode (efb 480, xfb 480, yorig 0, viHeight 480; the copy scale is 1.0 and the 449 render lines of the copy scale trick are gone). The hangs of Wario World with `True` and `Xfb` had xfb 480 in common, but the 449 or the 448 render height were different in each; this is the one left (efb 480 with xfb 480), the decisive case that the analysis of the code asked for. The Star Fox Assault fill (`True`) is unchanged. The log says `Game settings: Runtime fill native 480`. Offered as a separate ini of the card (`GWWE.native.ini`) next to the one that works.
+
 ## [6.548] - 2026-12-16
 
 Console run of 6.547: Star Fox Assault 100% (`RuntimeFill = True`: the video window of 448 lines of the game, the Wario World kind, is filled to 480; confirmed by the user). Wario World with `RuntimeFill = True` and `VideoScale = 0` opened normally but with the side bars and the thin bars of the 640 wide mode: the log says `game video patches=0` and no `[VIConfigure] applied`, so the fill never ran.

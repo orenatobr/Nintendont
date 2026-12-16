@@ -12,6 +12,13 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.548] - 2026-12-16
+
+Console run of 6.547: Star Fox Assault 100% (`RuntimeFill = True`: the video window of 448 lines of the game, the Wario World kind, is filled to 480; confirmed by the user). Wario World with `RuntimeFill = True` and `VideoScale = 0` opened normally but with the side bars and the thin bars of the 640 wide mode: the log says `game video patches=0` and no `[VIConfigure] applied`, so the fill never ran.
+
+### Fixed
+- `RuntimeFill` alone installs the VIConfigure hook. The hook was only searched for when a video width, an offset or a forced mode was set (`videoPatches`), so `RuntimeFill = True` with `VideoScale = 0` (the width of the game) did nothing. Now `RuntimeFill` turns on the VIConfigure patch (not the table patches). It lets the fill of Wario World be tried without the 688 pixel window that gave a black television with the 480 line frame buffer (6.546).
+
 ## [6.547] - 2026-12-16
 
 Console run of 6.546 with the XFB Scan on.

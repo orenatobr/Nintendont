@@ -1890,6 +1890,10 @@ void DoPatches( char *Buffer, u32 Length, u32 DiscOffset )
 		PatchCount &= ~(FPATCH_VideoModes | FPATCH_VIConfigure | FPATCH_getTiming);
 		videoPatches = 1;
 	}
+	//Teconmoon: RuntimeFill alone (no video width, no offset, no forced mode) still needs the VIConfigure hook: the 6.547 console run of Wario World with
+	//VideoScale = 0 had no hook at all (game video patches=0), so the fill never ran. Only the VIConfigure patch is turned on, not the table patches.
+	if(ConfigGetConfig(NIN_CFG_RUNTIME_FILL))
+		PatchCount &= ~FPATCH_VIConfigure;
 	//Teconmoon: log what the video options came to, the picture (bars, blur, 50 or 60 Hz) depends on it
 	dbgprintf("Video: Force Progressive=%d, video mode word=%08x, game video patches=%d\r\n",
 		ConfigGetConfig(NIN_CFG_FORCE_PROG) != 0, ConfigGetVideoMode(), videoPatches);

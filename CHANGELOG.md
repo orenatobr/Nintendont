@@ -12,6 +12,17 @@ All notable changes of this fork are listed here. The fork follows
 ### Added
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.547] - 2026-12-16
+
+Console run of 6.546 with the XFB Scan on.
+
+### Findings
+- Star Fox Assault: `[SFA 448 copy] 3 place(s) changed` and the same bars. The scan shows `VTR/DCR=1c0c0005` (448 active lines of the video window in the 480 line signal) and the picture in the first 448 rows of the frame buffer (black rows only below): the bars are the VI window of the game, the Wario World and Mario Sunshine kind, not rows inside the EFB (the Sphinx kind). The copy patch of 6.545 is removed (`SfaMode.h` and its test): it changes what the game copies, not the window.
+- Wario World with `RuntimeFill = Xfb`: the two frame buffers are allocated (`xfb0=80322360 xfb1=80399f80`, 479 lines apart), the game draws (the scan sees the picture of its screen) and the television is black. So it is not a failed allocation and not a hang of the game: the video registers (`VTR/DCR=0f060001`, `HSR=204010bf`, fbWidth 512 stretched to the 688 pixel window) of the 480 line frame buffer give no picture on the Wii U.
+
+### Changed
+- `teconmoon/GF7E.ini`: `RuntimeFill = True` (the fill of the VIConfigure hook, as tried for Wario World). To test on a console: if the picture is black, delete the line.
+
 ## [6.546] - 2026-12-15
 
 ### Added

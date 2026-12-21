@@ -89,16 +89,17 @@ int main(void)
 		writes = 0;
 		assert(NinApplyStaticGct(sfa, n, rd, wr) == 0 && writes == 0);
 	}
-	/* /codes/GEAE8P.static.gct (Skies of Arcadia Legends, USA): LOD bias -1.0 at the two texture setups and trilinear filtering where
-	   the game used bilinear with the nearest mip */
+	/* /codes/GEAE8P.static.gct (Skies of Arcadia Legends, USA): GXLoadTexObjPreLoaded loads every texture without mip maps, through a
+	   routine in the body of an empty debug print. Another region or revision is left alone. */
 	{
 		unsigned soa[64];
 		const unsigned n = load("teconmoon/codes/GEAE8P.static.gct", soa, 64);
 		memset(mem, 0, sizeof(mem));
 		writes = 0;
-		mem[0x299BA4 / 4] = 0xC0680014;	/* lfs f3,0x14(r8) */
-		assert(NinApplyStaticGct(soa, n, rd, wr) == 3 && writes == 3);
-		assert(mem[0x299BA4 / 4] == 0xC062D2A4 && mem[0x29D65C / 4] == 0xC062D2A4 && mem[0x299AC8 / 4] == 0x38600005);
+		mem[0x250358 / 4] = 0x901C0000;	/* stw r0,0(r28) */
+		assert(NinApplyStaticGct(soa, n, rd, wr) == 5 && writes == 5);
+		assert(mem[0x250358 / 4] == 0x4BF8BAC9);	/* bl 0x801DBE20 */
+		assert(mem[0x1DBE1C / 4] == 0x4E800020 && mem[0x1DBE20 / 4] == 0x540006F0 && mem[0x1DBE28 / 4] == 0x4E800020);
 		memset(mem, 0, sizeof(mem));
 		writes = 0;
 		assert(NinApplyStaticGct(soa, n, rd, wr) == 0 && writes == 0);

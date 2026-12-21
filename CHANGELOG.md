@@ -27,6 +27,13 @@ All notable changes of this fork are listed here, newest first. The fork follows
 | Wario World | black bars on the sides, thin bars at the top and the bottom | video width 688, then the mode is built with 480 lines | 6.538, 6.551 | `codes/GWWE01.static.gct`, `GWWE.ini` |
 | Super Mario Sunshine, Resident Evil 4, Beyond Good & Evil | bars, hangs | 480 line mode, 640 by 480 mode, 16:9 copy | earlier | `GamePatch`, `ForceWiiUWide`, `VerticalFill`, `OwnVideoWidth` (6.552) |
 
+### Waiting for a console check
+
+| Game | What was reported | Fix | Since | Where it lives |
+|---|---|---|---|---|
+| Skies of Arcadia Legends (GEAE8P) | blurry band just ahead of the characters | the mip levels change twice as far, trilinear filtering | 6.553 | `codes/GEAE8P.static.gct` |
+| Star Fox Adventures (GSAE01, revision 1) | small offset between voice and subtitles | the first subtitle line waits for the voice | 6.553 | `codes/GSAE01.static.gct` |
+
 ### Game ini keys (`/teconmoon/<id4>.ini` over `/teconmoon/<id3>_.ini`, the family file for every region)
 
 | Key | Values | Effect |
@@ -53,6 +60,28 @@ Per game fixes that are data go to the card: `/codes/<id6>.gct` (Gecko codes), `
 ### Added
 - One memory card of 251 blocks per game. `nincfg.bin` of the repository is the default config with the memory card emulation on, 251 blocks and the "Multi" option off (Nintendont then keeps `/saves/<game id>.raw` for every game). A game that shared `/saves/ninmem.raw` found it full (Resident Evil 4: "not enough space on the memory card"). `scripts/memcard_split.py ninmem.raw out_dir --skip <ids>` copies the saves of each game of a shared card to a card of its own, with the same blocks, and checks the checksums (`scripts/test_memcard_split.sh`); the shared card is only read. Done on the console: 18 games got their own card, `ninmem.raw` stays as a backup.
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
+
+## [6.553] - 2026-12-21
+
+Two fixes that are data for the card. The code of the kernel and of the loader does not change. Neither is confirmed
+on a console yet. Both files check an instruction of the executable first, so another region or revision is left alone.
+
+### Fixed
+
+- **Skies of Arcadia Legends (USA), blurry band ahead of the characters** (`codes/GEAE8P.static.gct`). The band is in
+  the retail game too ([GameSpot](https://www.gamespot.com/reviews/skies-of-arcadia-legends-review/1900-2909788/),
+  [Nintendo World Report](http://www.nintendoworldreport.com/review/4059/skies-of-arcadia-legends-gamecube)): the game
+  passes a LOD bias of 0 to `GXInitTexObjLOD`, so the mip levels change close to the character. The two texture setups
+  (`0x80299BA4`, `0x8029D65C`) now load -1.0, which doubles that distance. Textures of one material path (`0x80299AC8`)
+  go from bilinear with the nearest mip to trilinear, which softens the edge between levels; palette textures keep
+  their filter. Watch for shimmer far away and for dropped frames.
+- **Star Fox Adventures (USA, revision 1), voice and subtitles** (`codes/GSAE01.static.gct`). The game starts the
+  subtitle when the disc has prepared the voice, and starts the voice later at a command of the cutscene. A disc takes
+  time to prepare, Nintendont does it at once. `subtitleUpdateAndDraw` (`0x8001B538`) now holds the first line, with
+  its clock, while a prepared voice has not started, for 120 frames at most. The routine sits in the body of the
+  `OSReport` of the game (`0x8007D858`), which does nothing and is now a `blr`. This fixes subtitles that show before
+  the voice; subtitles that come after it have another cause. Addresses from the
+  [decompiled game](https://github.com/zcanann/SFA-Decomp) (GSAE01 revision 1, the hash of `main.dol` matches).
 
 ## [6.552] - 2026-12-16
 

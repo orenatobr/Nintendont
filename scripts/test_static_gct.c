@@ -16,6 +16,19 @@ static unsigned mem[0x400000 / 4], writes;
 static unsigned rd(unsigned phys) { return mem[phys / 4]; }
 static void wr(unsigned phys, unsigned value) { mem[phys / 4] = value; writes++; }
 
+/* reads a .gct of the card as the big endian words the kernel sees */
+static unsigned load(const char *path, unsigned *words, unsigned max)
+{
+	FILE *f = fopen(path, "rb");
+	unsigned char b[4];
+	unsigned n = 0;
+	assert(f);
+	while(n < max && fread(b, 1, 4, f) == 4)
+		words[n++] = ((unsigned)b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3];
+	fclose(f);
+	return n;
+}
+
 int main(void)
 {
 	/* the main executable of the game is loaded: its word at 0x803D684C matches, the codes are applied */
@@ -60,6 +73,35 @@ int main(void)
 		mem[0x420E0 / 4] = 0x38A001C0;
 		mem[0x420EC / 4] = 0x38600010;
 		assert(NinApplyStaticGct(wario, 8, rd, wr) == 2 && mem[0x420E0 / 4] == 0x38A001E0 && mem[0x420EC / 4] == 0x38600000 && writes == 2);
+	}
+	/* /codes/GSAE01.static.gct (Star Fox Adventures, revision 1): subtitleUpdateAndDraw calls a routine in the body of the empty OSReport,
+	   which holds the first subtitle line until the voice of a prepared stream starts (120 frames at most). Another revision is left alone. */
+	{
+		unsigned sfa[64];
+		const unsigned n = load("teconmoon/codes/GSAE01.static.gct", sfa, 64);
+		memset(mem, 0, sizeof(mem));
+		writes = 0;
+		mem[0x1B538 / 4] = 0x800D9844;	/* lwz r0,gSubtitleActive */
+		assert(NinApplyStaticGct(sfa, n, rd, wr) == 20 && writes == 20);
+		assert(mem[0x1B538 / 4] == 0x48062325);	/* bl 0x8007D85C */
+		assert(mem[0x7D858 / 4] == 0x4E800020 && mem[0x7D85C / 4] == 0x800D9844 && mem[0x7D8A0 / 4] == 0x4E800020 && mem[0x7D8A4 / 4] == 0);
+		memset(mem, 0, sizeof(mem));
+		writes = 0;
+		assert(NinApplyStaticGct(sfa, n, rd, wr) == 0 && writes == 0);
+	}
+	/* /codes/GEAE8P.static.gct (Skies of Arcadia Legends, USA): LOD bias -1.0 at the two texture setups and trilinear filtering where
+	   the game used bilinear with the nearest mip */
+	{
+		unsigned soa[64];
+		const unsigned n = load("teconmoon/codes/GEAE8P.static.gct", soa, 64);
+		memset(mem, 0, sizeof(mem));
+		writes = 0;
+		mem[0x299BA4 / 4] = 0xC0680014;	/* lfs f3,0x14(r8) */
+		assert(NinApplyStaticGct(soa, n, rd, wr) == 3 && writes == 3);
+		assert(mem[0x299BA4 / 4] == 0xC062D2A4 && mem[0x29D65C / 4] == 0xC062D2A4 && mem[0x299AC8 / 4] == 0x38600005);
+		memset(mem, 0, sizeof(mem));
+		writes = 0;
+		assert(NinApplyStaticGct(soa, n, rd, wr) == 0 && writes == 0);
 	}
 	puts("static gct: ok");
 	return 0;

@@ -23,6 +23,7 @@ All notable changes of this fork are listed here, newest first. The fork follows
 | Phantasy Star Online I & II | black screen after the date and time | cache flush for the cheat routine, calendar prompt goes on | 6.512 to 6.515 | `GamePatch = PsoCalendar` in `GPO_.ini` |
 | Resident Evil Code: Veronica X | light bar on the right, rumble | cuts 16 columns, rumble also goes to another controller | 6.518, 6.523 | `CropRight = 608` in `GCD_.ini` |
 | Sphinx and the Cursed Mummy | bars, dark picture, no memory card, crash at Manage Memory Card | copy takes the 448 lines, no sharp filter, own card, retry | 6.512, 6.516, 6.531 | `GamePatch = SphinxCard, SphinxMode` and `Sharp = False` in `GXP_.ini` |
+| Skies of Arcadia Legends (GEAE8P) | blurry band just ahead of the characters | textures are loaded without mip maps | 6.554 | `codes/GEAE8P.static.gct` |
 | Star Fox Assault | shaking, thin bars | 16:9 file without the 60 FPS code, runtime fill of the video window | 6.512, 6.531, 6.547 | `RuntimeFill = True` in `GF7E.ini`, `codes/GF7E01.gct` |
 | Wario World | black bars on the sides, thin bars at the top and the bottom | video width 688, then the mode is built with 480 lines | 6.538, 6.551 | `codes/GWWE01.static.gct`, `GWWE.ini` |
 | Super Mario Sunshine, Resident Evil 4, Beyond Good & Evil | bars, hangs | 480 line mode, 640 by 480 mode, 16:9 copy | earlier | `GamePatch`, `ForceWiiUWide`, `VerticalFill`, `OwnVideoWidth` (6.552) |
@@ -31,8 +32,7 @@ All notable changes of this fork are listed here, newest first. The fork follows
 
 | Game | What was reported | Fix | Since | Where it lives |
 |---|---|---|---|---|
-| Skies of Arcadia Legends (GEAE8P) | blurry band just ahead of the characters | textures are loaded without mip maps | 6.554 | `codes/GEAE8P.static.gct` |
-| Star Fox Adventures (GSAE01, revision 1) | small offset between voice and subtitles | the first subtitle line waits for the voice | 6.553 | `codes/GSAE01.static.gct` |
+| Star Fox Adventures (GSAE01, revision 1) | subtitles ahead of the voice | the first line waits for the voice, time stamps keep their fraction | 6.553, 6.555 | `codes/GSAE01.static.gct` |
 
 ### Game ini keys (`/teconmoon/<id4>.ini` over `/teconmoon/<id3>_.ini`, the family file for every region)
 
@@ -61,6 +61,20 @@ Per game fixes that are data go to the card: `/codes/<id6>.gct` (Gecko codes), `
 - One memory card of 251 blocks per game. `nincfg.bin` of the repository is the default config with the memory card emulation on, 251 blocks and the "Multi" option off (Nintendont then keeps `/saves/<game id>.raw` for every game). A game that shared `/saves/ninmem.raw` found it full (Resident Evil 4: "not enough space on the memory card"). `scripts/memcard_split.py ninmem.raw out_dir --skip <ids>` copies the saves of each game of a shared card to a card of its own, with the same blocks, and checks the checksums (`scripts/test_memcard_split.sh`); the shared card is only read. Done on the console: 18 games got their own card, `ninmem.raw` stays as a backup.
 - Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
+## [6.555] - 2026-12-21
+
+The code of the kernel and of the loader does not change: the version number, a rebuild of the loader and a card file.
+
+### Fixed
+- **Star Fox Adventures (USA, revision 1), subtitles ahead of the voice** (`codes/GSAE01.static.gct`). A recording of
+  the console showed that the file of 6.553 starts subtitle and voice together, and that the later lines still came
+  early. The time stamps of the game are minutes, seconds and frames, and `subtitleBuildLineTable` divides the frames by
+  60 as an integer, so the fraction of a second is lost. It now keeps it and adds 6 frames (19 instructions in place at
+  `0x8001B940`). Over 14 cut scenes (44 lines) the median difference between the voice and the stamp with its fraction
+  is 0.02 s. In the recorded scene (the shop) the mean difference goes from 0.58 s to 0.31 s by the same rule the game
+  uses. Lines without a stamp are still estimated by the game from their number of characters and can be off by up to
+  1 s. Not confirmed on a console yet.
+
 ## [6.554] - 2026-12-21
 
 The code of the kernel and of the loader does not change: the version number, a rebuild of the loader and a card file.
@@ -71,7 +85,8 @@ The code of the kernel and of the loader does not change: the version number, a 
   filtering and no mip maps removed the band on the console, so it is the mip mapping of the game. The new file clears
   the mip bits of the minification filter where every texture is loaded (`GXLoadTexObjPreLoaded`, `0x80250358`), with
   the routine in the body of an empty debug print (`0x801DBE1C`). Magnification stays as the game asks. Without mip maps
-  far surfaces may shimmer, and it may cost frames. This final file is not confirmed on a console yet.
+  far surfaces may shimmer, and it may cost frames. Confirmed on a console: the band is gone, the picture is sharp and
+  no frames are dropped.
 
 ## [6.553] - 2026-12-21
 

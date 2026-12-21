@@ -24,15 +24,10 @@ All notable changes of this fork are listed here, newest first. The fork follows
 | Resident Evil Code: Veronica X | light bar on the right, rumble | cuts 16 columns, rumble also goes to another controller | 6.518, 6.523 | `CropRight = 608` in `GCD_.ini` |
 | Sphinx and the Cursed Mummy | bars, dark picture, no memory card, crash at Manage Memory Card | copy takes the 448 lines, no sharp filter, own card, retry | 6.512, 6.516, 6.531 | `GamePatch = SphinxCard, SphinxMode` and `Sharp = False` in `GXP_.ini` |
 | Skies of Arcadia Legends (GEAE8P) | blurry band just ahead of the characters | textures are loaded without mip maps | 6.554 | `codes/GEAE8P.static.gct` |
+| Star Fox Adventures (GSAE01, revision 1) | subtitles ahead of the voice | the first line waits for the voice, time stamps keep their fraction | 6.553, 6.555 | `codes/GSAE01.static.gct` |
 | Star Fox Assault | shaking, thin bars | 16:9 file without the 60 FPS code, runtime fill of the video window | 6.512, 6.531, 6.547 | `RuntimeFill = True` in `GF7E.ini`, `codes/GF7E01.gct` |
 | Wario World | black bars on the sides, thin bars at the top and the bottom | video width 688, then the mode is built with 480 lines | 6.538, 6.551 | `codes/GWWE01.static.gct`, `GWWE.ini` |
 | Super Mario Sunshine, Resident Evil 4, Beyond Good & Evil | bars, hangs | 480 line mode, 640 by 480 mode, 16:9 copy | earlier | `GamePatch`, `ForceWiiUWide`, `VerticalFill`, `OwnVideoWidth` (6.552) |
-
-### Waiting for a console check
-
-| Game | What was reported | Fix | Since | Where it lives |
-|---|---|---|---|---|
-| Star Fox Adventures (GSAE01, revision 1) | subtitles ahead of the voice | the first line waits for the voice, time stamps keep their fraction | 6.553, 6.555 | `codes/GSAE01.static.gct` |
 
 ### Game ini keys (`/teconmoon/<id4>.ini` over `/teconmoon/<id3>_.ini`, the family file for every region)
 
@@ -73,7 +68,7 @@ The code of the kernel and of the loader does not change: the version number, a 
   `0x8001B940`). Over 14 cut scenes (44 lines) the median difference between the voice and the stamp with its fraction
   is 0.02 s. In the recorded scene (the shop) the mean difference goes from 0.58 s to 0.31 s by the same rule the game
   uses. Lines without a stamp are still estimated by the game from their number of characters and can be off by up to
-  1 s. Not confirmed on a console yet.
+  1 s. Confirmed on a console.
 
 ## [6.554] - 2026-12-21
 
@@ -91,7 +86,7 @@ The code of the kernel and of the loader does not change: the version number, a 
 ## [6.553] - 2026-12-21
 
 Two fixes that are data for the card. The code of the kernel and of the loader does not change. The Skies of Arcadia
-one did not work on a console (replaced in 6.554), the Star Fox Adventures one is not confirmed yet. Both files check an instruction of the executable first, so another region or revision is left alone.
+one did not work on a console (replaced in 6.554), the Star Fox Adventures one only fixed the first line (completed in 6.555). Both files check an instruction of the executable first, so another region or revision is left alone.
 
 ### Fixed
 

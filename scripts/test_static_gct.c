@@ -75,16 +75,19 @@ int main(void)
 		assert(NinApplyStaticGct(wario, 8, rd, wr) == 2 && mem[0x420E0 / 4] == 0x38A001E0 && mem[0x420EC / 4] == 0x38600000 && writes == 2);
 	}
 	/* /codes/GSAE01.static.gct (Star Fox Adventures, revision 1): subtitleUpdateAndDraw calls a routine in the body of the empty OSReport,
-	   which holds the first subtitle line until the voice of a prepared stream starts (120 frames at most). Another revision is left alone. */
+	   which holds the first subtitle line until the voice of a prepared stream starts (120 frames at most). subtitleBuildLineTable keeps the frames of a time stamp (the game divided them by 60 as an integer)
+	   and adds 6 frames. Another revision is left alone. */
 	{
-		unsigned sfa[64];
-		const unsigned n = load("teconmoon/codes/GSAE01.static.gct", sfa, 64);
+		unsigned sfa[128];
+		const unsigned n = load("teconmoon/codes/GSAE01.static.gct", sfa, 128);
 		memset(mem, 0, sizeof(mem));
 		writes = 0;
 		mem[0x1B538 / 4] = 0x800D9844;	/* lwz r0,gSubtitleActive */
-		assert(NinApplyStaticGct(sfa, n, rd, wr) == 20 && writes == 20);
+		assert(NinApplyStaticGct(sfa, n, rd, wr) == 39 && writes == 39);
 		assert(mem[0x1B538 / 4] == 0x48062325);	/* bl 0x8007D85C */
 		assert(mem[0x7D858 / 4] == 0x4E800020 && mem[0x7D85C / 4] == 0x800D9844 && mem[0x7D8A0 / 4] == 0x4E800020 && mem[0x7D8A4 / 4] == 0);
+		assert(mem[0x1B93C / 4] == 0 && mem[0x1B940 / 4] == 0x80610010 && mem[0x1B958 / 4] == 0x38040006);
+		assert(mem[0x1B97C / 4] == 0xEC000824 && mem[0x1B988 / 4] == 0x60000000 && mem[0x1B98C / 4] == 0);
 		memset(mem, 0, sizeof(mem));
 		writes = 0;
 		assert(NinApplyStaticGct(sfa, n, rd, wr) == 0 && writes == 0);

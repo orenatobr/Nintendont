@@ -37,6 +37,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "../common/include/PsoCalendar.h"
 #include "../common/include/SphinxCard.h"
 #include "../common/include/StaticGct.h"
+#include "../common/include/WupCodesDir.h"
 static void ApplyCheatsWithoutHandler();
 static void ApplyStaticGctFile();
 static u32 StaticGctWanted();
@@ -5093,7 +5094,13 @@ static void ApplyStaticGctFile()
 	char path[64];
 	sync_before_read((void*)0x0, 0x20);
 	_sprintf(path, "/codes/%.6s.static.gct", (char*)0x0);
-	if(!fileExist(path) || f_open_char(&f, path, FA_OPEN_EXISTING|FA_READ) != FR_OK)
+	if(!fileExist(path))
+	{	//the copy of the file a Wii U package carries, made by the loader at every start (see WupFiles.h)
+		_sprintf(path, NIN_WUP_CODES_DIR "/%.6s.static.gct", (char*)0x0);
+		if(strcmp(ConfigGetGamePath(), "di") != 0 || !fileExist(path))
+			return;
+	}
+	if(f_open_char(&f, path, FA_OPEN_EXISTING|FA_READ) != FR_OK)
 		return;
 	u32 size = f.obj.objsize;
 	if(size >= 16 && size <= 0x1000 && (size & 7) == 0)

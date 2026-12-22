@@ -41,6 +41,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "MemCard.h"
 #include "../../common/include/MemCardChoice.h"
 #include "../../common/include/WiiUAspect.h"
+#include "../../common/include/WupFiles.h"
 #include "Patches.h"
 #include "kernel_zip.h"
 #include "kernelboot_bin.h"
@@ -134,6 +135,7 @@ static const char NIN_BUILD_STRING[] ALIGNED(32) = NIN_VERSION_STRING; // Versio
 
 bool isWiiVC = false;
 bool wiiVCInternal = false;
+static char wupHeader[8];	//Teconmoon: the first 6 characters of the disc header of a Virtual Console launch (see WupFiles.h)
 
 /**
  * Update meta.xml.
@@ -598,6 +600,21 @@ static void ChooseMemoryCard(u32 BI2region)
 	}
 }
 
+/* Teconmoon: the bytes of a file the package carries next to game.iso (see WupFiles.h), null terminated, in a static buffer that the next call
+   reuses. Returns the length, or -1 when this is not a Virtual Console launch or the package has no such file. */
+static int ReadWupFile(const char *name, u8 **data)
+{
+	static u8 buf[0x4000] ATTRIBUTE_ALIGN(32);
+	if (!wiiVCInternal)
+		return -1;
+	s32 len = WDVD_FST_ReadFile(name, buf, sizeof(buf) - 1);
+	if (len < 0)
+		return -1;
+	buf[len] = 0;
+	*data = buf;
+	return len;
+}
+
 /* Teconmoon: reads one ini file into set[]. Returns -1 when there is none, else the number of settings. */
 static int ReadIni(const char *path, signed char set[GS_COUNT])
 {
@@ -612,6 +629,45 @@ static int ReadIni(const char *path, signed char set[GS_COUNT])
 		return -1;
 	text[read] = 0;
 	return GameSettingsParse(text, set);
+}
+
+/* Teconmoon: the ini the package carries (the first 4 KB, like the card's): kind is "ini" for the game id, "family" for the id3 file.
+   Returns -1 when there is none, else the number of settings. */
+static int ReadWupIni(const char *kind, signed char set[GS_COUNT])
+{
+	static char text[4096];
+	char name[40];
+	u8 *data;
+	if (!NinWupName(name, sizeof(name), kind, wupHeader))
+		return -1;
+	int len = ReadWupFile(name, &data);
+	if (len < 0)
+		return -1;
+	if (len > (int)sizeof(text) - 1)
+		len = sizeof(text) - 1;
+	memcpy(text, data, len);
+	text[len] = 0;
+	return GameSettingsParse(text, set);
+}
+
+/* Teconmoon: one level of the settings: the card's file over the package's (the user's own tweaks win). Returns -1 when there is neither. */
+static int ReadIniLevel(const char *cardPath, const char *kind, signed char set[GS_COUNT])
+{
+	signed char pkg[GS_COUNT];
+	int i, n = 0;
+	const int nCard = ReadIni(cardPath, set);
+	const int nPkg = ReadWupIni(kind, pkg);
+	if (nPkg < 0)
+		return nCard;
+	if (nCard < 0)
+		memcpy(set, pkg, GS_COUNT);
+	else
+		GameSettingsMerge(set, pkg);
+	for (i = 0; i < GS_COUNT; i++)
+		if (set[i] >= 0)
+			n++;
+	gprintf("Game settings: the package carries its %s file, %d setting(s) after the card's\r\n", kind, n);
+	return n;
 }
 
 /* Teconmoon: the settings of the game in ncfg: /teconmoon/<id4>.ini over /teconmoon/<id3>_.ini (the family of the game, any region, which holds
@@ -629,8 +685,8 @@ static int ReadGameSettings(signed char set[GS_COUNT], char *path, u32 pathSize)
 	char famPath[40];
 	snprintf(famPath, sizeof(famPath), "%s:/teconmoon/%c%c%c_.ini", GetRootDevice(), id[0], id[1], id[2]);
 	snprintf(path, pathSize, "%s:/teconmoon/%s.ini", GetRootDevice(), id);
-	const int nFam = ReadIni(famPath, fam);
-	const int nId = ReadIni(path, set);
+	const int nFam = ReadIniLevel(famPath, "family", fam);
+	const int nId = ReadIniLevel(path, "ini", set);
 	if (nFam < 0 && nId < 0)
 		return -1;
 	if (nFam >= 0)
@@ -641,6 +697,79 @@ static int ReadGameSettings(signed char set[GS_COUNT], char *path, u32 pathSize)
 		return GameSettingsMerge(set, fam);
 	}
 	return nId;
+}
+
+/* Teconmoon: copies the codes files the package carries (see WupFiles.h) to NIN_WUP_CODES_DIR on the card, over the copy of the last start.
+   Returns 1 when the file was written. */
+static int CopyWupCodes(const char *kind, const char *ext)
+{
+	char name[40], path[64];
+	u8 *data;
+	FIL f;
+	UINT wrote = 0;
+	if (!NinWupName(name, sizeof(name), kind, wupHeader))
+		return 0;
+	char file[48];
+	NinWupCardPath(file, sizeof(file), wupHeader, ext);
+	snprintf(path, sizeof(path), "%s:%s", GetRootDevice(), file);
+	const int len = ReadWupFile(name, &data);
+	if (len <= 0)
+	{	//this package has no such file: empty the copy of an earlier package of the same game, the kernel ignores a file with no codes
+		if (f_open_char(&f, path, FA_READ|FA_OPEN_EXISTING) == FR_OK)
+		{
+			f_close(&f);
+			if (f_open_char(&f, path, FA_WRITE|FA_CREATE_ALWAYS) == FR_OK)
+				f_close(&f);
+		}
+		return 0;
+	}
+	char dir[40];
+	snprintf(dir, sizeof(dir), "%s:/teconmoon", GetRootDevice());
+	f_mkdir_char(dir);
+	snprintf(dir, sizeof(dir), "%s:" NIN_WUP_CODES_DIR, GetRootDevice());
+	f_mkdir_char(dir);
+	if (f_open_char(&f, path, FA_WRITE|FA_CREATE_ALWAYS) != FR_OK)
+	{
+		gprintf("Package codes: could not create %s\r\n", path);
+		return 0;
+	}
+	FRESULT res = f_write(&f, data, len, &wrote);
+	f_close(&f);
+	if (res != FR_OK || (int)wrote != len)
+	{
+		gprintf("Package codes: could not write %s\r\n", path);
+		return 0;
+	}
+	gprintf("Package codes: %s written to %s (%d bytes)\r\n", name, path, len);
+	return 1;
+}
+
+/* Teconmoon: the Gecko files of a Virtual Console package. The static file is looked up by the kernel in NIN_WUP_CODES_DIR after /codes/; the
+   Gecko file is handed over as the cheat file of the game (the kernel's own lookup of a cheat path), unless the user put one in /codes/. */
+static void ApplyWupCodes(void)
+{
+	char name[48], path[64];
+	FIL f;
+	if (!wiiVCInternal)
+		return;
+	CopyWupCodes("static", "static.gct");
+	if (!CopyWupCodes("gct", "gct"))
+		return;
+	NinWupName(name, sizeof(name), "gct", wupHeader);
+	snprintf(path, sizeof(path), "%s:/codes/%.6s.gct", GetRootDevice(), wupHeader);
+	const int own = f_open_char(&f, path, FA_READ|FA_OPEN_EXISTING) == FR_OK;
+	if (own)
+		f_close(&f);
+	if (!NinWupUseGct(1, own))
+	{
+		gprintf("Package codes: %s is on the card, it is used instead of the package's\r\n", path);
+		return;
+	}
+	NinWupCardPath(name, sizeof(name), wupHeader, "gct");
+	memset(ncfg->CheatPath, 0, sizeof(ncfg->CheatPath));
+	strncpy(ncfg->CheatPath, name, sizeof(ncfg->CheatPath) - 1);
+	ncfg->Config |= NIN_CFG_CHEAT_PATH;
+	gprintf("Package codes: cheat file %s\r\n", ncfg->CheatPath);
 }
 
 /* Teconmoon: the Loading screen has been on since the game was chosen, with the aspect of the console, and the kernel only gets the game
@@ -1196,6 +1325,7 @@ int main(int argc, char **argv)
 				}
 			}
 			memcpy(&(ncfg->GameID), DIBuf, 4);
+			memcpy(wupHeader, DIBuf, 6);	//Teconmoon: game id and maker code, the names of the files the package carries
 			free(DIBuf);
 			WDVD_FST_Close();
 			wiiVCInternal = true;
@@ -1357,6 +1487,7 @@ int main(int argc, char **argv)
 	//Teconmoon: per game settings. The game id is final, the card is still open and nincfg.bin is already
 	//written (so nothing here is saved), and everything that reads these options comes after this.
 	ApplyGameSettings();
+	ApplyWupCodes();
 	ChooseMemoryCard(BI2region);
 	LoadingTick();
 

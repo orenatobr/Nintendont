@@ -152,6 +152,34 @@ int WDVD_FST_Close()
 	return 0;
 }
 
+s32 WDVD_FST_ReadFile(const char *path, void *buf, u32 max)
+{
+	if( !fst )
+		return -1;
+	s32 entry = EntryFromPath( path, 0 );
+	if( entry < 0 || fst[ entry ].filetype )
+		return -1;
+	u32 len = fst[ entry ].filelen;
+	if( len > max )
+		return -1;
+	if( len == 0 )
+		return 0;
+	u64 offset = (u64)fst[ entry ].fileoffset << 2LL;
+	//the disc is read in multiples of 32 bytes into a 32 byte aligned buffer: read the rounded length, and if the disc refuses that (a file at the
+	//very end of the partition) read the exact length
+	u32 rounded = ( len + 31 ) & ~31u;
+	u8 *tmp = (u8*)memalign( 32, rounded );
+	if( !tmp )
+		return -1;
+	s32 ret = WDVD_Read( tmp, rounded, offset );
+	if( ret < 0 )
+		ret = WDVD_Read( tmp, len, offset );
+	if( ret >= 0 )
+		memcpy( buf, tmp, len );
+	free( tmp );
+	return ret < 0 ? -1 : (s32)len;
+}
+
 static char *discName[2] = { "game.iso", "disc2.iso" };
 int WDVD_FST_OpenDisc(u32 discNum)
 {

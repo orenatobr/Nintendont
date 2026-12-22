@@ -32,6 +32,12 @@ and on the [Releases](../../releases) page.
   call. A `/codes/<game id>.gct` file on the card is loaded without ticking Cheats; for Metroid Prime on a disc of a
   revision above 0 it must be named `/codes/<game id>r<revision>.gct` or start with a Gecko conditional. Phantasy Star
   Online I & II gets the constant writes of its file when it is loaded, without the code handler.
+* **Files inside the package.** A Virtual Console package can carry its own game files next to `game.iso`, in the same folders as on
+  the card: `teconmoon/<id4>.ini`, `teconmoon/<id3>_.ini`, `codes/<id6>.gct` and `codes/<id6>.static.gct`. The loader reads them from the
+  virtual disc at every start. The ini keys of the card go over the package's, key by key. The two codes files are copied to `/teconmoon/wup/`
+  on the card, over the copy of the last start, and a `/codes/<id6>.gct` of your own on the card is used instead of the package's Gecko file.
+  A package without these files works as before. The TeconMoonWiiVCInjector app puts the files of `teconmoon/` of this repository into the
+  package of each game that has some (see `common/include/WupFiles.h`).
 * **PAL discs stay at 50 Hz** unless the game's own settings say otherwise, because 60 Hz delays the audio.
 * **Diagnostics.** The settings menu has XFB Scan (off by default): it logs the black bars of the picture to
   `ndebug.log`, and the log lists each video mode table of the game, before and after patching.

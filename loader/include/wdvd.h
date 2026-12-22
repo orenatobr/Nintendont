@@ -24,6 +24,9 @@ int WDVD_FST_Open(const char *path);
 int WDVD_FST_OpenDisc(u32 discNum);
 u32 WDVD_FST_LSeek(u32 pos);
 int WDVD_FST_Read(u8 *ptr, s32 len);
+/* Teconmoon: reads a whole small file of the virtual disc by its path ("codes/GCCE01.gct") into buf (at most max bytes) without opening it.
+   Returns the file length, or -1 when there is no such file, it is bigger than max, or the read failed. */
+s32 WDVD_FST_ReadFile(const char *path, void *buf, u32 max);
 int WDVD_FST_Close();
 bool WDVD_FST_Unmount();
 

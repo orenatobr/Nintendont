@@ -53,6 +53,14 @@ Per game fixes that are data go to the card: `/codes/<id6>.gct` (Gecko codes), `
 - GamePad rumble in vWii: not possible with what we have. The plugin route (`wiiu-plugin/ninrumble`) is archived: no Cafe OS code runs while a vWii game runs, and reading IOSU memory to look for the motor path hung the console. Details in `wiiu-plugin/ninrumble/README.md`. The kernel keeps the rumble words for the other controllers.
 
 ### Added
+- One memory card of 251 blocks per game. `nincfg.bin` of the repository is the default config with the memory card emulation on, 251 blocks and the "Multi" option off (Nintendont then keeps `/saves/<game id>.raw` for every game). A game that shared `/saves/ninmem.raw` found it full (Resident Evil 4: "not enough space on the memory card"). `scripts/memcard_split.py ninmem.raw out_dir --skip <ids>` copies the saves of each game of a shared card to a card of its own, with the same blocks, and checks the checksums (`scripts/test_memcard_split.sh`); the shared card is only read. Done on the console: 18 games got their own card, `ninmem.raw` stays as a backup.
+- Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
+
+## [6.556] - 2026-12-22
+
+The loader and the kernel change: a Virtual Console package can carry its own settings and Gecko files.
+
+### Added
 - **Files inside a Virtual Console package.** The package (WUP) of a GameCube game can carry `teconmoon/<id4>.ini`, `teconmoon/<id3>_.ini`,
   `codes/<id6>.gct` and `codes/<id6>.static.gct` next to `game.iso`, and nothing has to be copied to the card. The loader reads them from the virtual
   disc (`WDVD_FST_ReadFile`, by path, the disc stays closed) once the game id is known: the ini of the package goes under the one on the card, key by key, in
@@ -60,8 +68,6 @@ Per game fixes that are data go to the card: `/codes/<id6>.gct` (Gecko codes), `
   is emptied when the package has none). The Gecko file is handed to the kernel as the cheat file of the game (`NIN_CFG_CHEAT_PATH`), unless there is a
   `/codes/<id6>.gct` on the card; the kernel looks for `/codes/<id6>.static.gct` and then for the copy in `/teconmoon/wup/` (a Virtual Console start only).
   The names are in `common/include/WupFiles.h`, tested by `scripts/test_wup_files.sh`. Written by the TeconMoonWiiVCInjector app. Not tried on a console yet.
-- One memory card of 251 blocks per game. `nincfg.bin` of the repository is the default config with the memory card emulation on, 251 blocks and the "Multi" option off (Nintendont then keeps `/saves/<game id>.raw` for every game). A game that shared `/saves/ninmem.raw` found it full (Resident Evil 4: "not enough space on the memory card"). `scripts/memcard_split.py ninmem.raw out_dir --skip <ids>` copies the saves of each game of a shared card to a card of its own, with the same blocks, and checks the checksums (`scripts/test_memcard_split.sh`); the shared card is only read. Done on the console: 18 games got their own card, `ninmem.raw` stays as a backup.
-- Settings of Resident Evil Code Veronica X (US) for the card, `teconmoon/GCDE.ini`: `ProgressiveScan = True`. Copy it to `/teconmoon/`. Confirmed on a console with 6.529 (Wii U): the alternating lines of the 480i picture are gone and the image is clean. It stays an ini, not a default of the loader, because Force Progressive changes the video mode of every game that uses it. The same setting may help the other regions of the game (not tried).
 
 ## [6.555] - 2026-12-21
 

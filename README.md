@@ -85,6 +85,7 @@ inside Docker (15 to 40 minutes on Apple silicon, because it runs under emulatio
   button layout, and the official Nintendo GameCube controller adapter
 * Video mode patching, force progressive and force 16:9 widescreen
 * Reset or power off with a button combo (R + Z + Start) or (R + Z + B + D-Pad Down)
+* Power off by holding POWER on the console, the GamePad, a Wiimote or a Wii U Pro Controller (Wii U)
 * Wii only: retail discs, backups from writable DVD media (old Wii only), real memory cards, GBA-Link cable,
   WiiRd and the GameCube Microphone
 

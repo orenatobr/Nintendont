@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 void BTInit(void);
 void BTUpdateRegisters(void);
+extern vu32 BTPowerOffRequested; //1 once a Wiimote or Pro Controller POWER button closed its link
 
 struct BTPadStat {
 	u32 controller;

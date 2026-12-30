@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "global.h"
 #include "string.h"
 #include "BT.h"
+#include "../common/include/PowerOff.h"
 #include "lwbt/btarch.h"
 #include "lwbt/hci.h"
 #include "lwbt/l2cap.h"
@@ -626,6 +627,31 @@ static s32 BTHandleConnect(void *arg,struct bte_pcb *pcb,u8 err)
 	return ERR_OK;
 }
 
+//Teconmoon: a Wiimote or a Wii U Pro Controller whose POWER button is held drops the link with the HCI reason "about to power off" (the same
+//reason libogc turns into WPAD_SetPowerButtonCallback). main.c reads this flag next to the front button GPIO and shuts the console down.
+//A battery that dies (0x14) or a pad out of range (0x08) arrive with other reasons and are left alone. Only a paired pad counts: the stack
+//accepts any incoming link, and a stranger in range must not be able to switch the console off by closing one with this reason.
+vu32 BTPowerOffRequested = 0;
+static int BTIsPaired(struct bd_addr *bdaddr)
+{
+	u32 i, j;
+	for(i = 0; i < BTDevices->num_registered && i < CONF_PAD_MAX_REGISTERED; ++i)
+	{
+		for(j = 0; j < 6 && bdaddr->addr[5 - j] == BTDevices->registered[i].bdaddr[j]; ++j) ;
+		if(j == 6)
+			return 1;
+	}
+	return 0;
+}
+
+static void BTHandlePadPowerOff(struct bd_addr *bdaddr, u8 reason)
+{
+	dbgprintf("BT: link of %02X:%02X:%02X:%02X:%02X:%02X closed by the other end, HCI reason 0x%02X\r\n", bdaddr->addr[5], bdaddr->addr[4], bdaddr->addr[3],
+		bdaddr->addr[2], bdaddr->addr[1], bdaddr->addr[0], (unsigned)reason);
+	if(NinPowerOffHciReason(reason) && BTIsPaired(bdaddr))
+		BTPowerOffRequested = 1;
+}
+
 static s32 BTHandleDisconnect(void *arg,struct bte_pcb *pcb,u8 err)
 {
 	dbgprintf("BT: disconnect err %d\r\n", (int)err);
@@ -820,6 +846,7 @@ void BTInit(void)
 	sync_after_write((void*)BTMotor, 0x20);
 
 	BTE_Init();
+	BTE_SetDisconnectCallback(BTHandlePadPowerOff);
 	BTE_InitCore(BTInitCoreCB);
 
 	BTTimer = read32(HW_TIMER);

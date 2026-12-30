@@ -5,6 +5,7 @@
 #include "wiidrc.h"
 #include "../../HomeMenu/include/HomeMenu.h"
 #include "../../../../../common/include/PadRumble.h"
+#include "../../../../../common/include/PowerOff.h"
 #define PAD_CHAN0_BIT				0x80000000
 
 //from our asm
@@ -160,6 +161,16 @@ u32 PADRead(u32 calledByGame)
 	memInvalidate = (u32)SIInited;
 	asm volatile("dcbi 0,%0; sync" : : "b"(memInvalidate) : "memory");
 
+	/* GamePad POWER button, read whatever slot the GamePad has: with the slot on None (the GamePad is not a player) the
+	   check below never ran and the button did nothing. Same bit the loader reads in FPad.c (WiiDRC_ShutdownRequested). */
+	vu8 *i2cdata = (vu8*)(*drcAddress);
+	if(calledByGame && i2cdata)
+	{
+		memInvalidate = *drcAddressAligned; //pre-aligned to 0x20 grid, the GamePad data below reads this refreshed line
+		asm volatile("dcbi 0,%0; sync" : : "b"(memInvalidate) : "memory");
+		if(NinPowerOffDrcByte(i2cdata[1])) goto DoShutdown;
+	}
+
 	/* For Wii VC */
 	if(calledByGame && *drcAddress && WiiUGamepadSlot != NIN_CFG_MAXPAD)
 	{
@@ -179,11 +190,6 @@ u32 PADRead(u32 calledByGame)
 			*HIDMotor = (HIDChan != WiiUGamepadSlot) ? NinRumbleOf(MotorCommand[HIDChan], MotorCommand[WiiUGamepadSlot]) : (MotorCommand[HIDChan]&0x3);
 			HIDPad = HIDChan;
 		}
-		memInvalidate = *drcAddressAligned; //pre-aligned to 0x20 grid
-		asm volatile("dcbi 0,%0; sync" : : "b"(memInvalidate) : "memory");
-		vu8 *i2cdata = (vu8*)(*drcAddress);
-		//check for console shutdown request
-		if(i2cdata[1] & 0x80) goto DoShutdown;
 		//Start out mapping buttons first
 		u16 button = 0;
 		u16 drcbutton = (i2cdata[2]<<8) | (i2cdata[3]);
